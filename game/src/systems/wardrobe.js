@@ -10,9 +10,13 @@
    - Bag → Wardrobe opens a side sheet with the camera in front of Iziah, slowly turning. */
 var WARD = { decals: [], open: false, t: 0 };
 var PRINT_TEX = {};
-function printDraw(id, c) {   // draws print `id` on canvas c (256 x 256, transparent); images redraw themselves when loaded
-  var x = c.getContext('2d'); if (!x) return; x.clearRect(0, 0, 256, 256);
-  function img(src, w) { var im = new Image(); im.onload = function () { var s = Math.min(w / im.width, w / im.height), iw = im.width * s, ih = im.height * s; x.drawImage(im, (256 - iw) / 2, (256 - ih) / 2, iw, ih); if (c._tex) c._tex.needsUpdate = true; if (c._thumb) c._thumb(); }; im.src = src; }
+function printDraw(id, c) {   // draws print `id` on canvas c (transparent; 256 x 256 unless the print says otherwise); images redraw themselves when loaded
+  var x = c.getContext('2d'); if (!x) return; var CW = c.width, CH = c.height; x.clearRect(0, 0, CW, CH);
+  function img(src, w, fill) { var im = new Image(); im.onload = function () {
+      var s = fill ? Math.max(CW / im.width, CH / im.height) : Math.min(w / im.width, w / im.height), iw = im.width * s, ih = im.height * s; x.drawImage(im, (CW - iw) / 2, (CH - ih) / 2, iw, ih);
+      if (c._tex) c._tex.needsUpdate = true; if (c._thumb) c._thumb(); }; im.src = src; }
+  var PI = window.PRINT_IMG && PRINT_IMG[id];
+  if (PI && id !== 'crown') { img(PI.uri, Math.min(CW, CH) - 8, !!PI.panel); return; }   // v3.8 Rasta Rooster designs: lettering fits inside, art panels fill
   function words(lines, size, color) {
     x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
     lines.forEach(function (ln, i) { var f = size; x.font = '700 ' + f + 'px Georgia, "Times New Roman", serif'; while (x.measureText(ln).width > 236 && f > 10) { f--; x.font = '700 ' + f + 'px Georgia, "Times New Roman", serif'; } x.fillText(ln, 128, 128 + (i - (lines.length - 1) / 2) * size * 1.25); });
@@ -26,9 +30,15 @@ function printDraw(id, c) {   // draws print `id` on canvas c (256 x 256, transp
     for (var k = -256; k <= 512; k += 42) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 256, 256); x.stroke(); x.beginPath(); x.moveTo(k, 256); x.lineTo(k + 256, 0); x.stroke(); }
   }
 }
+function printSpec(id) {   // canvas size and decal size (rig cm) for a print; art panels are bigger, the beach scene is wide
+  var PI = window.PRINT_IMG && PRINT_IMG[id];
+  if (id === 'rooster') return { cw: 320, ch: 320, w: 23, h: 23, cy: 0 };
+  if (id === 'drum') return { cw: 384, ch: 214, w: 25, h: 14, cy: 0 };
+  return { cw: 256, ch: 256, w: 20, h: 20, cy: null };
+}
 function printTex(id) {
   if (PRINT_TEX[id]) return PRINT_TEX[id];
-  var c = document.createElement('canvas'); c.width = c.height = 256; var t = new THREE.CanvasTexture(c); c._tex = t; printDraw(id, c); t.needsUpdate = true;
+  var sp = printSpec(id), c = document.createElement('canvas'); c.width = sp.cw; c.height = sp.ch; var t = new THREE.CanvasTexture(c); c._tex = t; printDraw(id, c); t.needsUpdate = true;
   return (PRINT_TEX[id] = t);
 }
 var DECAL_GEO = {};
@@ -42,19 +52,19 @@ function shirtZ(m, x, y, side) {   // where a ray along z meets the shirt mesh a
   }
   return best;
 }
-function decalGeo(side) {   // a 20 cm square laid on Iziah's chest (side 1) or back (side -1): each vertex 4 mm off the shirt mesh (rig cm)
-  if (DECAL_GEO[side]) return DECAL_GEO[side];
+function decalGeo(side, W, H, CY) {   // a W x H cm print (20 x 20 unless set) laid on Iziah's chest (side 1) or back (side -1): each vertex 4 mm off the shirt mesh (rig cm)
+  W = W || 20; H = H || W; var key = side + ':' + W + ':' + H + ':' + CY; if (DECAL_GEO[key]) return DECAL_GEO[key];
   var D = window.IZIAH_DATA, sh = null; (D && D.meshes || []).forEach(function (m) { if (!sh && m.bone === 'spine_04' && m.group === 'body' && /Shirt$/.test(m.mat)) sh = m; });
-  var S = 20, N = 8, g = new THREE.PlaneGeometry(S, S, N, N), pos = g.attributes.position, cy = side > 0 ? 1.5 : 2.5;
+  var N = 8, g = new THREE.PlaneGeometry(W, H, N, N), pos = g.attributes.position, cy = CY != null ? CY : side > 0 ? 1.5 : 2.5;
   for (var i = 0; i < pos.count; i++) {
     var x = pos.getX(i) * side, y = pos.getY(i) + cy, z = sh ? shirtZ(sh, x, y, side) : null;
     pos.setXYZ(i, x, y, (z === null ? 12 * side : z) + side * 0.4);
   }
-  g.computeVertexNormals(); return (DECAL_GEO[side] = g);
+  g.computeVertexNormals(); return (DECAL_GEO[key] = g);
 }
 function decal(side, id) {
   var mt = new THREE.MeshLambertMaterial({ map: printTex(id), transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  var m = new THREE.Mesh(decalGeo(side), mt); m.name = 'print:' + id + (side > 0 ? ':front' : ':back'); m.renderOrder = 2; return m;
+  var sp = printSpec(id), m = new THREE.Mesh(decalGeo(side, sp.w, sp.h, sp.cy), mt); m.name = 'print:' + id + (side > 0 ? ':front' : ':back'); m.renderOrder = 2; return m;
 }
 function outfitOwned(id) { return save.wardrobe.owned.indexOf(id) >= 0; }
 function wardMix() { var w = save.wardrobe; if (!w.mix || typeof w.mix !== 'object') w.mix = { head: null, legs: null }; return w.mix; }

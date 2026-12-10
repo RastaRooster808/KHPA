@@ -840,7 +840,7 @@ function v25RenderMenu(list) {
     return true;
   }
   if (menuKind === 'rrBooth') {
-    $('menu-layer').textContent = 'Kaimū Farmers Market'; $('menu-h').textContent = 'Rasta Rooster'; $('menu-sub').textContent = 'Ko Hawaiʻi Pae ʻĀina tees and the Rasta Rooster tee';
+    $('menu-layer').textContent = 'Kaimū Farmers Market'; $('menu-h').textContent = 'Rasta Rooster'; $('menu-sub').textContent = 'Kingdom tees and Rasta Rooster tees';
     $('menu-foot').textContent = 'You have ' + save.coins + ' KC. Sample looks for the game.';
     STUDIO.outfits.filter(function (o) { return o.booth || o.id === 'rooster-tee'; }).forEach(function (o) {
       var owned = save.wardrobe.owned.indexOf(o.id) >= 0, on = save.wardrobe.wearing === o.id;
@@ -1043,7 +1043,7 @@ function marketBuild() {
     [[-1.9, -0.7], [1.9, -0.7], [-1.9, 0.9], [1.9, 0.9]].forEach(function (o) { var ps = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 5), mat(0xd9d3c3)); ps.position.set(o[0], 1.3, o[1]); st.add(ps); });
     var roof = box(4.6, 0.12, 2.6, S.col); roof.position.set(0, 2.65, 0.1); roof.rotation.x = -0.12; st.add(roof);
     if (S.booth) {   // the tee rack: navy and gold Ko Hawaiʻi Pae ʻĀina tees, and Rasta Rooster tees
-      [['#1b2a4a', -1.2], ['#1b2a4a', -0.4], ['#b3262b', 0.4], ['#1b2a4a', 1.2]].forEach(function (t) { var tee = box(0.6, 0.7, 0.06, new THREE.Color(t[0]).getHex()); tee.position.set(t[1], 1.8, -0.75); st.add(tee); });
+      [['#1b2a4a', -1.5], ['#f2efe8', -0.75], ['#b3262b', 0], ['#17171b', 0.75], ['#1b2a4a', 1.5]].forEach(function (t) { var tee = box(0.6, 0.7, 0.06, new THREE.Color(t[0]).getHex()); tee.position.set(t[1], 1.8, -0.75); st.add(tee); });   // v3.8: white and black Rasta Rooster tees on the rack too
       var pn = paintPanel('KO HAWAIʻI PAE ʻĀINA TEES', 4.2, 0.5, '#d4af37', '#1b2a4a', '800 {px}px Georgia,serif'); pn.position.set(0, 2.25, -0.85); st.add(pn);
     } else { for (var c = 0; c < 6; c++) { var it = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 5), mat(S.mine ? 0x7fbf4a : S.id === 'flowers' ? [0xd2232a, 0xf2c14e, 0xb5446e][c % 3] : [0xf2c14e, 0x7a9a3a, 0x4f6b2a][c % 3])); it.position.set(-1.5 + c * 0.6, 1.05, 0); st.add(it); } }
     var lb = label(S.name, 16); lb.position.y = 4.4; st.add(lb); var sl = label(S.sign, 16); sl.position.y = 3.5; sl.scale.multiplyScalar(0.7); st.add(sl);

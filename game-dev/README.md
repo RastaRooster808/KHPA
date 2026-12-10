@@ -336,6 +336,22 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v3.8: Rasta Rooster tees
+
+- **Four Rasta Rooster designs are now shirt prints** (artwork supplied by Rasta Rooster, compressed to WebP in `src/systems/prints.js`):
+  - **irie:** Irie Tribe · Jah Kingdom Come, the distressed red, gold and green lettering.
+  - **jah:** JAH KINGDOM COME in varsity letters.
+  - **rooster:** the Rasta Rooster with a kendama in the Puna jungle, printed as a 23 cm art panel like the real tee.
+  - **drum:** the Irie Tribe drum circle on the black sand, as a wide 25 × 14 cm panel for the back.
+- Lettering fits inside its print; art panels fill theirs. Each print can set its own canvas and decal size (`printSpec`). Panels are ray-cast onto the shirt like the others.
+- **New tees at the Rasta Rooster booth (Kaimū market):**
+  - **Irie Tribe Tee** (35 KC): white, lettering on the chest, the drum circle across the back, with the tam.
+  - **Jah Kingdom Come Tee** (35 KC): black.
+  - **Rasta Rooster Kendama Tee** (40 KC): white, the art panel, with a cap and red shorts.
+  - Worn with pride: no power-up. They carry the `rasta-rooster` look tag, so a mission can ask for a Rasta Rooster look.
+- The booth menu now reads "Kingdom tees and Rasta Rooster tees", and its rack shows white and black tees too.
+- Test `t80` (the booth tees, buying and wearing each, front and back prints, the look tags). All earlier tests still pass.
+
 ### v3.7: Wardrobe with Kingdom prints, source modules, GitHub Pages
 
 - **Wardrobe (Bag → Wardrobe).** A side sheet (a bottom sheet on phones), with the camera in front of Iziah, slowly turning, so you can see the look.
