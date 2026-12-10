@@ -350,6 +350,21 @@
   .wd-item:focus-visible { outline:3px solid #f2c14e; outline-offset:2px; }
   .wd-item.on { border-color:#f2c14e; background:rgba(242,193,78,.16); }
   .wd-sw { width:40px; height:40px; flex:none; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.25); }
+  /* v4.1 the Sea View drum circle: call and answer (#drumgame) */
+  #drumgame [hidden] { display:none !important; }
+  .dr-box { max-width:760px; width:100%; }
+  .dr-status { font-size:20px; font-weight:800; color:#f2c14e; margin:6px 0; min-height:1.4em; }
+  .dr-lane { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:6px 0 10px; }
+  .dr-cell { height:46px; border-radius:8px; background:#14233a; border:2px solid rgba(212,175,55,.35); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; color:#d9cfb8; }
+  .dr-cell.kB { color:#ffb070; } .dr-cell.kT { color:#7fd8ff; } .dr-cell.kS { color:#ff8ad0; } .dr-cell.ans { opacity:.7; } .dr-cell.now { border-color:#fff; background:#2a3c5a; opacity:1; }
+  .dr-cell.good { background:#2f6b3a; opacity:1; } .dr-cell.meh { background:#7a5a1a; opacity:1; }
+  .dr-play { display:flex; gap:16px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .dr-head { position:relative; width:min(260px,58vw); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 50% 50%, #8a6a3a 0 44%, #d8c8a0 45% 81%, #6b3d1d 82% 100%); border:6px solid #3a2414; touch-action:none; cursor:pointer; box-shadow:0 6px 0 #1a0e06; }
+  .dr-head span { position:absolute; left:50%; transform:translateX(-50%); font-weight:800; font-size:13px; color:#14233a; pointer-events:none; }
+  .dr-pads { display:flex; flex-direction:column; gap:8px; } .dr-pads button { min-width:150px; min-height:56px; font-size:18px; }
+  .dr-pads button.hit { background:#d4af37; color:#14233a; }
+  .dr-fb { min-height:1.4em; font-weight:700; margin:6px 0 0; } .dr-acc { color:#d9cfb8; margin:2px 0 0; }
+  @media (max-width:640px) { .dr-cell { height:38px; font-size:16px; } }
   /* v4.0 Chapter 7: the sorting line and the reactor (#zwgame) */
   .zw-box { max-width:820px; width:100%; }
   #zwgame [hidden] { display:none !important; }
@@ -694,7 +709,7 @@
   Hold <b>E</b> (or F) to interact or talk (press E or F to swat beetles) &middot; <b>H</b> hint from Rooster &middot; <b>N</b> or click the minimap for the map &middot; <b>V</b> Binoculars &middot; <b>M</b> at the Emporium for the Kula Mele &middot; <b>B</b> Bag &middot; <b>K</b> Crew HQ &middot; <b>G</b> shaka after a talk &middot; <b>Q</b> mana pulse at Palm Guard &middot; <b>A / D</b> or arrows to step in a hula &middot; <b>Esc</b> closes windows and skips scenes
 <br>Gamepads work too (Xbox, PlayStation or Switch Pro): left stick move, right stick look, Ⓐ act, Ⓧ jump, Ⓨ Bag, Ⓑ back. A second gamepad can join as Player 2 (Bag › Play together).</div>
 <a id="back" class="btn panel" href="../explore.html">Back to Explore the ʻĀina</a>
-<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.0">Feedback</a>
+<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.1">Feedback</a>
 <div id="toasts" aria-live="polite"></div>
 <!-- Rooster's hints (H or the Hint button) -->
 <!-- Zippin' Up: shown while riding the zipline -->
@@ -761,7 +776,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.0. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.1. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -1046,7 +1061,7 @@
     <p class="qfb-note">Under 13? Ask a grown-up to send it. No names or emails, please.</p>
     <p id="qfb-msg" class="qfb-msg" role="status"></p>
     <div class="actions"><button id="qfb-send" class="btn" type="button">Send</button><button id="qfb-later" class="btn alt" type="button">Later</button><button id="qfb-never" class="btn alt" type="button">No thanks</button></div>
-    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.0">Want to say more? Take the full survey</a></p>
+    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.1">Want to say more? Take the full survey</a></p>
   </div>
 </div>
 
@@ -1111,6 +1126,34 @@
       <button id="idp-use" class="btn alt" type="button" hidden>Use this photo</button>
       <button id="idp-again" class="btn" type="button" hidden>Try again</button>
       <button id="idp-close" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- v4.1 the Sea View drum circle: call and answer -->
+<div id="drumgame" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dr-h">
+  <div class="box panel doc dr-box">
+    <p class="layer">Puna · Sea View drum circle</p>
+    <h2 id="dr-h">Sit in with the drum circle</h2>
+    <p class="meta" id="dr-sub"></p>
+    <div id="dr-play">
+      <p class="dr-status" id="dr-status" aria-live="polite"></p>
+      <div class="dr-lane" id="dr-lane" aria-hidden="true"></div>
+      <div class="dr-play">
+        <div class="dr-head" id="dr-head" role="img" aria-label="Your drum: tap the middle for bass, toward the edge for tone, the rim for slap"><span style="top:46%">Bass</span><span style="top:20%">Tone</span><span style="top:3%;color:#f6efdc">Slap</span></div>
+        <div class="dr-pads" id="dr-pads" role="group" aria-label="Strokes">
+          <button class="btn alt" type="button" data-k="B">Bass (J)</button>
+          <button class="btn alt" type="button" data-k="T">Tone (K)</button>
+          <button class="btn alt" type="button" data-k="S">Slap (L)</button>
+        </div>
+      </div>
+      <p class="dr-fb" id="dr-fb" aria-live="polite"></p>
+      <p class="dr-acc" id="dr-acc"></p>
+    </div>
+    <div id="dr-end" hidden><p id="dr-result" aria-live="polite"></p></div>
+    <div class="actions">
+      <button id="dr-again" class="btn alt" type="button" hidden>Drum another circle</button>
+      <button id="dr-close" class="btn" type="button">Close</button>
     </div>
   </div>
 </div>
@@ -1233,7 +1276,7 @@
     <h2 id="d-h">Puna Vertical Slice Complete</h2>
     <p>You completed one task from each pillar: Mālama ʻĀina, ʻOhana and Kuleana. Mahalo for your care.</p>
     <div class="actions">
-      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.0">Take the Playtest Survey</a>
+      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.1">Take the Playtest Survey</a>
       <button id="d-close" class="btn">Keep Exploring</button>
       <a class="btn" href="../explore.html">Back to Explore the ʻĀina</a>
       <a class="btn" href="../government-documents.html">Government Documents</a>
@@ -1246,7 +1289,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '4.0';
+    var REL = '4.1';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }
@@ -1265,7 +1308,8 @@
     function reef() { add('reef-snorkel.js', moa, moa); }   // v2.5: Ka Lae Reef Snorkel
     function moa() { add('moa-battle.js', kona, kona); }   // v2.5: Moa Battles (Hilo Moa Gym, crew battles)
     function kona() { add('kona-fun.js', fight, fight); }   // v3.1: Kona kayaking, sailing, go-karts and fishing
-    function fight() { add('moa-fight.js', art, art); }   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
+    function fight() { add('moa-fight.js', lele, lele); }
+    function lele() { add('lele-moa.js', art, art); }   // v4.1: Lele Moa · Rooster vs Mongoose at Kīlauea   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
     function art() { add('art.js', run, run); }   // v2.7: KHPA artwork (coat of arms, seal, island-chain map, Golden Shot labels)
     function run() { add('puna.js'); }   // v3.7: built from game/src/ by tools/assemble.py (core, world, player, story, ui and systems modules)
     add('vendor/three.min.js', game, function () {

@@ -1808,6 +1808,16 @@ window.KHPA_STORY = {
   },
 
   /* FIELD NOTES: real-world facts with their sources. Keep each line traceable to a listed source. */
+  /* v4.1 the Sea View drum circle: call-and-answer patterns, easier tiers first (B bass, T tone, S slap; 8 eighth notes a bar) */
+  v41: {
+    drums: { bpm: 100, rounds: 8, mana: 6, kc: { day: 5, sunday: 10 },
+      patterns: [
+        [['B', null, 'B', null, 'B', null, 'B', null], ['B', null, null, null, 'B', null, 'B', null], ['B', null, 'T', null, 'B', null, 'T', null]],
+        [['B', null, 'T', 'T', 'B', null, 'T', null], ['T', null, 'T', null, 'B', null, 'B', null], ['B', null, 'T', null, 'S', null, 'T', null]],
+        [['S', null, 'S', null, 'T', 'T', 'B', null], ['B', 'T', 'T', null, 'S', null, 'T', 'T'], ['B', null, 'S', 'T', null, 'T', 'S', null]],
+        [['S', 'S', 'T', null, 'B', null, 'T', 'S'], ['B', 'T', 'S', null, 'B', 'T', 'S', null], ['S', null, 'T', 'T', 'S', 'T', 'B', null]]
+      ] }
+  },
   /* v4.0 Chapter 7 · ʻŌpala ʻOle (Zero Waste). The Zero-Waste Center in Hilo is game fiction. The real-world facts are in the
      field notes zw* below, with sources. Numbers the game makes up (kilograms, liters, KC) are game numbers. */
   v40: {

@@ -363,11 +363,14 @@ zwPilesShow(); zwVisuals();
 /* ---- v4.0 no tree grows through a building ---- */
 // The forests are scattered before some buildings went up (the Hilo Moa Gym, the Zero-Waste Center, ...). Now that every building
 // is standing, any forest tree whose trunk is inside a building's footprint (plus a little room) is taken out.
+var CLEARINGS = [];   // v4.1: open lawns and yards (circles) where no forest tree stands either
 function treesOutOfBuildings() {
   var B = colliders.filter(function (c) { return (c.hw || 0) >= 3 && (c.hd || 0) >= 3 && c._gy == null; }), zero = new THREE.Matrix4(), touched = [], n = 0;
   zero.makeScale(0, 0, 0);
   FOREST_POS.forEach(function (T) {
     if (T.gone || !T.crown) return;
+    var inClear = CLEARINGS.some(function (q) { return dist(q.x, q.z, T.x, T.z) < q.r; });
+    if (inClear) { T.gone = true; n++; T.crown.setMatrixAt(T.i, zero); T.trunk.setMatrixAt(T.i, zero); if (touched.indexOf(T.crown) < 0) touched.push(T.crown, T.trunk); if (T.bloom) { for (var bb = 0; bb < 3; bb++) T.bloom.setMatrixAt(T.b0 + bb, zero); if (touched.indexOf(T.bloom) < 0) touched.push(T.bloom); } return; }
     for (var i = 0; i < B.length; i++) {
       var c = B[i]; if (Math.abs(c.x - T.x) > 80 || Math.abs(c.z - T.z) > 80) continue;
       var R = rightOf(c.face || 0), F = fwdOf(c.face || 0), dx = T.x - c.x, dz = T.z - c.z, u = Math.abs(dx * R.x + dz * R.z), w = Math.abs(dx * F.x + dz * F.z);
