@@ -338,7 +338,7 @@ function renderMenu() {
     STUDIO.outfits.forEach(function (o) {
       var owned = save.wardrobe.owned.indexOf(o.id) >= 0, on = save.wardrobe.wearing === o.id;
       if (o.crew && !owned) return;   // v2.1: the crew tee shows here once a crew code unlocks it
-      if (o.booth && !owned) return;   // v2.5: the Ko Hawaiʻi Pae ʻĀina tee is sold at the Rasta Rooster booth (Kaimū market)
+      // v3.9: Savy Studio now stocks every outfit, the booth tees included (they're still sold at the Rasta Rooster booth too)
       list.appendChild(menuRow(o.name + (owned ? '' : ' · ' + o.price + ' KC'), o.desc, o.perk ? o.perk.text : 'No power-up', on ? 'Wearing' : owned ? 'Wear' : 'Buy', on || (!owned && save.coins < o.price),
         function () { if (owned) wearOutfit(o); else buyOutfit(o); }, 'data-outfit', o.id));
     });

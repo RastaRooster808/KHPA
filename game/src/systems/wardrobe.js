@@ -124,6 +124,27 @@ function wardClose() { closeOverlay('wardrobe'); WARD.open = false; }
   var c = $('wd-close'); if (c) c.addEventListener('click', wardClose);
   document.addEventListener('keydown', function (e) { if (openSet.wardrobe && (e.code === 'Escape' || e.code === 'KeyB')) { e.preventDefault(); e.stopPropagation(); wardClose(); } }, true);
 })();
+// v3.9: the shops show what you're buying. Savy Studio and the Rasta Rooster booth rows get a swatch with the shirt's print, and a
+// first row that opens the Wardrobe (mix and match). A one-time note from the Rooster says where the new tees are.
+var _renderMenu39 = renderMenu; renderMenu = function () {
+  _renderMenu39.apply(this, arguments);
+  if (menuKind !== 'studio' && menuKind !== 'rrBooth') return;
+  var list = $('menu-items'); if (!list) return;
+  Array.prototype.forEach.call(list.querySelectorAll('button[data-outfit]'), function (b) {
+    var o = outfitById(b.getAttribute('data-outfit')), row = b.closest('.shop-item'); if (!o || !row || row.querySelector('.wd-sw')) return;
+    row.insertBefore(wardSwatch(o, 'torso'), row.firstChild); row.classList.add('has-sw');
+  });
+  if (!list.querySelector('.wd-open-row')) {
+    var r = menuRow('Mix & match in the Wardrobe', 'Wear any shirt you own with any hat and shorts. Your shirt sets the power-up.', '', 'Open Wardrobe', false, function () { closeOverlay('menu'); wardOpen(); });
+    r.classList.add('wd-open-row'); list.insertBefore(r, list.firstChild);
+  }
+};
+FRAME_HOOKS.push(function (dt) {   // the one-time note, about 4 s into play, when nothing else is on screen
+  if (save.v36.news39 || !started || cs || blocked()) return; WARD.newsT = (WARD.newsT || 0) + (dt || 0); if (WARD.newsT < 4) return;
+  save.v36.news39 = true; persist();
+  roosterSay('Eh, check your Bag: get one Wardrobe now! Mix an\' match your shirt, hat an\' shorts. Fresh tees wit\' real prints at Savy Studio an\' da Rasta Rooster booth.', true, true);
+});
+
 // the preview camera: in front of Iziah, slowly turning, while the sheet is open
 FRAME_HOOKS.push(function (dt) {
   if (!openSet.wardrobe || !iziah) return; WARD.t += dt;

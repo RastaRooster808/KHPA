@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v3.8)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v3.9)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -3356,7 +3356,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              biz: { cert: false, name: '', day: 0, jobs: 0, earned: 0, taxes: 0, tickets: 0, warned: false, sales: 0, pick: 0, taxDay: -1, taxToday: 0, aloha: 0, back: 0 }, merch: {}, day: 0, music: true,
              v26: { c: {}, done: false },   // v2.6 Nā Kauhale
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
-             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {} }, v36: { missions: {}, film: true, glow: true }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
+             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {} }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
              lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
@@ -4346,7 +4346,7 @@ function renderMenu() {
     STUDIO.outfits.forEach(function (o) {
       var owned = save.wardrobe.owned.indexOf(o.id) >= 0, on = save.wardrobe.wearing === o.id;
       if (o.crew && !owned) return;   // v2.1: the crew tee shows here once a crew code unlocks it
-      if (o.booth && !owned) return;   // v2.5: the Ko Hawaiʻi Pae ʻĀina tee is sold at the Rasta Rooster booth (Kaimū market)
+      // v3.9: Savy Studio now stocks every outfit, the booth tees included (they're still sold at the Rasta Rooster booth too)
       list.appendChild(menuRow(o.name + (owned ? '' : ' · ' + o.price + ' KC'), o.desc, o.perk ? o.perk.text : 'No power-up', on ? 'Wearing' : owned ? 'Wear' : 'Buy', on || (!owned && save.coins < o.price),
         function () { if (owned) wearOutfit(o); else buyOutfit(o); }, 'data-outfit', o.id));
     });
@@ -9278,6 +9278,27 @@ function wardClose() { closeOverlay('wardrobe'); WARD.open = false; }
   var c = $('wd-close'); if (c) c.addEventListener('click', wardClose);
   document.addEventListener('keydown', function (e) { if (openSet.wardrobe && (e.code === 'Escape' || e.code === 'KeyB')) { e.preventDefault(); e.stopPropagation(); wardClose(); } }, true);
 })();
+// v3.9: the shops show what you're buying. Savy Studio and the Rasta Rooster booth rows get a swatch with the shirt's print, and a
+// first row that opens the Wardrobe (mix and match). A one-time note from the Rooster says where the new tees are.
+var _renderMenu39 = renderMenu; renderMenu = function () {
+  _renderMenu39.apply(this, arguments);
+  if (menuKind !== 'studio' && menuKind !== 'rrBooth') return;
+  var list = $('menu-items'); if (!list) return;
+  Array.prototype.forEach.call(list.querySelectorAll('button[data-outfit]'), function (b) {
+    var o = outfitById(b.getAttribute('data-outfit')), row = b.closest('.shop-item'); if (!o || !row || row.querySelector('.wd-sw')) return;
+    row.insertBefore(wardSwatch(o, 'torso'), row.firstChild); row.classList.add('has-sw');
+  });
+  if (!list.querySelector('.wd-open-row')) {
+    var r = menuRow('Mix & match in the Wardrobe', 'Wear any shirt you own with any hat and shorts. Your shirt sets the power-up.', '', 'Open Wardrobe', false, function () { closeOverlay('menu'); wardOpen(); });
+    r.classList.add('wd-open-row'); list.insertBefore(r, list.firstChild);
+  }
+};
+FRAME_HOOKS.push(function (dt) {   // the one-time note, about 4 s into play, when nothing else is on screen
+  if (save.v36.news39 || !started || cs || blocked()) return; WARD.newsT = (WARD.newsT || 0) + (dt || 0); if (WARD.newsT < 4) return;
+  save.v36.news39 = true; persist();
+  roosterSay('Eh, check your Bag: get one Wardrobe now! Mix an\' match your shirt, hat an\' shorts. Fresh tees wit\' real prints at Savy Studio an\' da Rasta Rooster booth.', true, true);
+});
+
 // the preview camera: in front of Iziah, slowly turning, while the sheet is open
 FRAME_HOOKS.push(function (dt) {
   if (!openSet.wardrobe || !iziah) return; WARD.t += dt;

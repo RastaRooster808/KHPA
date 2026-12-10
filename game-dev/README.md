@@ -336,6 +336,15 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v3.9: the Wardrobe where you look for it
+
+- **Savy Studio now stocks every outfit**, the Kingdom and Rasta Rooster print tees included. They're still at the Rasta Rooster booth too.
+- **Shop rows show the shirt**, with its print, in a swatch, at Savy Studio and at the booth.
+- **The first row of both shops opens the Wardrobe** (mix and match).
+- **The Rasta Rooster Tee wears the Rasta Rooster art** on the chest, as the Rooster's "nice shirt" line always said.
+- **A one-time note from the Rooster**, about 4 s into play, says where the Wardrobe and the new tees are (`save.v36.news39`).
+- Test `t81`. All earlier tests still pass.
+
 ### v3.8: Rasta Rooster tees
 
 - **Four Rasta Rooster designs are now shirt prints** (artwork supplied by Rasta Rooster, compressed to WebP in `src/systems/prints.js`):

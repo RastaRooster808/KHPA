@@ -672,7 +672,7 @@ window.KHPA_STORY = {
     name: 'Savy Studio', sub: 'Wardrobe and power-up clothing · Puna St',
     outfits: [
       { id: 'classic', name: 'Iziah Classic', price: 0, desc: 'The everyday look with the ipu helmet.', shirt: '#294d2e', pants: '#5c3d26', head: 'ipu' },
-      { id: 'rooster-tee', name: 'Rasta Rooster Tee', price: 40, desc: 'Red, gold and green, with a knitted tam.', shirt: '#b3262b', pants: '#2b2b30', head: 'tam', perk: { type: 'speed', value: 1.15, text: 'Run 15% faster' } },
+      { id: 'rooster-tee', name: 'Rasta Rooster Tee', price: 40, desc: 'Red, gold and green, with a knitted tam, and the Rasta Rooster himself on the chest.', shirt: '#b3262b', pants: '#2b2b30', head: 'tam', perk: { type: 'speed', value: 1.15, text: 'Run 15% faster' }, print: { front: 'rooster' }, tags: ['rasta-rooster'] },   // v3.9: the rooster art is printed on
       { id: 'work-kit', name: 'Mālama Work Kit', price: 35, desc: 'Work shirt, gloves and a cap for long days on the land.', shirt: '#6b7a3a', pants: '#4a3a24', head: 'cap', perk: { type: 'gather', value: 1.5, text: 'Pull, collect and plant 50% faster' } },
       { id: 'palm-guard', name: 'Palm Guard Kit', price: 40, desc: 'Gold and green, with long sleeves for the palms.', shirt: '#d4af37', pants: '#2f6b3a', head: 'ipu', perk: { type: 'reach', value: 0.8, text: 'Swat beetles from 0.8 m farther' } },
       { id: 'rash-guard', name: 'Honoliʻi Rash Guard', price: 45, desc: 'Rash guard and board shorts.', shirt: '#1f6f8b', pants: '#14233a', head: 'none', perk: { type: 'boards', value: 1, text: '+1 surfboard in Honoliʻi Surf' } },
