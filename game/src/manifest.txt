@@ -24,4 +24,6 @@ systems/wardrobe.js        # v3.7 Wardrobe: slots and prints
 systems/missions-more.js   # v4.0 more missions: collect, route, watch from a distance
 story/chapter-7-zero-waste.js   # v4.0 Chapter 7 ʻŌpala ʻOle: the line, the machines, the uses
 story/office-koi-flag.js   # v4.0 KHPA Office: the koi pond and the Kanaka flag
+story/sea-view-drums.js    # v4.1 the Sea View drum circle (Puna) and the call-and-answer drum game
+story/lele-moa-stand.js    # v4.1 Lele Moa at Kīlauea: the arcade pavilion (the game is lele-moa.js)
 core/input-loop.js         # input, interaction, the frame loop, debug hooks (closes the closure)

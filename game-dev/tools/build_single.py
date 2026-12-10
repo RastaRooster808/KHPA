@@ -5,7 +5,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 G = next(os.path.join(HERE, d, 'game') + os.sep for d in ('..', os.path.join('..', '..')) if os.path.isfile(os.path.join(HERE, d, 'game', 'puna.html')))   # tools/ beside game/, or game-dev/tools/ in the site repo
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(G.rstrip(os.sep)), 'dist', 'puna-prototype.html')   # default: dist/ beside game/
-ORDER = ['iziah-data.js', 'iziah.js', 'archive-links.js', 'history-markers.js', 'story.js', 'crew-lab.js', 'crew-net.js', 'kula-mele.js', 'honolii-surf.js', 'chicken-run.js', 'coqui-patrol.js', 'kins-lei.js', 'area-music.js', 'reef-snorkel.js', 'moa-battle.js', 'kona-fun.js', 'moa-fight.js', 'art.js', 'puna.js']
+ORDER = ['iziah-data.js', 'iziah.js', 'archive-links.js', 'history-markers.js', 'story.js', 'crew-lab.js', 'crew-net.js', 'kula-mele.js', 'honolii-surf.js', 'chicken-run.js', 'coqui-patrol.js', 'kins-lei.js', 'area-music.js', 'reef-snorkel.js', 'moa-battle.js', 'kona-fun.js', 'moa-fight.js', 'lele-moa.js', 'art.js', 'puna.js']
 h = open(G + 'puna.html', encoding='utf-8').read()
 h = h[:h.find('<script>\n  /* Load the self-hosted')]
 h = h[h.find('<style>'):]   # drop doctype/head metas; the publisher adds its own skeleton

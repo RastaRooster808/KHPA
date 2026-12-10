@@ -336,6 +336,34 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.1: Lele Moa (Rooster vs Mongoose) at Kīlauea, and the Sea View drum circle
+
+**Lele Moa · Rooster vs Mongoose** (`lele-moa.js`, its own Canvas 2D module like Chicken Run). An arcade pavilion on the flat
+west of the volcano arrival (a sign at the bus stop points the way); hold E/F at the cabinet. Our own game in the flap-and-bump
+arena genre (art, names, enemies and hazards are original): Rooster (player 1) and Mongoose (player 2, ti-leaf glider wings)
+flap over the Kīlauea lava lake; bump from above to win. ʻIole raiders (rats on palm-frond kites) fly in from steam vents; a
+bumped raider is blown away by the trade wind and leaves a lehua blossom to grab.
+- **Together** (team up against the raiders) or **Rivals** (bumping the other player from above costs them a life); 1 or 2
+  players (play as Rooster or Mongoose alone).
+- **300 levels, generated from the level number** (the same layout every time), then it keeps going harder. Every 5th level
+  is a lehua bonus round, every 10th brings King ʻIole (several bumps). Wind, vog (weaker flaps), lava bombs, moving and
+  crumbling ledges, dark nights lit only by the lava, and rising-lava levels join as you go.
+- **Checkpoint every 10 levels**, and +10 KC the first time you clear each block of 10 (per mode). Progress, best level and
+  high scores are saved (`save.v41.lm`).
+- Controls: Player 1 A / D and W or Space; Player 2 ← / → and ↑ or Enter; a gamepad each (stick or d-pad, A to flap); on a
+  tablet, a set of big buttons in each bottom corner. Hold Flap to keep flapping. Esc or P pauses.
+
+**The Sea View drum circle** (Puna, down the coast from Kaimū), after Solo's video of the Sunday Funday circle: a palm-ringed
+lawn by the sea, 18 folding chairs in a big circle with djembes, conga pairs, tall drums played with mallets and snares on
+stands, blue pop-up canopies and parked cars. A practice group drums every day; on Sundays (the game's drum day) the whole
+circle comes out with dancers in the middle, and the drums carry across the lawn. Sit in at the open chair (toward the sea)
+for **call and answer**: the leader plays a bar, you answer it on your drum (tap the middle for Bass, toward the edge for
+Tone, the rim for Slap, or J / K / L). Timing is judged on the audio clock. It fills your mana; the first circle each game day
+pays KC (more on Sundays). The drummers and dancers are generic figures, not real people.
+
+Also: forest trees are cleared from open lawns and yards (`CLEARINGS`), and player 2's touch buttons read Flap, ◀, ▶.
+Test `t83`. All earlier tests still pass.
+
 ### v4.0: Chapter 7 · ʻŌpala ʻOle (Zero Waste), the office koi pond, Kaimū missions
 
 **Chapter 7 · ʻŌpala ʻOle.** A Zero-Waste Center up from the Hilo bus stops (game fiction), with a solar roof and a stack, and its
