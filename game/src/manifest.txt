@@ -1,0 +1,23 @@
+# Explore the ʻĀina: the order game/src/ files are joined into game/puna.js (tools/assemble.py). One closure, top to bottom:
+# core/engine.js opens it and core/input-loop.js closes it, so the files only run joined. Edit here, then run tools/assemble.py.
+core/engine.js             # helpers, areas & terrain, the three.js setup, the spring-arm camera
+world/places.js            # places & buildings, helicopter, observatory, eruption
+world/objects.js           # seeded world objects, Palm Guard
+player/player-npcs.js      # Iziah, the NPCs, hula, mana, shaka
+story/village.js           # Chapter 3 village: kauhale, farm, feed & hardware, coquí, juice, stewardship, young albizia
+core/daynight-save.js      # day and night, state + save
+ui/hud-bag.js              # HUD, overlays, documents, Kula Mele bridge, shops & Bag, lore
+story/crew-studio-rooster.js   # Keiki Crew, Savy Studio, lei, the Rooster
+story/cutscenes.js         # story & cutscene engine
+ui/maps-controls.js        # minimap, full map, touch / keyboard / gamepad controls, co-op
+story/chapters-4-5.js      # Chapter 4 Ka Lae, mana, Kins Lei, crew rooms, Mālama, Nā Kauhale
+story/chapter-6-office-services.js   # Chapter 6 rail, KHPA Office services
+core/sky-weather.js        # sky, weather & art
+ui/pause-messages.js       # pause & Messages
+story/energy-kona-moa-office.js   # ʻai & homestead ops, Kona, Moa Fight, the KHPA Office inside
+systems/interaction.js     # v3.5 interact sphere, floating prompt, rings, beats
+systems/scene-switcher.js  # v3.6 environment manager, fades & door markers, culling, film look & glow
+systems/missions.js        # v3.6 data-driven Mission Manager
+systems/prints.js          # v3.7 shirt print artwork
+systems/wardrobe.js        # v3.7 Wardrobe: slots and prints
+core/input-loop.js         # input, interaction, the frame loop, debug hooks (closes the closure)

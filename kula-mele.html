@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Kula Mele | KHPA Emporium | Ko Hawaiʻi Pae ʻĀina</title>
+  <meta name="description" content="Kula Mele: learn the ipu heke and practice its two strokes in rhythm games made in the KHPA Emporium. Playable on computer, iPad and phone.">
+  <style>
+    /* ===== Kula Mele page (scoped; matches explore.html) ===== */
+    .kp { --navy:#14233a; --gold:#b8922a; --gold-lt:#d4af37; --cream:#f8f2e2; --ink:#1d2430; --green:#2f6b3a;
+          font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--cream); margin:0; }
+    .kp h1, .kp h2 { font-family: Georgia, "Times New Roman", serif; color:var(--navy); line-height:1.2; }
+    .kp a:focus-visible, .kp button:focus-visible { outline:3px solid var(--gold-lt); outline-offset:3px; }
+    .kp .skip { position:absolute; left:-999px; } .kp .skip:focus { left:12px; top:12px; background:#fff; padding:8px; z-index:9; }
+    .kp-head { background:var(--navy); color:#fff; border-bottom:4px solid var(--gold-lt); }
+    .kp-head .in { max-width:1100px; margin:0 auto; padding:12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .kp-head img { width:56px; height:56px; object-fit:contain; }
+    .kp-head .name { font-family:Georgia,serif; font-size:20px; }
+    .kp-head nav { margin-left:auto; display:flex; flex-wrap:wrap; }
+    .kp-head nav a { color:#fff; text-decoration:none; padding:12px 10px; min-height:44px; display:inline-flex; align-items:center; }
+    .kp-head nav a:hover { text-decoration:underline; }
+    .kp main { max-width:900px; margin:0 auto; padding:0 max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+    .crumb { font-size:14px; padding:14px 0; } .crumb a { color:var(--navy); }
+    .kp h1 { font-size:clamp(30px, 5vw, 44px); margin:8px 0 10px; }
+    .kp p { font-size:18px; line-height:1.6; max-width:65ch; }
+    .games { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin:20px 0; }
+    .game { background:#fff; border:1px solid #e3d6b3; border-top:5px solid var(--green); border-radius:10px; padding:16px 18px; }
+    .game h2 { margin:0 0 6px; font-size:22px; } .game p { font-size:16px; margin:0; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 26px; border-radius:8px; font-size:18px; font-weight:600; border:2px solid var(--navy); background:var(--navy); color:#fff; cursor:pointer; text-decoration:none; }
+    .btn.secondary { background:#fff; color:var(--navy); }
+    .btns { display:flex; gap:12px; flex-wrap:wrap; margin:18px 0; }
+    .notice { background:#fff; border-left:6px solid var(--gold); border-radius:8px; padding:14px 18px; line-height:1.6; margin:22px 0; font-size:16px; }
+    .kp-foot { background:var(--navy); color:#fff; text-align:center; padding:18px 16px; font-size:14px; } .kp-foot a { color:#fff; }
+    @media (max-width:800px) { .kp-head nav { margin-left:0; } .kp-head nav a { padding:6px 8px; } }
+  </style>
+</head>
+<body class="kp">
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="kp-head">
+    <div class="in">
+      <img src="assets/khpa-logo.png" alt="Ko Hawaiʻi Pae ʻĀina seal">
+      <span class="name">Ko Hawaiʻi Pae ʻĀina</span>
+      <nav aria-label="Primary">
+        <a href="index.html">Home</a>
+        <a href="government-documents.html">Government Documents</a>
+        <a href="emporium.html">Emporium</a>
+        <a href="explore.html">Explore the ʻĀina</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a> &rsaquo; <a href="emporium.html">Emporium</a> &rsaquo; <span>Kula Mele</span></nav>
+    <h1>Kula Mele</h1>
+    <p>Learn the ipu heke, the double gourd drum, and practice its two strokes: Low, brought straight down onto the pale (pad), and High, a slap on the side of the larger gourd. The same games are played inside Explore the ʻĀina, in the Emporium hall in Puna. Turn your sound on.</p>
+    <div class="games">
+      <article class="game"><h2>Aʻo Ipu</h2><p>Start here. What the ipu heke is, how to hold it, the Low and High strokes, and a first pattern to try.</p></article>
+      <article class="game"><h2>Pāʻani Mele</h2><p>Keep time on the ipu. Play Low or High as each note reaches the gold line. Three practice patterns.</p></article>
+      <article class="game"><h2>Hoʻopili</h2><p>Listen to a Low and High pattern on the ipu, then echo it back. Each round adds one beat.</p></article>
+    </div>
+    <div class="btns">
+      <button class="btn" id="play" type="button">Open the Kula Mele</button>
+      <a class="btn secondary" href="explore.html">Play the full game</a>
+    </div>
+    <div class="notice" role="note">These are original practice games. The patterns are not traditional hula beats, mele, chant or protocol. Mele, the beats that go with them and the protocol around the ipu are learned from a kumu hula, in person. Best scores are saved on this device only.</div>
+  </main>
+
+  <footer class="kp-foot">
+    <p>&copy; 2026 Ko Hawaiʻi Pae ʻĀina &middot; <a href="index.html">Home</a> &middot; <a href="emporium.html">Emporium</a></p>
+  </footer>
+
+  <script src="game/kula-mele.js"></script>
+  <script>
+    document.getElementById('play').addEventListener('click', function () {
+      window.KulaMele.open({ onClose: function () { document.getElementById('play').focus(); } });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playtest Survey | Explore the ʻĀina | Ko Hawaiʻi Pae ʻĀina</title>
+  <meta name="description" content="Share feedback on the Explore the ʻĀina Puna prototype. Takes about 3 minutes.">
+  <meta name="robots" content="noindex">
+  <style>
+    /* ===== Playtest survey styles (scoped; matches explore.html) ===== */
+    .sv { --navy:#14233a; --gold:#b8922a; --gold-lt:#d4af37; --cream:#f8f2e2; --ink:#1d2430; --muted:#4a5363; --green:#2f6b3a; --line:#e3d6b3; --err:#a3201f;
+          font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--cream); margin:0; font-size:17px; }
+    .sv h1, .sv h2 { font-family: Georgia, "Times New Roman", serif; color:var(--navy); line-height:1.2; }
+    .sv a { color:var(--navy); }
+    .sv a:focus-visible, .sv button:focus-visible, .sv input:focus-visible, .sv textarea:focus-visible, .sv select:focus-visible { outline:3px solid var(--gold-lt); outline-offset:2px; }
+    .skip { position:absolute; left:-999px; } .skip:focus { left:12px; top:12px; background:#fff; padding:8px; z-index:9; }
+    .sv-head { background:var(--navy); color:#fff; border-bottom:4px solid var(--gold-lt); }
+    .sv-head .in { max-width:1100px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .sv-head img { width:56px; height:56px; object-fit:contain; }
+    .sv-head .name { font-family:Georgia,serif; font-size:20px; }
+    .sv-head nav { margin-left:auto; display:flex; flex-wrap:wrap; }
+    .sv-head nav a { color:#fff; text-decoration:none; padding:12px 10px; min-height:44px; display:inline-flex; align-items:center; }
+    .sv-head nav a:hover { text-decoration:underline; }
+    .sv main { max-width:760px; margin:0 auto; padding:0 16px 48px; }
+    .crumb { font-size:14px; padding:14px 0; }
+    .intro p { line-height:1.6; margin:8px 0; }
+    form { display:flex; flex-direction:column; gap:18px; margin-top:18px; }
+    fieldset { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px 18px; margin:0; min-width:0; }
+    legend { font-family:Georgia,serif; font-size:20px; color:var(--navy); padding:0 6px; font-weight:bold; }
+    .q { margin:14px 0 0; } .q:first-of-type { margin-top:4px; }
+    .q > .lbl, .q > label.lbl { display:block; font-weight:600; margin-bottom:6px; }
+    .hint { font-size:14px; color:var(--muted); margin:-2px 0 8px; }
+    input[type=text], input[type=email], select, textarea { width:100%; font:inherit; padding:10px 12px; min-height:46px; border:1px solid #b8a989; border-radius:8px; background:#fff; color:var(--ink); }
+    textarea { min-height:96px; resize:vertical; }
+    .opts { display:flex; flex-wrap:wrap; gap:8px; }
+    .opt { position:relative; }
+    .opt input { position:absolute; opacity:0; width:1px; height:1px; }
+    .opt span { display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border:2px solid #cdbf9c; border-radius:999px; background:#fff; cursor:pointer; user-select:none; }
+    .opt input:checked + span { background:var(--navy); border-color:var(--navy); color:#fff; }
+    .opt input:focus-visible + span { outline:3px solid var(--gold-lt); outline-offset:2px; }
+    .scale { display:grid; grid-template-columns:repeat(5, minmax(44px, 1fr)); gap:6px; max-width:360px; }
+    .scale .opt span { justify-content:center; width:100%; border-radius:8px; font-variant-numeric:tabular-nums; font-weight:600; }
+    .scale-ends { display:flex; justify-content:space-between; max-width:360px; font-size:13px; color:var(--muted); margin-top:4px; }
+    .check { display:flex; gap:10px; align-items:flex-start; min-height:44px; }
+    .check input { width:22px; height:22px; margin-top:2px; flex:none; }
+    .req { color:var(--err); }
+    .error { color:var(--err); font-weight:600; font-size:15px; margin-top:6px; }
+    .actions { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; min-height:50px; padding:0 26px; border-radius:8px; font-size:18px; font-weight:600; border:2px solid var(--navy); background:var(--navy); color:#fff; cursor:pointer; text-decoration:none; }
+    .btn.secondary { background:#fff; color:var(--navy); }
+    .btn[disabled] { opacity:.6; cursor:wait; }
+    .privacy { font-size:14px; color:var(--muted); line-height:1.5; }
+    .hp { position:absolute; left:-5000px; }
+    #thanks { background:#fff; border:1px solid var(--line); border-left:6px solid var(--green); border-radius:10px; padding:18px 20px; margin-top:18px; }
+    #thanks h2 { margin-top:0; }
+    #copybox { width:100%; min-height:180px; font:14px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+    .addr { font-weight:700; user-select:all; }
+    .sv-foot { background:var(--navy); color:#fff; text-align:center; padding:18px 16px; font-size:14px; } .sv-foot a { color:#fff; }
+    @media (max-width:800px) { .sv-head nav { margin-left:0; } .sv-head nav a { padding:6px 8px; } }
+  </style>
+</head>
+<body class="sv">
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <header class="sv-head">
+    <div class="in">
+      <img src="assets/khpa-logo.png" alt="Ko Hawaiʻi Pae ʻĀina seal">
+      <span class="name">Ko Hawaiʻi Pae ʻĀina</span>
+      <nav aria-label="Primary">
+        <a href="index.html">Home</a>
+        <a href="registration.html">Registration &amp; Licensing</a>
+        <a href="government-documents.html">Government Documents</a>
+        <a href="contact.html">Island Offices</a>
+        <a href="explore.html">Explore the ʻĀina</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a> &rsaquo; <a href="explore.html">Explore the ʻĀina</a> &rsaquo; <span>Playtest Survey</span></nav>
+
+    <section class="intro" aria-labelledby="h1">
+      <h1 id="h1">Puna Prototype Playtest Survey</h1>
+      <p>Mahalo for testing Explore the ʻĀina. This survey takes about 3 minutes. Your answers help us fix problems and decide what to build next.</p>
+      <p>Only the questions marked <span class="req" aria-hidden="true">*</span><span class="skip">required</span> are required. Answers are sent to <span class="addr">info@rastarooster.com</span>.</p>
+    </section>
+
+    <form id="survey" novalidate>
+      <!-- Honeypot for spam bots; real people never see or fill it -->
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+      <input type="hidden" name="version" id="f-version">
+      <input type="hidden" name="device_details" id="f-ua">
+
+      <!-- ===== 1. Your setup ===== -->
+      <fieldset>
+        <legend>Your setup</legend>
+        <div class="q" role="radiogroup" aria-labelledby="l-device" aria-required="true" id="q-device">
+          <span class="lbl" id="l-device">What did you play on? <span class="req" aria-hidden="true">*</span></span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="device" value="iPad"><span>iPad</span></label>
+            <label class="opt"><input type="radio" name="device" value="iPhone"><span>iPhone</span></label>
+            <label class="opt"><input type="radio" name="device" value="Android tablet"><span>Android tablet</span></label>
+            <label class="opt"><input type="radio" name="device" value="Android phone"><span>Android phone</span></label>
+            <label class="opt"><input type="radio" name="device" value="Mac"><span>Mac</span></label>
+            <label class="opt"><input type="radio" name="device" value="Windows PC"><span>Windows PC</span></label>
+            <label class="opt"><input type="radio" name="device" value="Chromebook"><span>Chromebook</span></label>
+            <label class="opt"><input type="radio" name="device" value="Other"><span>Other</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-browser">Which browser?</label>
+          <select id="f-browser" name="browser">
+            <option value="">Choose one</option><option>Safari</option><option>Chrome</option><option>Edge</option><option>Firefox</option><option>Not sure</option><option>Other</option>
+          </select>
+        </div>
+        <div class="q" role="radiogroup" aria-labelledby="l-load" aria-required="true" id="q-load">
+          <span class="lbl" id="l-load">Did the game load? <span class="req" aria-hidden="true">*</span></span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="loaded" value="Yes, quickly"><span>Yes, quickly</span></label>
+            <label class="opt"><input type="radio" name="loaded" value="Yes, but slowly"><span>Yes, but slowly</span></label>
+            <label class="opt"><input type="radio" name="loaded" value="No"><span>No, it did not load</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- ===== 2. How far you got ===== -->
+      <fieldset>
+        <legend>What you did</legend>
+        <div class="q">
+          <span class="lbl" id="l-done">Which of these did you do? Choose all that apply.</span>
+          <div class="opts" role="group" aria-labelledby="l-done">
+            <label class="opt"><input type="checkbox" name="completed" value="Pulled albizia saplings"><span>Pulled albizia saplings</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played Palm Guard (beetles)"><span>Played Palm Guard (beetles)</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Built the hula studio"><span>Built the hula studio</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Bought an outfit at Savy Studio"><span>Bought an outfit at Savy Studio</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Reached the volcano"><span>Reached the volcano</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Joined the hula ceremony and offered the hoʻokupu"><span>Joined the hula ceremony and offered the hoʻokupu</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played the Dramalani Chicken Run with Mamacita"><span>Played the Dramalani Chicken Run with Mamacita</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Rode Zippin' Up and took a waterfall selfie"><span>Rode Zippin' Up and took a waterfall selfie</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Flew the Ko Hawaiʻi Pae ʻĀina helicopter over Kīlauea"><span>Flew the Ko Hawaiʻi Pae ʻĀina helicopter over Kīlauea</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Unlocked the ʻIolani Palace flight"><span>Unlocked the ʻIolani Palace flight</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Visited the Pae ʻĀina Observatory"><span>Visited the Pae ʻĀina Observatory</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Danced with a hula group for mana"><span>Danced with a hula group for mana</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Used a mana pulse at Palm Guard"><span>Used a mana pulse at Palm Guard</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Gave someone a shaka after a conversation"><span>Gave someone a shaka after a conversation</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played at night (pigs, beetles, lamps, stars)"><span>Played at night (pigs, beetles, lamps, stars)</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Built kauhale homes in Hilo with Aunty Clarke"><span>Built kauhale homes in Hilo with Aunty Clarke</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played Chapter 3: harvested and grew the village"><span>Played Chapter 3: harvested and grew the village</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Saw Kīlauea erupt after beating Sushi on Hard"><span>Saw Kīlauea erupt after beating Sushi on Hard</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Shopped at Kuleana Feed & Hardware"><span>Shopped at Kuleana Feed &amp; Hardware</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played Coquí Patrol at night"><span>Played Coquí Patrol at night</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Cleared a young albizia with the koʻi and ʻōʻō"><span>Cleared a young albizia with the koʻi and ʻōʻō</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Saw native birds come back to Puna"><span>Saw native birds come back to Puna</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Found native plants in Puna"><span>Found native plants in Puna</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played with the forest sounds on"><span>Played with the forest sounds on</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Sent quick feedback from inside the game"><span>Sent quick feedback from inside the game</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Uncovered a story stone"><span>Uncovered a story stone</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Listened with Voices on"><span>Listened with Voices on</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played with a gamepad"><span>Played with a gamepad</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played together with two players"><span>Played together with two players</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Wore the Kanaka Royal Helmet from Savy Studio"><span>Wore the Kanaka Royal Helmet from Savy Studio</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Watched the manō move on from Honoliʻi"><span>Watched the manō move on from Honoliʻi</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Made the timed eruption run to the overlook"><span>Made the timed eruption run to the overlook</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Tried the new one-button controls"><span>Tried the new one-button controls</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Bought golden shots for the village or traded ʻōlena"><span>Bought golden shots for the village or traded ʻōlena</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Used the map or the Binoculars to find my way"><span>Used the map or the Binoculars to find my way</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Finished the ipu lesson (Aʻo Ipu) at the Kula Mele"><span>Finished the ipu lesson (Aʻo Ipu) at the Kula Mele</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Planted seedlings"><span>Planted seedlings</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played Pāʻani Mele"><span>Played Pāʻani Mele</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played Hoʻopili"><span>Played Hoʻopili</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Read documents in the Reading Room"><span>Read documents in the Reading Room</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Reached Hilo"><span>Reached Hilo</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Bought from KaRas or the Golden Shot Bar"><span>Bought from KaRas or the Golden Shot Bar</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Finished Chapter 1"><span>Finished Chapter 1</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Saw the honu at Honokaʻa"><span>Saw the honu at Honokaʻa</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Watched the surfers at Honoliʻi"><span>Watched the surfers at Honoliʻi</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Read history markers"><span>Read history markers</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Finished all three Kuleana tasks"><span>Finished all three Kuleana tasks</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played Kins Lei Keiki Gymnastics"><span>Played Kins Lei Keiki Gymnastics</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Reached Ka Lae (Chapter 4)"><span>Reached Ka Lae (Chapter 4)</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Mowed grass and filled the biogas digester"><span>Mowed grass and filled the biogas digester</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Played in an online crew room"><span>Played in an online crew room</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Did a job for a kupuna (paid in silver)"><span>Did a job for a kupuna (paid in silver)</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Snorkeled the reef at Ka Lae"><span>Snorkeled the reef at Ka Lae</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Battled at the Hilo Moa Gym"><span>Battled at the Hilo Moa Gym</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Had a moa battle with a crew mate"><span>Had a moa battle with a crew mate</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Visited the Kaimū Farmers Market"><span>Visited the Kaimū Farmers Market</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Built the stone wall or the hot water machine"><span>Built the stone wall or the hot water machine</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Opened a Hale Kula with Aunty Clarke in another community"><span>Opened a Hale Kula with Aunty Clarke in another community</span></label>
+            <label class="opt"><input type="checkbox" name="completed" value="Filed my Hale business paperwork at the KHPA Office"><span>Filed my Hale business paperwork at the KHPA Office</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-time">About how long did you play?</label>
+          <select id="f-time" name="play_time">
+            <option value="">Choose one</option><option>Under 5 minutes</option><option>5 to 15 minutes</option><option>15 to 30 minutes</option><option>Over 30 minutes</option>
+          </select>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-crb">Palm Guard: what was the hardest level you beat?</label>
+          <select id="f-crb" name="crb_level">
+            <option value="">Choose one</option><option>Did not play</option><option>Played but did not win</option><option>Easy</option><option>Normal</option><option>Hard</option>
+          </select>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-surf">Honoliʻi Surf: how far did you get?</label>
+          <select id="f-surf" name="surf_level">
+            <option value="">Choose one</option><option>Did not surf</option><option>Set 1</option><option>Set 2</option><option>Set 3</option><option>Beat Sushi in the final</option>
+          </select>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-rooster">Were Rooster's hints helpful?</label>
+          <select id="f-rooster" name="rooster">
+            <option value="">Choose one</option><option>Yes, very</option><option>Somewhat</option><option>Not really</option><option>I turned them off</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <!-- ===== 3. Ratings (built by script below from RATINGS) ===== -->
+      <fieldset id="ratings">
+        <legend>Rate your experience</legend>
+        <p class="hint">1 is poor, 5 is excellent.</p>
+      </fieldset>
+
+      <!-- ===== 4. Controls ===== -->
+      <fieldset>
+        <legend>Controls</legend>
+        <div class="q" role="radiogroup" aria-labelledby="l-move">
+          <span class="lbl" id="l-move">Movement speed (joystick or WASD)</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="move_speed" value="Too slow"><span>Too slow</span></label>
+            <label class="opt"><input type="radio" name="move_speed" value="Just right"><span>Just right</span></label>
+            <label class="opt"><input type="radio" name="move_speed" value="Too fast"><span>Too fast</span></label>
+          </div>
+        </div>
+        <div class="q" role="radiogroup" aria-labelledby="l-look">
+          <span class="lbl" id="l-look">Looking around (drag or mouse)</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="look_speed" value="Too slow"><span>Too slow</span></label>
+            <label class="opt"><input type="radio" name="look_speed" value="Just right"><span>Just right</span></label>
+            <label class="opt"><input type="radio" name="look_speed" value="Too sensitive"><span>Too sensitive</span></label>
+          </div>
+        </div>
+        <div class="q" role="radiogroup" aria-labelledby="l-btn">
+          <span class="lbl" id="l-btn">On-screen buttons (iPad or phone only)</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="button_size" value="Too small"><span>Too small</span></label>
+            <label class="opt"><input type="radio" name="button_size" value="Just right"><span>Just right</span></label>
+            <label class="opt"><input type="radio" name="button_size" value="Too big"><span>Too big</span></label>
+            <label class="opt"><input type="radio" name="button_size" value="Did not use"><span>Did not use</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- ===== 5. Open feedback ===== -->
+      <fieldset>
+        <legend>Your thoughts</legend>
+        <div class="q">
+          <label class="lbl" for="f-bugs">Did anything break, freeze or look wrong?</label>
+          <p class="hint" id="h-bugs">Tell us what you were doing when it happened.</p>
+          <textarea id="f-bugs" name="bugs" aria-describedby="h-bugs"></textarea>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-liked">What did you like most?</label>
+          <textarea id="f-liked" name="liked_most"></textarea>
+        </div>
+        <div class="q">
+          <span class="lbl" id="l-next">What should we add next? Choose all that apply.</span>
+          <div class="opts" role="group" aria-labelledby="l-next">
+            <label class="opt"><input type="checkbox" name="add_next" value="More Puna areas"><span>More Puna areas</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="More Pāʻani Mele songs"><span>More Pāʻani Mele songs</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="Kanaka Coin mining"><span>Kanaka Coin mining</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="Characters to talk to"><span>Characters to talk to</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="Real Puna map"><span>Real Puna map</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="Play with friends"><span>Play with friends</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="Better phone support"><span>Better phone support</span></label>
+            <label class="opt"><input type="checkbox" name="add_next" value="Driving"><span>Driving</span></label>
+          </div>
+        </div>
+        <div class="q" role="radiogroup" aria-labelledby="l-again">
+          <span class="lbl" id="l-again">Would you play again when we add more?</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="play_again" value="Yes"><span>Yes</span></label>
+            <label class="opt"><input type="radio" name="play_again" value="Maybe"><span>Maybe</span></label>
+            <label class="opt"><input type="radio" name="play_again" value="No"><span>No</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-other">Anything else?</label>
+          <textarea id="f-other" name="other_comments"></textarea>
+        </div>
+      </fieldset>
+
+      <!-- ===== 6. Contact (optional) ===== -->
+      <fieldset>
+        <legend>Stay in touch (optional)</legend>
+        <div class="q">
+          <label class="lbl" for="f-name">Name</label>
+          <input type="text" id="f-name" name="name" autocomplete="name">
+        </div>
+        <div class="q">
+          <label class="lbl" for="f-email">Email</label>
+          <p class="hint" id="h-email">Only if you want a reply or an invite to the next playtest.</p>
+          <input type="email" id="f-email" name="email" autocomplete="email" aria-describedby="h-email e-email">
+          <p class="error" id="e-email" hidden>Enter an email address like name@example.com, or leave this blank.</p>
+        </div>
+        <div class="q">
+          <label class="check"><input type="checkbox" id="f-contact" name="ok_to_contact" value="Yes"> <span>You may email me about future playtests.</span></label>
+        </div>
+      </fieldset>
+
+      <p class="error" id="form-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="btn" id="submit">Send feedback</button>
+        <a class="btn secondary" href="explore.html">Back to Explore the ʻĀina</a>
+      </div>
+      <p class="privacy">We use your answers only to improve the game. Along with your answers we send the game version and your browser's device description, which helps us reproduce bugs. Name and email are optional.</p>
+    </form>
+
+    <!-- ===== Thank-you / email fallback ===== -->
+    <section id="thanks" hidden aria-live="polite" tabindex="-1">
+      <h2 id="thanks-h">Mahalo!</h2>
+      <p id="thanks-p"></p>
+      <div id="fallback" hidden>
+        <p>If your email app did not open, copy your answers below and email them to <span class="addr">info@rastarooster.com</span>.</p>
+        <textarea id="copybox" readonly aria-label="Your survey answers"></textarea>
+        <div class="actions" style="margin-top:10px">
+          <button type="button" class="btn" id="copy">Copy answers</button>
+          <a class="btn secondary" id="mail-again" href="#">Open email again</a>
+        </div>
+      </div>
+      <p style="margin-top:14px"><a href="explore.html">Back to Explore the ʻĀina</a></p>
+    </section>
+  </main>
+
+  <footer class="sv-foot">
+    <p>&copy; 2026 Ko Hawaiʻi Pae ʻĀina &middot; <a href="index.html">Home</a> &middot; <a href="explore.html">Explore the ʻĀina</a></p>
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+  /* ===== CONFIG =====
+     TO_EMAIL: where answers go.
+     FORMSPREE_ID: leave '' to send through the tester's email app.
+     Set it to a Formspree form ID (the part after /f/ in https://formspree.io/f/xxxxxxx) whose
+     notification email is info@rastarooster.com to deliver answers directly, with no email app needed. */
+  var TO_EMAIL = 'info@rastarooster.com';
+  var FORMSPREE_ID = '';
+  var GAME_VERSION = 'Puna Prototype v1.0';
+
+  var RATINGS = [
+    { name: 'rating_fun', label: 'How fun was it overall?' },
+    { name: 'rating_clear', label: 'How clear was what to do?' },
+    { name: 'rating_controls', label: 'How easy were the controls?' },
+    { name: 'rating_smooth', label: 'How smoothly did it run?' },
+    { name: 'rating_mele', label: 'How did you like Pāʻani Mele?' }
+  ];
+  var LABELS = {
+    device: 'Device', browser: 'Browser', loaded: 'Game loaded', completed: 'Did', play_time: 'Play time', crb_level: 'Palm Guard level beaten', surf_level: 'Honoliʻi Surf progress', rooster: 'Rooster hints',
+    rating_fun: 'Fun (1-5)', rating_clear: 'Clear what to do (1-5)', rating_controls: 'Controls (1-5)', rating_smooth: 'Ran smoothly (1-5)', rating_mele: 'Pāʻani Mele (1-5)',
+    move_speed: 'Movement speed', look_speed: 'Look speed', button_size: 'On-screen buttons',
+    bugs: 'Bugs or problems', liked_most: 'Liked most', add_next: 'Add next', play_again: 'Play again',
+    other_comments: 'Other comments', name: 'Name', email: 'Email', ok_to_contact: 'OK to contact', version: 'Version', device_details: 'Device details'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  var form = $('survey');
+
+  // Build the 1-5 rating groups
+  RATINGS.forEach(function (r) {
+    var q = document.createElement('div'); q.className = 'q'; q.setAttribute('role', 'radiogroup'); q.setAttribute('aria-labelledby', 'l-' + r.name);
+    var html = '<span class="lbl" id="l-' + r.name + '">' + r.label + '</span><div class="opts scale">';
+    for (var i = 1; i <= 5; i++) html += '<label class="opt"><input type="radio" name="' + r.name + '" value="' + i + '" aria-label="' + i + ' out of 5"><span>' + i + '</span></label>';
+    q.innerHTML = html + '</div><div class="scale-ends" aria-hidden="true"><span>Poor</span><span>Excellent</span></div>';
+    $('ratings').appendChild(q);
+  });
+
+  // Hidden context + best-guess device and browser (testers can change them)
+  var ua = navigator.userAgent || '', touch = (navigator.maxTouchPoints || 0) > 1;
+  var params = new URLSearchParams(location.search);
+  $('f-version').value = params.get('v') || GAME_VERSION;
+  $('f-ua').value = ua + ' | screen ' + screen.width + 'x' + screen.height;
+  var guess = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet') : /CrOS/.test(ua) ? 'Chromebook' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : '';
+  if (guess) { var d = form.querySelector('input[name=device][value="' + guess + '"]'); if (d) d.checked = true; }
+  var bg = /Edg\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+  if (bg) $('f-browser').value = bg;
+
+  function collect() {
+    var data = {}, fd = new FormData(form);
+    fd.forEach(function (v, k) { if (k === '_gotcha') return; v = String(v).trim(); if (!v) return; data[k] = data[k] ? data[k] + ', ' + v : v; });
+    return data;
+  }
+  function asText(data) {
+    return Object.keys(LABELS).filter(function (k) { return data[k]; }).map(function (k) { return LABELS[k] + ': ' + data[k]; }).join('\n');
+  }
+  function showError(msg, focusEl) { var e = $('form-error'); e.textContent = msg; e.hidden = false; if (focusEl) focusEl.focus(); }
+
+  function validate(data) {
+    $('form-error').hidden = true; $('e-email').hidden = true; $('f-email').removeAttribute('aria-invalid');
+    if (!data.device) { showError('Choose what you played on.', form.querySelector('input[name=device]')); return false; }
+    if (!data.loaded) { showError('Tell us whether the game loaded.', form.querySelector('input[name=loaded]')); return false; }
+    if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      $('e-email').hidden = false; $('f-email').setAttribute('aria-invalid', 'true'); showError('Check the email address.', $('f-email')); return false;
+    }
+    return true;
+  }
+
+  function done(heading, text, fallbackText, mailUrl) {
+    form.hidden = true;
+    $('thanks-h').textContent = heading; $('thanks-p').textContent = text;
+    if (fallbackText) { $('fallback').hidden = false; $('copybox').value = fallbackText; $('mail-again').href = mailUrl; }
+    $('thanks').hidden = false; $('thanks').focus(); window.scrollTo(0, 0);
+  }
+
+  function sendByEmailApp(data) {
+    var subject = 'Playtest feedback: ' + (data.version || GAME_VERSION) + ' (' + data.device + ')';
+    var body = asText(data);
+    var url = 'mailto:' + TO_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    done('Almost done', 'Your email app should open with your answers filled in. Press Send there to finish.', 'To: ' + TO_EMAIL + '\nSubject: ' + subject + '\n\n' + body, url);
+    window.location.href = url;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (form.querySelector('input[name=_gotcha]').value) return; // bot
+    var data = collect();
+    if (!validate(data)) return;
+    if (!FORMSPREE_ID) { sendByEmailApp(data); return; }
+    var btn = $('submit'); btn.disabled = true; btn.textContent = 'Sending…';
+    var payload = Object.assign({ _subject: 'Playtest feedback: ' + (data.version || GAME_VERSION) + ' (' + data.device + ')' }, data);
+    if (data.email) payload._replyto = data.email;
+    fetch('https://formspree.io/f/' + FORMSPREE_ID, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); done('Mahalo!', 'Your feedback was sent. Thank you for helping us build Explore the ʻĀina.'); })
+      .catch(function () { btn.disabled = false; btn.textContent = 'Send feedback'; sendByEmailApp(data); });
+  });
+
+  $('copy').addEventListener('click', function () {
+    var box = $('copybox'), btn = this;
+    function ok() { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy answers'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(ok, function () { box.select(); });
+    else { box.select(); try { document.execCommand('copy'); ok(); } catch (err) {} }
+  });
+})();
+</script>
+</body>
+</html>
