@@ -1,0 +1,36 @@
+# Explore the ʻĀina: checks the game on every push and pull request that touches it.
+# KHPA.io itself deploys from the main branch (GitHub Pages, "Deploy from a branch"), so a merge to main is what puts the game
+# live at /explore.html and /game/. This workflow doesn't deploy anything: it makes sure what goes live is consistent.
+name: Explore the Aina game check
+on:
+  push:
+    branches: [main]
+    paths: ['game/**', 'game-dev/**', 'explore.html', '.github/workflows/game-check.yml']
+  pull_request:
+    paths: ['game/**', 'game-dev/**', 'explore.html', '.github/workflows/game-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: game/puna.js is built from game/src
+        run: python3 game-dev/tools/assemble.py --check
+      - name: Every game script parses
+        run: |
+          for f in game/*.js; do node -e "new Function(require('fs').readFileSync(process.argv[1], 'utf8'))" "$f" || { echo "Syntax error in $f"; exit 1; }; done
+      - name: Mission and opportunity data are valid JSON
+        run: python3 -c "import json; [json.load(open(f, encoding='utf-8')) for f in ('game/missions.json', 'game/community-opportunities.json')]"
+      - name: Build the single-file version
+        run: python3 game-dev/tools/build_single.py dist/puna-prototype.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puna-prototype
+          path: dist/puna-prototype.html

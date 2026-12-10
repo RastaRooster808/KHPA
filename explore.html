@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore the ʻĀina | Ko Hawaiʻi Pae ʻĀina</title>
+  <meta name="description" content="Explore the ʻĀina: an interactive Puna stewardship prototype from Ko Hawaiʻi Pae ʻĀina. Care for the land, share mele rhythm practice, and learn through approved resources.">
+  <style>
+    /* ===== Explore the ʻĀina page styles (scoped; safe alongside the site stylesheet) ===== */
+    .ea { --navy:#14233a; --gold:#b8922a; --gold-lt:#d4af37; --cream:#f8f2e2; --ink:#1d2430; --green:#2f6b3a;
+          font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--cream); margin:0; }
+    .ea h1, .ea h2, .ea h3 { font-family: Georgia, "Times New Roman", serif; color:var(--navy); line-height:1.2; }
+    .ea a:focus-visible, .ea button:focus-visible { outline:3px solid var(--gold-lt); outline-offset:3px; }
+    .ea .skip { position:absolute; left:-999px; } .ea .skip:focus { left:12px; top:12px; background:#fff; padding:8px; z-index:9; }
+    .ea-head { background:var(--navy); color:#fff; border-bottom:4px solid var(--gold-lt); }
+    .ea-head .in { max-width:1100px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .ea-head img { width:56px; height:56px; object-fit:contain; }
+    .ea-head .name { font-family:Georgia,serif; font-size:20px; }
+    .ea-head nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    .ea-head nav a { color:#fff; text-decoration:none; padding:12px 10px; min-height:44px; display:inline-flex; align-items:center; }
+    .ea-head nav a:hover { text-decoration:underline; }
+    .ea main { max-width:1100px; margin:0 auto; padding:0 16px 40px; }
+    .crumb { font-size:14px; padding:14px 0; } .crumb a { color:var(--navy); }
+    .hero { display:grid; grid-template-columns: 1.1fr 1fr; gap:28px; align-items:center; padding:12px 0 28px; }
+    .hero h1 { font-size:clamp(30px, 5vw, 46px); margin:0 0 10px; }
+    .hero p { font-size:18px; line-height:1.6; margin:0 0 14px; }
+    .btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:8px; font-size:17px; font-weight:600; text-decoration:none; border:2px solid var(--navy); }
+    .btn.primary { background:var(--navy); color:#fff; } .btn.secondary { background:#fff; color:var(--navy); }
+    .preview { border:3px solid var(--gold-lt); border-radius:12px; overflow:hidden; background:#0e1a2c; }
+    .preview svg { display:block; width:100%; height:auto; }
+    .preview figcaption { background:var(--navy); color:#fff; font-size:14px; padding:8px 12px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin:10px 0 30px; }
+    .card { background:#fff; border:1px solid #e3d6b3; border-top:5px solid var(--green); border-radius:10px; padding:16px 18px; }
+    .card h3 { margin:0 0 6px; font-size:20px; } .card p { margin:0; line-height:1.55; }
+    .notice { background:#fff; border-left:6px solid var(--gold); border-radius:8px; padding:14px 18px; line-height:1.6; margin:22px 0; }
+    .ea table { width:100%; border-collapse:collapse; background:#fff; border-radius:8px; overflow:hidden; }
+    .ea th, .ea td { text-align:left; padding:10px 12px; border-bottom:1px solid #eadfc3; vertical-align:top; }
+    .ea th { background:#efe4c6; color:var(--navy); }
+    .ea-foot { background:var(--navy); color:#fff; text-align:center; padding:18px 16px; font-size:14px; }
+    .ea-foot a { color:#fff; }
+    @media (max-width: 800px) { .hero { grid-template-columns:1fr; } .ea-head nav { margin-left:0; gap:0 4px; } .ea-head nav a { padding:6px 8px; } }
+  </style>
+</head>
+<body class="ea">
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <!-- ===== Header (matches the unified KHPA header pattern) ===== -->
+  <header class="ea-head">
+    <div class="in">
+      <img src="assets/khpa-logo.png" alt="Ko Hawaiʻi Pae ʻĀina seal">
+      <span class="name">Ko Hawaiʻi Pae ʻĀina</span>
+      <nav aria-label="Primary">
+        <a href="index.html">Home</a>
+        <a href="registration.html">Registration &amp; Licensing</a>
+        <a href="government-documents.html">Government Documents</a>
+        <a href="contact.html">Island Offices</a>
+        <a href="explore.html" aria-current="page">Explore the ʻĀina</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a> &rsaquo; <span>Explore the ʻĀina</span></nav>
+
+    <!-- ===== Hero + lightweight preview (no game assets load on this page) ===== -->
+    <section class="hero" aria-labelledby="h1">
+      <div>
+        <h1 id="h1">Explore the ʻĀina</h1>
+        <p>An interactive stewardship experience, starting in Puna on Hawaiʻi Island. Play as Iziah, care for a restoration area, share a mele rhythm session with the community, and learn through approved KHPA resources.</p>
+        <p><strong>Prototype v1.0 · Chapters 1 and 2</strong> runs in your web browser on a computer or iPad. No account is needed and your progress is saved on your device.</p>
+        <div class="btns">
+          <a class="btn primary" href="game/puna.html">Play the Puna Prototype</a>
+          <a class="btn secondary" href="government-documents.html">View Government Documents</a>
+        </div>
+        <p style="margin-top:14px">Played it? <a href="survey.html">Take the 3-minute playtest survey</a>.</p>
+      </div>
+      <figure class="preview" style="margin:0">
+        <svg viewBox="0 0 600 340" role="img" aria-labelledby="pv-t">
+          <title id="pv-t">Illustrated map of the Puna prototype region: forest uplands, the Trading Post, restoration plots, lava field, and coastline.</title>
+          <rect width="600" height="340" fill="#1f78b0"/>
+          <path d="M0 0 H470 Q440 80 480 160 Q450 250 500 340 H0 Z" fill="#2f6b3a"/>
+          <path d="M0 230 Q150 210 300 240 Q400 255 490 250 Q470 300 500 340 H0 Z" fill="#2a2628"/>
+          <path d="M470 0 Q440 80 480 160 Q450 250 500 340 H515 Q465 250 495 160 Q455 80 485 0 Z" fill="#dcc88f"/>
+          <g fill="#ff5a7a"><circle cx="120" cy="70" r="7"/><circle cx="210" cy="120" r="7"/><circle cx="330" cy="60" r="7"/><circle cx="90" cy="160" r="7"/><circle cx="400" cy="110" r="7"/></g>
+          <g fill="#b98a5a" stroke="#d4af37" stroke-width="3"><circle cx="170" cy="200" r="11"/><circle cx="260" cy="195" r="11"/><circle cx="350" cy="205" r="11"/></g>
+          <g fill="#5ec3ff"><rect x="60" y="100" width="10" height="10" transform="rotate(45 65 105)"/><rect x="380" y="170" width="10" height="10" transform="rotate(45 385 175)"/><rect x="430" y="40" width="10" height="10" transform="rotate(45 435 45)"/></g>
+          <rect x="270" y="105" width="34" height="22" fill="#f1e6c5" stroke="#d4af37" stroke-width="3"/>
+          <g font-family="Georgia, serif" font-size="15" fill="#fff">
+            <text x="245" y="98">Trading Post</text><text x="20" y="300">Lava field</text><text x="510" y="200" transform="rotate(90 510 200)">Coast</text>
+          </g>
+        </svg>
+        <figcaption>Preview map. Pink: albizia saplings. Brown rings: restoration plots. Gold and blue: history markers.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ===== What you do: the three pillars in this slice ===== -->
+    <section aria-labelledby="h-do">
+      <h2 id="h-do">Chapter 1 · Ka Huakaʻi</h2>
+      <p>Read the Kingdom's documents at the KHPA Reading Room. A kupuna at Kaimū in Kalapana sends you to Faith on Puna St, and Faith sends you to Hilo, a new area. On the Bayfront, JAH Run welcomes you to the Kingdom at the Golden Shot Bar and points you to the KHPA Office on Keawe St. Story scenes play at each step.</p>
+      <p>Power up with treats from the KaRas Freshly Baked stand at Black Sands and shots from the Golden Shot Bar: run faster, jump higher or work quicker.</p>
+      <p>Your care unlocks the coast. Pull the albizia saplings and honu (green sea turtles) appear in the cove at Honokaʻa, up Highway 19. Reach Chapter 2 and the surfers paddle out at Honoliʻi.</p>
+      <p><strong>Chapter 2 · Ka Nalu.</strong> Manō have closed the water at Honoliʻi. Pull every albizia sapling in Puna and they move on. Then surf three sets and outscore Sushi in the final heat to open Highway 11 up to Kīlauea.</p>
+      <p><strong>Friends along the way.</strong> Rooster rides with you and gives hints (H, or ask from the Bag). Savy Studio on Puna St has outfits with power-ups, and the red and gold Kanaka Royal Helmet. History hides in story stones: find one, brush it clean, and listen; kūpuna in Hilo and Honokaʻa will point the way. Play with touch, a keyboard or a gamepad, and a second player can join on the same screen (Bag › Play together). Playtesting with the Keiki Design Crew? Open Crew HQ from the Bag for your crew card, badges, crew codes, save codes and the Crew Lab. Master Mason takes down the big albizia and mills them into lumber, and that lumber builds Mariell and Mahi's hula studio by the beach, a big boost to community trust. At the studio's hula ceremony you dance with the class and receive a lei poʻo of lāʻī and a kukui nut lei; the lāʻī lei and their hula become the hoʻokupu Mariell and Mahi lead at Kīlauea. Up in Honokaʻa, Mamacita's Dramalani Chicken Run needs you and Rooster to keep the mongoose off her eggs, and every rainbow egg you save buys a power-up. On the west side of town, Connor's Zippin' Up zipline crosses a gulch past a waterfall: try for a 3-star selfie. Hula groups practice all over the island: step with the ipu to fill your mana meter, and after every conversation you can give a shaka back. Day turns to night: lamps glow, the coquí sing, the beetles get busier and feral pigs come out to root. After dark, try Coquí Patrol on Puna St. In Chapter 3 the kauhale families in Hilo farm papaya and pineapple and grow their village, with 5% of every sale going to the Kingdom to build a harbor at South Point. When Kīlauea erupts, race up Highway 11 to see the fountains before they stop. The kupuna at Kaimū gives you two silver coins: they pay for your KHPA bus pass at the office in Hilo. Young albizia too big to pull need a koʻi to chop and an ʻōʻō to lever the roots. As Puna recovers, ʻamakihi come back, lehua bloom and native plants turn up to find, and people notice. Turn on Sounds in the Bag for the surf, the wind in the canopy and the birds. Lost? Tap the minimap for the full map and set a waypoint, or use the Binoculars to see what is around you.</p>
+      <p><strong>Palm Guard.</strong> Coconut rhinoceros beetles are boring into the coconut palms at Kaimū. Pick Easy, Normal or Hard, then swat the beetles before the palms are lost, and jump for the high ones. Mana from the hula powers a pulse that knocks nearby beetles down. Field notes with sources explain the real albizia and beetle.</p>
+      <p><strong>Chapter 4 · Hoʻoulu.</strong> Ride the Highway 11 bus from Hilo down to Ka Lae (South Point). Plant kī along the community longhouse, mow the grass with a push mower, and feed the clippings to a biogas digester that lights the stove and the lamps. When the village is strong, the longhouse grows into a kauhale of separate hale. Then build a machine that makes hot water and light from biogas, open the Hale Kula so the keiki can learn four trades, stack a stone wall to keep the pigs out, and snorkel the reef to start the aquaponics.</p>
+      <p><strong>Silver coins, the market and the Moa Gym (v2.5).</strong> The kupuna pay silver coins for lawn care, mulch, methane and greens; spend silver on mini-game gear at the Emporium. Register your Hale business at the KHPA Office. After Chapter 3, the Kaimū Farmers Market has a band, a drum circle on Sundays and the Rasta Rooster booth with Ko Hawaiʻi Pae ʻĀina tees. At the Hilo Moa Gym, moa battle with crows, struts and flaps (nobody gets hurt), and challenge your crew in a crew room. Every area has its own music.</p>
+      <p><strong>Nā Kauhale (v2.6).</strong> After Ka Lae, Aunty Clarke helps Puna, Hilo, Honokaʻa and Volcano each build a longhouse, a digester, hot water and lights, and a Hale Kula. Add classrooms with silver coins so more keiki can learn, and each community learns its own lesson: farming young land, fishponds, paniolo life, and caring for the ʻōhiʻa forest.</p>
+      <p><strong>Energy and time (v3.0).</strong> Iziah gets hungry now. Pick niu from the Kaimū palms, grab something fresh at KaRas (try the new Laulau Plate), or share a meal at a homestead. Hunger only slows you down. The homesteads grow kalo, ʻuala and maiʻa, raise fish and greens in aquaponics on biogas, and grow native seedlings over time. The keiki eat first, the rest sells at the sunrise market, and that market money pays each homestead's monorail share.</p>
+      <p><strong>Kona and the green sand beach (v3.1).</strong> Once the monorail is built, ride it to Kona: kayak Kailua Bay (give the honu and dolphins room), sail a waʻa kaulua, race go-karts and fish off the pier. Kona gets its own kauhale and homestead, and kī now grows beside every longhouse. Walk down to Papakōlea, the green sand beach near Ka Lae, and look at the KHPA archive's maps and pictures in the Reading Room and at every Hale Kula.</p>
+      <p><strong>Moa Fight (v3.2).</strong> The Hilo Moa Gym has a new real-time 3D fighter: run, jump and battle Coach Kimo's Big Moku on a floating island above Hilo Bay. Knock a moa off the island and it floats back on a cloud. Nobody gets hurt. Works with touch, keyboard and game controllers. The turn-based Classic Moa Smash is still there.</p>
+      <p><strong>Moa Fight online (v3.3).</strong> In a crew room, ask a crew mate for a real-time Moa Fight. Two buttons to answer, nicknames only, no chat. Both iPads run the same fight, so it stays fair even on a slow connection.</p>
+      <p><strong>Rasta Rooster tees (v3.8).</strong> The Rasta Rooster booth at the Kaimū market now stocks the Irie Tribe Tee (with the drum circle on the back), the Jah Kingdom Come Tee and the Rasta Rooster Kendama Tee. Wear them from the Bag → Wardrobe.</p>
+      <p><strong>Wardrobe (v3.7).</strong> Mix and match your shirt, hat and shorts from the Bag, and wear Kingdom print tees from the Rasta Rooster booth at the Kaimū market: the coat of arms with the motto, the royal crown, Ko Hawaiʻi Pae ʻĀina in gold, and the kapa lattice. Some missions ask for a look.</p>
+      <p><strong>Missions with a mood (v3.6).</strong> Step into an orange ring and the world shifts: the sky eases to dawn or dusk, the fog rolls in, a storm can build. A short letterboxed scene sets up the mission, then you play. The first one: watch for sailing canoes from the black sand at Kaimū at first light. Hold E to interact, and the Bag has switches for the film look and glow.</p>
+      <p><strong>Smoother play (v3.5).</strong> The camera rides on a spring arm that never goes through walls, the ground or the office ceiling, and swings in behind you when you sprint or mow. Iziah's feet stay planted as he walks and runs, and stand right on slopes and steps. A prompt floats over whatever you can talk to or use, and glowing rings mark where missions start: step in for a short scene, then play.</p>
+      <p><strong>Inside the KHPA Office (v3.4).</strong> Walk in on Keawe St: the Minister of Foreign Affairs welcomes you to his country, the Attorney General gives advice on keeping your game licenses in order (they renew every 30 game days), the photo booth makes your ID photo, and the Community Opportunities board shows ways to help. If the popo pull you over, Rooster will tell you to go see the AG.</p>
+      <p><strong>Chapter 6 · Kaʻaahi Kau Lewa (v2.9).</strong> Plant native seedlings in every region: ʻōhiʻa in Puna, māmaki in Hilo, koa in Honokaʻa, hāpuʻu in Volcano and ʻaʻaliʻi at Ka Lae. Each homestead then pays its share, and together the four homesteads open an electric monorail that zips up and down the island, free to ride.</p>
+      <p><strong>Moa Smash, an indoor Kins Lei and KHPA services (v2.8).</strong> Moa battles are rock-paper-scissors now: Block beats Attack, Super beats Block, Attack beats Super. Bump the other moa off a floating stage over Hilo Bay, grab coconuts and pineapples that drop in, and buy power-ups with KC. Kins Lei is an indoor gym ringed with coconut palms and kī. After Chapter 2 the KHPA Office offers certificates, registrations and a Treasury window that trades KC for silver.</p>
+      <p><strong>Read it again, pause, and a living sky (v2.7).</strong> Messages keeps everything Rooster and the people tell you, and any story scene can be watched again. Pause stops the world when you need a break. Clouds drift over the island, rain falls on Hilo in the afternoon, vog hangs over Volcano, and the KHPA Office, the Golden Shot Bar and every Hale Kula carry KHPA artwork, including a map of Ko Hawaiʻi Pae ʻĀina.</p>
+      <p><strong>Kins Lei Keiki Gymnastics.</strong> On Keawe St in Hilo, Coach Kinsley runs a keiki course: floor, beam and trampoline, up to three stars each, and a ribbon lei for doing well in all three. As your mana grows, more hula groups dance in the communities, and the people you talk with glow with it.</p>
+      <p><strong>Crew rooms.</strong> With a parent's okay, a crew can play together online in a private room: nicknames only, no chat, just a shaka, a wave, "over here" and "help".</p>
+      <div class="cards">
+        <article class="card"><h3>Mālama ʻĀina</h3><p>Pull young albizia trees, collect native seedlings at the nursery, and plant them in bare restoration plots. Watch them grow.</p></article>
+        <article class="card"><h3>ʻOhana</h3><p>Visit the Kula Mele in the Emporium. Learn the ipu heke in Aʻo Ipu, then play its Low and High strokes in Pāʻani Mele (keep the beat) or Hoʻopili (echo the pattern). <a href="kula-mele.html">Play the Kula Mele here</a> without the full game.</p></article>
+        <article class="card"><h3>Kuleana</h3><p>Find the history markers in Puna, Hilo and Honokaʻa. Each tells a decree or event from that place, such as Kamehameha's Law of the Splintered Paddle, the Peleleu fleet at Hilo Bay or the 1791 sea battle off Waipiʻo, with its sources. The Kingdom's founding documents are in the KHPA Reading Room.</p></article>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-how">
+      <h2 id="h-how">How to play</h2>
+      <table>
+        <caption class="skip">Game controls</caption>
+        <thead><tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">iPad and touch</th></tr></thead>
+        <tbody>
+          <tr><td>Move and sprint</td><td>W A S D, hold Shift to sprint</td><td>Left thumb on the joystick, tap Run to sprint</td></tr>
+          <tr><td>Look around</td><td>Mouse (click the game first) or arrow keys</td><td>Drag anywhere on the scene</td></tr>
+          <tr><td>Interact</td><td>Hold F near a plant, plot, nursery or marker</td><td>Hold the Act button</td></tr>
+          <tr><td>Jump</td><td>Space</td><td>Tap Jump</td></tr>
+          <tr><td>Bag (menu items)</td><td>B</td><td>Tap Bag</td></tr>
+          <tr><td>Talk to people</td><td>Walk up to them and hold F</td><td>Walk up to them and hold Act</td></tr>
+          <tr><td>Story scenes</td><td>Space or click to continue, Esc to skip</td><td>Tap to continue, or tap Skip scene</td></tr>
+          <tr><td>Kula Mele</td><td>Press M at the Emporium</td><td>Tap Mele at the Emporium</td></tr>
+          <tr><td>Close a window</td><td>Esc</td><td>Close button</td></tr>
+        </tbody>
+      </table>
+      <p>Plays on desktop and laptop browsers and on iPad (Safari or Chrome). Landscape is recommended on iPad. Turn the sound on for the Kula Mele.</p>
+    </section>
+
+    <section aria-labelledby="h-fb" class="notice" style="border-left-color:var(--green)">
+      <h2 id="h-fb" style="margin:0 0 6px;font-size:22px">Help us test</h2>
+      <p style="margin:0 0 12px">Tell us what worked, what broke and what to build next. It takes about 3 minutes.</p>
+      <a class="btn primary" href="survey.html">Take the Playtest Survey</a>
+    </section>
+
+    <div class="notice" role="note">
+      <strong>About this prototype.</strong> The terrain is an illustrative placeholder, not survey elevation data. Plant species, learning text and mele content are placeholders pending cultural review. Kanaka Coin (KC) is an in-game currency only and has no monetary value. Stewardship indicators are simulated and are not scientific measurements.
+    </div>
+  </main>
+
+  <footer class="ea-foot">
+    <p>&copy; 2026 Ko Hawaiʻi Pae ʻĀina &middot; <a href="index.html">Home</a> &middot; <a href="contact.html">Contact an Island Office</a></p>
+  </footer>
+</body>
+</html>

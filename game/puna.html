@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Explore the ʻĀina: Puna, Hilo, Honokaʻa and Kīlauea | Ko Hawaiʻi Pae ʻĀina</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=UnifrakturMaguntia&display=swap');   /* v2.8: certificate lettering (falls back to Georgia offline) */
+  /* ===== Puna prototype: HUD + overlays. Palette matches the KHPA formal style. ===== */
+  :root { --navy:#14233a; --gold:#d4af37; --cream:#f6efdc; --green:#2f6b3a; --red:#b3262b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; background:#a9d6ee; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--cream); }
+  canvas#game { display:block; width:100%; height:100%; }
+  .panel { background:rgba(20,35,58,.88); border:2px solid var(--gold); border-radius:10px; padding:10px 14px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 18px; font-size:16px; font-weight:600; border-radius:8px; border:2px solid var(--gold); background:var(--green); color:#fff; cursor:pointer; text-decoration:none; }
+  .btn.alt { background:var(--gold); color:var(--navy); }
+  .btn:focus-visible, a:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #hud-left { position:fixed; top:12px; left:12px; width:250px; display:flex; flex-direction:column; gap:8px; }
+  #coins { font-family:Georgia,serif; font-size:26px; color:var(--gold); }
+  #loc, #carry, #clip { font-size:14px; }
+  .row { margin:6px 0; font-size:13px; }
+  .row .bar { display:block; height:10px; border:1px solid var(--gold); border-radius:6px; background:rgba(0,0,0,.45); overflow:hidden; margin-top:2px; }
+  .row .bar i { display:block; height:100%; width:0; background:var(--gold); }
+  .row.bad .bar i { background:var(--red); }
+  .note { font-size:11px; opacity:.8; margin-top:6px; line-height:1.35; }
+  #hud-right { position:fixed; top:12px; right:12px; width:200px; display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+  #minimap { width:160px; height:160px; border:2px solid var(--gold); border-radius:10px; }
+  #quests { width:200px; font-size:13px; line-height:1.4; }
+  #quests h2 { margin:0 0 4px; font-size:15px; font-family:Georgia,serif; color:var(--gold); }
+  #quests li { margin:4px 0; list-style:none; }
+  #quests ul { margin:0; padding:0; }
+  #quests h2.mh { margin-top:8px; }
+  .done { color:#9be29b; }
+  #prompt { position:fixed; bottom:96px; left:50%; transform:translateX(-50%); font-size:18px; display:none; text-align:center; max-width:90vw; }
+  #prog { position:fixed; bottom:68px; left:50%; transform:translateX(-50%); width:240px; height:14px; border:2px solid var(--gold); border-radius:8px; background:rgba(0,0,0,.5); display:none; overflow:hidden; }
+  #prog i { display:block; height:100%; width:0; background:var(--gold); }
+  #help { position:fixed; bottom:12px; left:12px; font-size:13px; line-height:1.5; max-width:330px; }
+  #back { position:fixed; bottom:12px; right:12px; }
+  #fb { position:fixed; bottom:12px; right:300px; }
+  body.touch #fb { bottom:auto; top:72px; right:auto; left:50%; transform:translateX(-50%); }
+  #toasts { position:fixed; top:30%; left:50%; transform:translateX(-50%); pointer-events:none; text-align:center; }
+  .toast { font-family:Georgia,serif; font-size:24px; color:var(--gold); text-shadow:0 2px 6px #000; background:rgba(10,18,32,.55); border-radius:10px; padding:4px 14px; margin:6px auto 0; max-width:min(88vw, 640px); width:max-content; animation:toastLife 5s forwards; }   /* v2.7: stays up long enough to read; Messages keeps them all */
+  @keyframes toastLife { 0% {opacity:0; transform:translateY(8px);} 5% {opacity:1; transform:translateY(0);} 86% {opacity:1; transform:translateY(0);} 100% {opacity:0; transform:translateY(-26px);} }
+  body.paused .toast { animation-play-state:paused; }
+  @media (prefers-reduced-motion: reduce) { .toast { animation-name:toastFade; } @keyframes toastFade { 0%, 90% {opacity:1;} 100% {opacity:0;} } }
+  @media (max-width:600px) { .toast { font-size:18px; } }
+  /* v2.7: Messages and Pause in the HUD, the message log, the pause card */
+  /* v2.8: KHPA certificates with the gold seal (game certificates) */
+  /* v2.9: the fade for a monorail ride */
+  #rail-fade { position:fixed; inset:0; background:#000; opacity:0; transition:opacity .45s; pointer-events:none; z-index:4; }
+  #rail-fade.on { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { #rail-fade { transition:none; } }
+  #cert .cert-box { width:min(940px, 96vw, calc((100vh - 170px) * 1.294)); }
+  #cert [hidden] { display:none !important; }
+  #cert .paper { position:relative; display:flex; flex-direction:column; width:100%; aspect-ratio:11/8.5; box-sizing:border-box; padding:3.6% 5.5% 2.6%; color:#1d1a14; background:#fbf7ea; background-image:radial-gradient(ellipse at 50% 40%, #fffdf5 0%, #f5eedb 70%, #ece1c4 100%); border:3px solid #b8963a; outline:6px double #b8963a; outline-offset:-14px; border-radius:4px; box-shadow:0 10px 40px rgba(0,0,0,.45); font-family:Georgia, 'Times New Roman', serif; text-align:left; }
+  #cert .wm { position:absolute; left:50%; top:54%; width:40%; transform:translate(-50%,-50%); opacity:.08; pointer-events:none; }
+  #cert .k-head { font-family:'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-size:clamp(20px, 4.4vw, 42px); text-align:center; margin:0; line-height:1.1; }
+  #cert .k-dept { font-family:'Pinyon Script', 'Snell Roundhand', 'Brush Script MT', cursive; font-size:clamp(16px, 3.2vw, 32px); text-align:center; margin:0; }
+  #cert .k-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:1.2%; font-size:clamp(11px, 1.9vw, 18px); }
+  #cert .k-title { font:700 clamp(13px, 2.5vw, 26px) Georgia, serif; letter-spacing:.08em; text-transform:uppercase; text-align:center; margin:1% 0 1.6%; position:relative; }
+  #cert .lbl { font-family:'Pinyon Script', 'Snell Roundhand', 'Brush Script MT', cursive; font-size:clamp(15px, 2.7vw, 28px); margin-right:6px; }
+  #cert .val { font:600 clamp(11px, 1.9vw, 19px) Georgia, serif; border-bottom:1px solid rgba(60,45,20,.45); padding:0 4px 1px; }
+  #cert .k-field { margin:1.2% 0; position:relative; font-size:clamp(11px, 1.9vw, 19px); }
+  #cert .k-body { text-align:center; font-size:clamp(10px, 1.6vw, 15px); margin:1.8% 12% 0; position:relative; }
+  #cert .granted { display:block; font:700 clamp(13px, 2.4vw, 24px) Georgia, serif; letter-spacing:.12em; color:#8a6a1a; margin-top:.6%; }
+  #cert .k-foot { margin-top:auto; display:flex; align-items:flex-end; justify-content:space-between; gap:4%; position:relative; }
+  #cert .seal { width:21%; flex:none; }
+  #cert .sig { width:40%; text-align:center; font-size:clamp(10px, 1.6vw, 15px); padding-bottom:3%; }
+  #cert .sig .line { border-top:1.5px solid #3a2e18; margin-bottom:4px; }
+  #cert .sig .who { font-family:'Pinyon Script', 'Snell Roundhand', cursive; font-size:clamp(14px, 2.4vw, 24px); }
+  #cert .gnote { margin:-1% 0 .6%; text-align:center; letter-spacing:.04em; font:italic clamp(10px, 1.3vw, 13px) Georgia, serif; color:#6b5a3a; position:relative; }
+  @media (max-width:700px) { #cert .cert-box { width:96vw; } #cert .paper { aspect-ratio:auto; padding:20px 16px 12px; outline-offset:-9px; } #cert .k-row { flex-wrap:wrap; } #cert .k-row > span:empty { display:none; } #cert .k-field { margin:8px 0; } #cert .k-body { margin:10px 0 6px; } #cert .seal { width:32%; } #cert .sig { width:58%; } }
+  #cert .cert-nav { justify-content:center; }
+  .rr-sub { font-family:Georgia,serif; color:#d4af37; margin:16px 0 2px; font-size:20px; }
+  #artv-wrap { max-height:min(62vh,720px); overflow:auto; border-radius:8px; border:2px solid rgba(212,175,55,.6); background:#0d1726; -webkit-overflow-scrolling:touch; }
+  #artv-img { display:block; width:100%; height:auto; margin:0 auto; } #artv-wrap.zoom #artv-img { width:220%; max-width:none; }
+  #artv-text { margin:10px 0 4px; line-height:1.5; }
+  /* v3.4 the ID photo booth and the photo on the ID */
+  .cert-photo { position:absolute; right:5.5%; top:46%; width:88px; height:110px; border:3px solid #d4af37; border-radius:4px; background:#d9cfb8; z-index:2; }
+  .cert-photo[hidden], #idphoto [hidden] { display:none !important; }
+  @media (max-width:700px) { .cert-photo { position:static; align-self:flex-end; width:72px; height:90px; margin:4px 0; } }
+  .idp-stage { position:relative; width:min(240px, 60vw); margin:8px auto; }
+  #idp-cv { display:block; width:100%; height:auto; border:4px solid #d4af37; border-radius:8px; background:#1f3557; }
+  #idp-flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .25s; border-radius:8px; }
+  #idp-count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:800 72px Georgia, serif; color:#fff; text-shadow:0 3px 0 #14233a; pointer-events:none; }
+  .idp-opts { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .idp-opts fieldset { border:1px solid rgba(212,175,55,.5); border-radius:8px; padding:6px 10px; display:flex; gap:6px; flex-wrap:wrap; }
+  .idp-opts legend { padding:0 4px; color:#d4af37; font-weight:600; }
+  .idp-opts .btn { min-height:44px; }
+  #note-fig { margin:10px 0; } #note-fig[hidden] { display:none; } #note-fig img { display:block; width:100%; max-width:640px; height:auto; border-radius:8px; border:2px solid rgba(212,175,55,.6); } #note-fig figcaption { font-size:13px; opacity:.8; margin-top:4px; }
+  #t-seal { display:block; margin:0 auto 6px; width:96px; height:auto; } #t-seal[hidden] { display:none; }
+  .hud-tools { display:flex; gap:6px; margin-top:8px; }
+  .hud-tools button { flex:1; min-height:40px; padding:0 8px; border-radius:8px; border:2px solid rgba(212,175,55,.75); background:rgba(10,18,32,.6); color:var(--cream); font:600 14px system-ui, sans-serif; cursor:pointer; position:relative; }
+  body.touch .hud-tools button { min-height:44px; }
+  .hud-tools button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  .hud-tools button[aria-pressed="true"] { background:var(--gold); color:#14233a; }
+  #log-n { display:inline-block; min-width:20px; margin-left:6px; padding:0 5px; border-radius:10px; background:var(--gold); color:#14233a; font-size:12px; line-height:20px; }
+  #log-n[hidden] { display:none; }
+  #ml-list { list-style:none; margin:8px 0; padding:0; max-height:min(56vh, 520px); overflow:auto; display:flex; flex-direction:column; gap:8px; }
+  #ml-list li { background:rgba(255,255,255,.06); border-left:4px solid var(--gold); border-radius:6px; padding:8px 10px; font-size:16px; line-height:1.45; }
+  #ml-list li.rooster { border-left-color:#e07a3f; } #ml-list li.goal { border-left-color:#7fc28a; } #ml-list li.title { border-left-color:#fff; font-family:Georgia,serif; }
+  #ml-list .ml-who { color:var(--gold); font-weight:700; margin-right:6px; } #ml-list .ml-at { float:right; font-size:12px; opacity:.7; margin-left:8px; }
+  #ml-list .btn { min-height:40px; font-size:14px; padding:0 12px; margin-top:6px; }
+  #ml-empty[hidden] { display:none; }
+  #pause .box { max-width:520px; text-align:center; } #pause .actions { justify-content:center; flex-wrap:wrap; }
+  #cs-dlg .row2 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:6px; }
+  #cs-dlg .row2 .hint { margin-top:0; }
+  #cs-back { min-height:40px; padding:0 14px; border-radius:8px; border:2px solid rgba(212,175,55,.7); background:rgba(10,18,32,.5); color:var(--cream); font:600 14px system-ui, sans-serif; cursor:pointer; flex:none; }
+  #cs-back[hidden] { display:none; } #cs-back:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  @keyframes rise { from {opacity:1; transform:translateY(0);} to {opacity:0; transform:translateY(-44px);} }
+  .overlay { position:fixed; inset:0; background:rgba(10,18,32,.9); display:none; align-items:center; justify-content:center; z-index:5; padding:16px; overflow:auto; }
+  .overlay .box { max-width:660px; width:100%; text-align:center; }
+  .overlay h1, .overlay h2 { font-family:Georgia,serif; color:var(--gold); margin:0 0 8px; }
+  .overlay p { line-height:1.5; margin:8px 0; }
+  .overlay .actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  #title { display:flex; }
+  /* Document panels: history markers (place history) and Reading Room records (KHPA archive) */
+  .overlay .box.doc { text-align:left; max-height:88vh; overflow:auto; }
+  .overlay .box.doc .actions { justify-content:flex-start; }
+  .doc .layer { display:inline-block; margin:0 0 6px; padding:3px 10px; border-radius:999px; background:var(--gold); color:var(--navy); font-weight:700; font-size:13px; }
+  .doc .meta { font-size:14px; opacity:.9; margin:4px 0; } .doc .small { font-size:12px; opacity:.75; }
+  .doc blockquote { margin:10px 0; padding:8px 14px; border-left:4px solid var(--gold); background:rgba(255,255,255,.06); font-family:Georgia,serif; font-size:17px; line-height:1.5; }
+  .doc blockquote small { display:block; font-family:system-ui,sans-serif; font-size:12px; opacity:.75; margin-bottom:4px; }
+  .doc .ctx { font-size:14px; line-height:1.5; border-top:1px solid rgba(212,175,55,.4); padding-top:8px; }
+  /* Story objective panel */
+  #story { width:200px; font-size:13px; line-height:1.4; }
+  #story .ch { font-family:Georgia,serif; color:var(--gold); font-size:14px; }
+  #story .obj { margin-top:3px; font-weight:600; }
+  #story .dist { font-size:12px; opacity:.8; margin-top:2px; }
+  /* Shops (KaRas Freshly Baked, Golden Shot Bar) and Bag */
+  .shop-items { display:grid; gap:10px; margin:12px 0; }
+  /* v2.2 Controls: key and button prompts for keyboard and gamepad; touch options (Large buttons, Left-handed) */
+  /* v2.3.1 glitch chip and the 3D-view card */
+  #glitch { position:fixed; left:50%; transform:translateX(-50%); top:calc(10px + env(safe-area-inset-top)); z-index:30; min-height:44px; padding:0 16px; border-radius:22px; border:2px solid var(--gold); background:rgba(13,23,38,.92); color:#fff; font:600 15px system-ui,sans-serif; cursor:pointer; }
+  #glitch[hidden], #glfail[hidden] { display:none; }
+  #glfail { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; background:rgba(13,23,38,.94); color:#fff; font:16px system-ui,sans-serif; }
+  #glfail h2 { font-family:Georgia,serif; color:var(--gold); margin:0; }
+  #binds { position:fixed; left:50%; bottom:calc(60px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:none; gap:14px; flex-wrap:wrap; justify-content:center; max-width:94vw; padding:6px 14px; border-radius:12px; background:rgba(10,18,32,.72); color:#e8eef8; font:600 14px system-ui,sans-serif; z-index:30; pointer-events:none; }
+  body.kbd #binds, body.pad #binds { display:flex; }
+  #binds kbd { display:inline-block; min-width:22px; padding:2px 7px; margin-right:2px; border-radius:6px; background:#f6efdc; color:#14233a; font:800 13px system-ui,sans-serif; text-align:center; box-shadow:0 2px 0 #8a7a55; }
+  body.pad #binds kbd { border-radius:999px; }
+  #p2-prompt { position:fixed; right:16px; top:50%; max-width:260px; padding:8px 12px; border-radius:10px; background:rgba(255,122,47,.92); color:#0d1726; font:800 15px system-ui,sans-serif; z-index:6; }
+  #p2-prompt[hidden] { display:none; }
+  body.big-btns #stick { transform:scale(1.2); transform-origin:left bottom; }
+  body.big-btns #tbtns { transform:scale(1.18); transform-origin:right bottom; }
+  body.lefty #stick { left:auto; right:calc(28px + env(safe-area-inset-right)); }
+  body.lefty #tbtns { right:auto; left:calc(24px + env(safe-area-inset-left)); }
+  body.lefty.big-btns #stick { transform-origin:right bottom; } body.lefty.big-btns #tbtns { transform-origin:left bottom; }
+  /* v2.2 Quick feedback card: big tap targets */
+  #qfb .box.qfb { max-width:560px; padding:22px; border-radius:20px; background:#14233a; border:3px solid var(--gold); }
+  .qfb-sub { color:#e8eef8; margin:4px 0 12px; }
+  .qfb-stars { display:flex; gap:8px; justify-content:center; }
+  .qfb-stars button { width:64px; height:64px; border-radius:16px; border:3px solid var(--gold); background:#0a1322; color:#7d8aa0; font-size:36px; line-height:1; cursor:pointer; }
+  .qfb-stars button.lit { background:var(--gold); color:#14233a; }
+  .qfb-stars button:focus-visible, .qfb-chips button:focus-visible, #qfb input:focus { outline:3px solid #fff; outline-offset:2px; }
+  .qfb-rate { font-weight:800; color:var(--gold); min-height:1.4em; margin:6px 0 10px; }
+  .qfb-q { display:block; font-weight:800; margin:10px 0 6px; color:#fff; }
+  .qfb-chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .qfb-chips button { min-height:44px; padding:0 14px; border-radius:999px; border:2px solid #5fd068; background:transparent; color:#e8eef8; font:700 15px system-ui,sans-serif; cursor:pointer; }
+  .qfb-chips button[aria-pressed=true] { background:#5fd068; color:#0d1726; }
+  #qfb input[type=text] { width:100%; box-sizing:border-box; min-height:48px; padding:10px 12px; border-radius:12px; border:2px solid #2c3b55; background:#0a1322; color:#fff; font:16px system-ui,sans-serif; }
+  .qfb-note { font-size:13px; color:#c9d4e6; margin:8px 0 0; } .qfb-msg { min-height:1.3em; font-weight:700; color:#9bf0a6; margin:6px 0 0; } .qfb-msg.bad { color:#ffb4a8; }
+  .qfb-more { margin:10px 0 0; font-size:14px; } .qfb-more a { color:var(--gold); }
+  /* v2.2 Story viewer: a parchment card, big readable text, one paragraph at a time */
+  #lore .box.lore { max-width:680px; text-align:left; padding:16px; }
+  .lo-top { display:flex; align-items:center; gap:8px; margin-bottom:10px; } .lo-count { flex:1; font-weight:700; color:#e8eef8; }
+  .lo-voice { min-height:44px; padding:0 14px; border-radius:10px; border:2px solid var(--gold); background:transparent; color:var(--cream); font-weight:700; font-size:15px; cursor:pointer; }
+  .lo-voice:focus-visible, #lore .btn:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  .lo-card { min-height:300px; padding:26px 28px; border-radius:16px; background:#f6efdc; color:#14233a; border:4px solid #8a7a55; box-shadow:0 8px 0 #050a13; display:flex; flex-direction:column; justify-content:center; }
+  .lo-layer { display:inline-block; align-self:flex-start; margin:0 0 10px; padding:3px 12px; border-radius:999px; background:#14233a; color:#f6efdc; font-weight:700; font-size:14px; }
+  #lore .lo-title { font-family:Georgia,serif; color:#14233a; font-size:30px; line-height:1.2; margin:0 0 10px; }
+  .lo-meta { font-size:15px; color:#4a4330; margin:6px 0; font-weight:600; }
+  .lo-text { font-family:Georgia,serif; font-size:22px; line-height:1.55; margin:0; }
+  .lo-quote { margin:6px 0 0; padding:10px 16px; border-left:5px solid #b08d2a; background:rgba(20,35,58,.06); font-family:Georgia,serif; font-size:20px; line-height:1.55; }
+  .lo-kc { font-weight:900; font-size:22px; color:#2f6b3a; margin:0 0 8px; }
+  .lo-src { margin:4px 0 8px 20px; padding:0; } .lo-src li { margin:4px 0; } .lo-src a, .lo-card a:not(.btn) { color:#1d4f91; font-weight:700; }
+  .lo-card .btn { align-self:flex-start; margin-top:8px; }
+  .lo-dots { display:flex; gap:6px; justify-content:center; margin:14px 0 4px; } .lo-dots i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.3); } .lo-dots i.on { background:var(--gold); }
+  .lo-nav .btn { min-width:130px; min-height:52px; font-size:18px; }
+  .lo-journal { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 10px; } .lo-journal .btn { min-height:44px; font-size:14px; padding:0 12px; }
+  @media (max-width:560px) { .lo-card { padding:18px; min-height:260px; } .lo-text { font-size:19px; } #lore .lo-title { font-size:25px; } }
+  /* v2.1 Keiki Crew HQ: chunky, bright, game-menu style for the crew (original look; no other game's branding).
+     --crew is the player's crew color. Dark text on the bright colors keeps contrast above WCAG AA. */
+  #crew { --crew:#1ec8e8; --ink:#0d1726; --panel:#101a2c; --tile:#18243a; }
+  #crew .box.crew { max-width:740px; text-align:left; max-height:92vh; overflow:auto; padding:18px 18px 22px; border-radius:20px; border:4px solid var(--crew);
+    background:radial-gradient(circle at 12px 12px, rgba(255,255,255,.06) 3px, transparent 4px) 0 0/24px 24px, var(--panel); box-shadow:0 10px 0 #050a13, 0 0 40px rgba(30,200,232,.15);
+    font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif; }
+  .hq-top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #crew .hq-title { font-size:34px; font-weight:900; letter-spacing:.04em; color:#fff; text-shadow:0 4px 0 var(--ink), 0 0 18px var(--crew); margin:0; font-family:inherit; }
+  .hq-sub { display:inline-block; padding:4px 12px; border-radius:999px; background:var(--crew); color:var(--ink); font-weight:900; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+  .crew-tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:14px 0 6px; }
+  .crew-tabs [role=tab] { --c:#1ec8e8; min-height:48px; padding:0 10px; font-weight:900; font-size:16px; line-height:1.1; font-family:inherit; border-radius:12px; border:3px solid var(--c); background:var(--tile); color:#fff; cursor:pointer; box-shadow:0 5px 0 #050a13; }
+  .crew-tabs [role=tab][aria-selected=true] { background:var(--c); color:var(--ink); transform:translateY(2px); box-shadow:0 3px 0 #050a13; }
+  #ct-card { --c:#1ec8e8; } #ct-save { --c:#5fd068; } #ct-lab { --c:#ff7a2f; } #ct-report { --c:#ffd23f; } #ct-room { --c:#a879ff; }
+  /* v2.3 Crew Room tab and the in-game room strip */
+  #crew .rm-big { font-size:34px; letter-spacing:.12em; border-color:#a879ff; color:#e6dcff; }
+  .rm-head { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .rm-count { padding:4px 12px; border-radius:999px; background:#a879ff; color:#0d1726; font-weight:900; }
+  .rm-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  .rm-list li { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 12px; border-radius:12px; background:var(--tile); min-height:48px; box-sizing:border-box; }
+  .rm-list li i { width:18px; height:18px; border-radius:50%; flex:none; border:2px solid #fff; }
+  .rm-list li b { color:#fff; } .rm-list li span { color:#c9d4e6; font-size:14px; }
+  .rm-list .rm-kick { margin-left:auto; min-height:44px; padding:0 14px; font-size:14px; }
+  .rm-emotes { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .rm-emotes .btn { background:#a879ff; padding:0 8px; } .rm-emotes .btn span { margin-right:6px; }
+  @media (max-width:560px) { .rm-emotes { grid-template-columns:repeat(2,1fr); } }
+  #room-bar { border-color:#a879ff; padding:8px 10px; }
+  #room-bar[hidden] { display:none; }
+  .rb-open { display:block; width:100%; min-height:44px; text-align:left; background:none; border:0; color:#fff; font:600 14px system-ui,sans-serif; cursor:pointer; padding:0 4px; }
+  .rb-open b { color:#d9c8ff; letter-spacing:.06em; }
+  .rb-emotes { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:4px; }
+  .rb-emotes button { position:relative; min-height:48px; border-radius:10px; border:2px solid #a879ff; background:rgba(168,121,255,.18); color:#fff; font-size:22px; cursor:pointer; }
+  .rb-emotes button small { position:absolute; right:4px; bottom:2px; font:700 10px system-ui,sans-serif; opacity:.75; }
+  body.touch .rb-emotes button small { display:none; }
+  .rb-open:focus-visible, .rb-emotes button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+
+  .crew section { padding-top:10px; }
+  .crew h3 { font-weight:900; font-size:19px; font-family:inherit; color:#fff; margin:16px 0 6px; letter-spacing:.02em; }
+  .crew p { color:#e8eef8; }
+  .crew label { display:block; font-weight:800; margin:12px 0 4px; color:#fff; }
+  .crew .hint { display:block; font-weight:400; font-size:14px; color:#c9d4e6; margin-top:2px; font-family:system-ui,sans-serif; }
+  .crew input[type=text], .crew textarea, .crew select { width:100%; box-sizing:border-box; font:16px system-ui,sans-serif; padding:10px 12px; border-radius:12px; border:3px solid #2c3b55; background:#0a1322; color:#fff; min-height:48px; }
+  .crew textarea { resize:vertical; } .crew textarea[readonly] { font-family:ui-monospace,Menlo,monospace; font-size:13px; color:#cfe9f2; }
+  .crew input:focus, .crew textarea:focus, .crew select:focus { border-color:var(--crew); outline:3px solid #fff; outline-offset:2px; }
+  .crew-tabs [role=tab]:focus-visible, .crew .btn:focus-visible, .hq-swatch:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  .crew .btn { border:0; border-radius:12px; min-height:48px; font-weight:900; font-size:16px; font-family:inherit; background:var(--crew); color:var(--ink); box-shadow:0 5px 0 #050a13; transition:transform .06s; }
+  .crew .btn.alt { background:#e8eef8; color:var(--ink); }
+  .crew .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #050a13; }
+  .crew .btn:disabled { opacity:.5; cursor:default; }
+  .crew .actions { justify-content:flex-start; }
+  .crew .check { display:flex; gap:10px; align-items:center; font-weight:700; margin:10px 0; min-height:44px; }
+  .crew .check input { width:28px; height:28px; flex:none; accent-color:var(--crew); }
+  .crew-msg { min-height:1.5em; font-weight:800; color:#9bf0a6; } .crew-msg.bad { color:#ffb4a8; }
+  /* crew card */
+  .hq-card { display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; padding:14px; border-radius:16px; background:var(--tile); border:3px solid #2c3b55; }
+  .hq-avatar { width:92px; height:118px; position:relative; }
+  .hq-avatar .hd { position:absolute; left:24px; top:0; width:44px; height:40px; border-radius:8px; background:var(--crew); box-shadow:inset 0 -5px 0 rgba(0,0,0,.2); }
+  .hq-avatar .hd::after { content:''; position:absolute; left:7px; right:7px; top:13px; height:13px; border-radius:5px; background:var(--ink); box-shadow:inset 0 0 0 3px rgba(255,255,255,.18); }
+  .hq-avatar .bd { position:absolute; left:14px; top:44px; width:64px; height:44px; border-radius:8px; background:var(--crew); box-shadow:inset 0 -6px 0 rgba(0,0,0,.2); }
+  .hq-avatar .bd::after { content:'K'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; font-family:inherit; color:var(--ink); }
+  .hq-avatar .ar { position:absolute; top:46px; width:13px; height:38px; border-radius:6px; background:var(--crew); filter:brightness(.85); } .hq-avatar .ar.l { left:0; } .hq-avatar .ar.r { right:0; }
+  .hq-avatar .lg { position:absolute; top:90px; width:26px; height:28px; border-radius:6px; background:#1b1b1f; } .hq-avatar .lg.l { left:20px; } .hq-avatar .lg.r { left:48px; }
+  .hq-name { font-weight:900; font-size:26px; line-height:1.1; font-family:inherit; color:#fff; word-break:break-word; }
+  .hq-rank { display:inline-block; margin-top:6px; padding:3px 12px; border-radius:999px; background:var(--crew); color:var(--ink); font-weight:900; font-size:14px; }
+  .hq-xp { margin-top:10px; height:20px; border-radius:10px; background:#0a1322; border:3px solid #2c3b55; overflow:hidden; }
+  .hq-xp > i { display:block; height:100%; width:0; background:repeating-linear-gradient(135deg, var(--crew) 0 12px, rgba(255,255,255,.35) 12px 18px); transition:width .6s ease; }
+  .hq-xpt { font-size:14px; color:#c9d4e6; margin-top:4px; font-family:system-ui,sans-serif; }
+  .hq-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .hq-row input[type=text] { flex:1 1 200px; width:auto; }
+  .hq-swatches { display:flex; gap:10px; flex-wrap:wrap; margin:6px 0; }
+  .hq-swatch { width:48px; height:48px; border-radius:12px; border:3px solid #050a13; cursor:pointer; box-shadow:0 4px 0 #050a13; }
+  .hq-swatch[aria-checked=true] { outline:4px solid #fff; outline-offset:2px; }
+  .hq-badges { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:8px; }
+  .hq-badge { --b:#1ec8e8; position:relative; padding:10px 10px 12px; border-radius:14px; background:var(--tile); border:3px solid #2c3b55; color:#9fb0c8; min-height:118px; }
+  .hq-badge .gl { display:flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:12px; background:#0a1322; font-size:26px; line-height:1; color:#55657e; }
+  .hq-badge b { display:block; margin-top:8px; font-weight:900; font-size:15px; font-family:inherit; color:#d6deea; } .hq-badge small { display:block; font:13px/1.3 system-ui,sans-serif; margin-top:2px; }
+  .hq-badge .xp { position:absolute; top:10px; right:10px; font-weight:900; font-size:12px; padding:2px 8px; border-radius:999px; background:#0a1322; color:#9fb0c8; }
+  .hq-badge.got { background:var(--b); border-color:#050a13; color:var(--ink); box-shadow:0 5px 0 #050a13; }
+  .hq-badge.got .gl { background:var(--ink); color:var(--b); } .hq-badge.got b { color:var(--ink); } .hq-badge.got .xp { background:var(--ink); color:var(--b); }
+  .hq-badge.new { animation:hqpop .5s ease-out; }
+  #hq-pop { position:sticky; top:0; z-index:2; margin:0 0 8px; padding:10px 14px; border-radius:12px; background:#ffd23f; color:var(--ink); font-weight:900; box-shadow:0 5px 0 #050a13; }
+  #hq-pop[hidden] { display:none; } #hq-pop.go { animation:hqpop .5s ease-out; }
+  @keyframes hqpop { 0% { transform:scale(.7); opacity:0; } 70% { transform:scale(1.06); opacity:1; } 100% { transform:scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .hq-badge.new, #hq-pop.go { animation:none; } .hq-xp > i { transition:none; } .crew .btn { transition:none; } }
+  @media (max-width:720px) { .crew-tabs { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:560px) { .crew-tabs { grid-template-columns:repeat(2,1fr); } #crew .hq-title { font-size:28px; } .hq-card { grid-template-columns:1fr; justify-items:start; } }
+  .hq-step-card { margin:12px 0; padding:14px 16px; border-radius:16px; background:var(--tile); border:3px solid #2c3b55; }
+  .hq-step-card h3 { margin-top:0; }
+  .hq-how { margin:6px 0 12px; padding:0; list-style:none; counter-reset:how; display:grid; gap:8px; }
+  .hq-how li { counter-increment:how; position:relative; padding:5px 0 5px 44px; min-height:32px; box-sizing:border-box; font-size:17px; line-height:1.35; font-weight:700; color:#e8eef8; }
+  .hq-how li::before { content:counter(how); position:absolute; left:0; top:0; width:32px; height:32px; border-radius:9px; background:var(--crew); color:var(--ink); display:flex; align-items:center; justify-content:center; font-weight:900; }
+  .crew .btn.big { min-height:56px; font-size:19px; padding:0 24px; }
+  .hq-code { display:inline-block; margin:4px 0 6px; padding:10px 18px; border-radius:12px; background:#0a1322; border:3px dashed #ff7a2f; color:#ffd8bf; font:900 26px/1.2 ui-monospace,Menlo,monospace; letter-spacing:.04em; word-break:break-all; }
+  .hq-code.empty { font-size:16px; color:#9fb0c8; border-color:#2c3b55; }
+  #sc-show { margin-top:10px; } #sc-show summary { cursor:pointer; font-weight:800; min-height:44px; display:flex; align-items:center; color:#c9d4e6; }
+  .hq-codes { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+  .hq-codekind { padding:12px 14px; border-radius:14px; background:var(--tile); border:3px solid var(--k); display:flex; flex-direction:column; gap:4px; }
+  .hq-codekind b { color:var(--k); font-size:18px; } .hq-codekind span { font:15px/1.35 system-ui,sans-serif; color:#e8eef8; } .hq-codekind small { color:#9fb0c8; font-weight:700; }
+  .lab-key { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; margin-right:8px; border-radius:8px; background:#ff7a2f; color:var(--ink); font-weight:900; font-size:15px; vertical-align:middle; }
+  /* Crew Lab: a tuning console */
+  .lab-group { font-weight:900; font-size:15px; font-family:inherit; color:#ff7a2f; text-transform:uppercase; letter-spacing:.08em; margin:16px 0 6px; }
+  .lab-row { padding:10px 12px; margin-bottom:8px; border-radius:12px; background:var(--tile); border:3px solid #2c3b55; }
+  .lab-row label { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0; }
+  .lab-row output { font-weight:900; font-size:15px; font-family:inherit; padding:3px 10px; border-radius:999px; background:#0a1322; color:#e8eef8; white-space:nowrap; }
+  .lab-row output.changed { background:#ff7a2f; color:var(--ink); }
+  .lab-row input[type=range] { width:100%; height:44px; accent-color:#ff7a2f; }
+  #bag-crew { background:#1ec8e8; color:#0d1726; border-color:#0d1726; font-weight:900; box-shadow:0 4px 0 #050a13; }
+  #lab-badge[hidden] { display:none; }
+  #lab-badge { display:inline-block; margin:0 0 4px; padding:2px 10px; border-radius:999px; background:#ff7a2f; color:#0d1726; font-weight:800; font-size:12px; }
+  .shop-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; border-radius:10px; border:2px solid rgba(212,175,55,.55); background:rgba(255,255,255,.05); }
+  .shop-item b { font-family:Georgia,serif; font-size:17px; display:block; }
+  .shop-item small { display:block; opacity:.85; }
+  .shop-item .ef { display:block; font-size:13px; color:#9be29b; margin-top:2px; }
+  .shop-btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .shop-btns .btn:disabled { opacity:.45; cursor:default; }
+  .shop-btns .btn { white-space:nowrap; }
+  #buffs { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  #buffs[hidden] { display:none; }
+  .buff { font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--gold); color:var(--navy); }
+  /* KHPA Reading Room */
+  .rr-items { display:grid; gap:10px; margin:12px 0; }
+  .rr-item { display:flex; justify-content:space-between; align-items:center; gap:12px; text-align:left; width:100%; min-height:64px; padding:10px 14px; border-radius:10px; border:2px solid rgba(212,175,55,.6); background:rgba(255,255,255,.05); color:var(--cream); font:inherit; cursor:pointer; }
+  .rr-item:hover { background:rgba(255,255,255,.1); }
+  .rr-item:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  .rr-item b { font-family:Georgia,serif; font-size:17px; display:block; }
+  .rr-item small { opacity:.8; }
+  .rr-item .chk { color:#9be29b; font-weight:700; white-space:nowrap; }
+
+  /* v3.5 floating interact prompt (world-anchored), and the HUD prompt steps back while it shows */
+  #prompt.ghost { opacity:0; }
+  .iprompt { position:fixed; left:0; top:0; z-index:7; display:flex; align-items:center; gap:9px; min-height:46px; padding:5px 14px 5px 6px; border-radius:24px;
+    background:rgba(13,22,38,.86); border:1.5px solid rgba(212,175,55,.85); color:#fbf6e9; font:600 15px/1.25 system-ui,-apple-system,sans-serif; max-width:min(320px,72vw);
+    box-shadow:0 6px 18px rgba(0,0,0,.35); pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; will-change:transform; cursor:pointer; }
+  .iprompt[hidden] { display:none !important; }
+  .iprompt .ik { flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(#d4af37 calc(var(--p,0) * 1turn), rgba(255,255,255,.2) 0); }
+  .iprompt .ik b { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:#0d1626; color:#f4ecd8; font-size:14px; font-weight:800; }
+  .iprompt.pad .ik b { background:#2e7d32; color:#fff; }
+  .iprompt.touch .ik b { font-size:11px; letter-spacing:.02em; }
+  .iprompt .it { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .iprompt.locked { border-color:rgba(255,255,255,.35); color:#d8d2c4; }
+  .iprompt.locked .ik { background:rgba(255,255,255,.2); }
+  body.cutscene .iprompt, body.flying .iprompt, body.hula-play .iprompt { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { .iprompt { transition:none; } }
+
+  /* v3.6 quick fades for interiors, the swap blackout, and the mission bar */
+  #cs-fade.quick { transition:opacity .3s; }
+  #blackout { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .3s; z-index:60; }
+  #blackout.on { opacity:1; pointer-events:auto; }
+  .mission { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 150px); transform:translateX(-50%); z-index:6; display:grid; gap:4px; min-width:min(300px, 80vw); max-width:min(440px, 88vw);
+    padding:8px 14px 10px; border-radius:14px; background:rgba(13,22,38,.88); border:1.5px solid #ff8a4c; color:#fbf6e9; font:600 14px/1.3 system-ui,-apple-system,sans-serif; text-align:center; pointer-events:none; }
+  .mission[hidden] { display:none !important; }
+  .mission .mt { font:700 15px/1.2 Georgia, serif; color:#ffd2b5; }
+  .mission .mbar { display:block; height:6px; border-radius:3px; background:rgba(255,255,255,.2); overflow:hidden; }
+  .mission .mbar i { display:block; height:100%; width:var(--p, 0%); background:#ff8a4c; transition:width .25s linear; }
+  body.touch .mission { bottom:calc(env(safe-area-inset-bottom, 0px) + 196px); }   /* above the stick and the Act button */
+  body.cutscene .mission { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { #blackout, #cs-fade.quick, .mission .mbar i { transition:none; } }
+
+  /* v3.7 Wardrobe side sheet */
+  #wardrobe { justify-content:flex-end; align-items:stretch; background:linear-gradient(90deg, rgba(0,0,0,0) 40%, rgba(8,14,24,.55)); padding:0; z-index:40; }
+  #wardrobe .wd-sheet { background:#0d1626; width:min(400px, 94vw); height:100%; max-height:none; margin:0; border-radius:0; overflow:auto; padding:calc(env(safe-area-inset-top, 0px) + 18px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px); box-sizing:border-box; }
+  #wardrobe h2 { margin:0 0 4px; font:700 24px/1.2 Georgia, serif; color:#f2c14e; }
+  #wardrobe h3 { margin:16px 0 8px; font:700 15px/1.2 system-ui, sans-serif; color:#f4ecd8; }
+  #wardrobe .wd-sub, #wardrobe .wd-perk { margin:0; font-size:14px; line-height:1.4; color:#d9d2c0; }
+  #wardrobe .wd-perk { margin-top:14px; color:#f4ecd8; }
+  .wd-row { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  .wd-item { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 10px 6px 6px; border-radius:12px; border:1.5px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fbf6e9; font:600 14px/1.25 system-ui, sans-serif; text-align:left; cursor:pointer; }
+  .wd-item:hover { border-color:rgba(242,193,78,.6); }
+  .wd-item:focus-visible { outline:3px solid #f2c14e; outline-offset:2px; }
+  .wd-item.on { border-color:#f2c14e; background:rgba(242,193,78,.16); }
+  .wd-sw { width:40px; height:40px; flex:none; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.25); }
+  .shop-item.has-sw { justify-content:flex-start; } .shop-item.has-sw > div:nth-child(2) { flex:1; min-width:0; } .shop-item .wd-sw { width:56px; height:56px; }   /* v3.9 shop swatches */
+  @media (max-width:600px) { #wardrobe .wd-sheet { height:auto; max-height:62vh; align-self:flex-end; width:100vw; border-radius:16px 16px 0 0; } #wardrobe { align-items:flex-end; background:linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(8,14,24,.55)); } }
+  /* Cutscenes: letterbox, title card, dialogue, fade */
+  #cs { position:fixed; inset:0; z-index:8; display:none; cursor:pointer; touch-action:manipulation; }
+  #cs-fade { position:absolute; inset:0; background:#000; opacity:0; transition:opacity .7s; pointer-events:none; }
+  #cs-fade.black { opacity:1; }
+  #cs .bar { position:absolute; left:0; right:0; height:0; background:#000; transition:height .5s ease; overflow:hidden; }
+  #cs .bar.top { top:0; } #cs .bar.bot { bottom:0; }
+  #cs.on .bar.top { height:max(11vh, 56px); } #cs.on .bar.bot { height:max(21vh, 160px); }
+  #cs .tag { position:absolute; left:max(16px, env(safe-area-inset-left)); bottom:12px; font-size:12px; color:var(--gold); letter-spacing:.08em; text-transform:uppercase; opacity:.85; }
+  #cs-skip { position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:6px; min-height:44px; padding:0 16px; border-radius:8px; border:2px solid rgba(212,175,55,.7); background:transparent; color:var(--cream); font:600 15px system-ui, sans-serif; cursor:pointer; }
+  #cs-skip:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #cs-title { position:absolute; left:0; right:0; top:34%; text-align:center; opacity:0; transition:opacity .6s; pointer-events:none; text-shadow:0 2px 14px rgba(0,0,0,.85); padding:0 16px; }
+  #cs-title.show { opacity:1; }
+  #cs-title .t { font-family:Georgia,serif; font-size:clamp(34px, 6vw, 64px); color:var(--cream); }
+  #cs-title .s { font-size:clamp(16px, 2.4vw, 24px); color:var(--gold); letter-spacing:.08em; margin-top:6px; }
+  #cs-dlg { position:absolute; left:50%; transform:translateX(-50%); bottom:max(2.5vh, 14px); width:min(860px, 92vw); color:var(--cream); opacity:0; transition:opacity .25s; text-shadow:0 1px 4px #000; }
+  #cs-dlg.show { opacity:1; }
+  #cs-dlg .who { font-family:Georgia,serif; color:var(--gold); font-size:20px; font-weight:bold; }
+  #cs-dlg .txt { font-size:clamp(17px, 2.2vw, 22px); line-height:1.45; margin-top:4px; }
+  #cs-dlg.narr .txt { font-style:italic; }
+  #cs-dlg .hint { font-size:12px; opacity:.6; margin-top:6px; }
+  body.cutscene #touch, body.cutscene #hud-left, body.cutscene #hud-right, body.cutscene #prompt, body.cutscene #prog, body.cutscene #help, body.cutscene #back, body.cutscene #fb { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { #cs .bar, #cs-fade, #cs-title, #cs-dlg { transition:none; } }
+  /* ===== Touch controls (iPad / tablets / phones) ===== */
+  .overlay { touch-action:pan-y; }
+  #touch { display:none; }
+  body.touch #touch { display:block; }
+  body.touch #help { display:none; }
+  body.touch #back { bottom:auto; top:12px; left:50%; right:auto; transform:translateX(-50%); }
+  #stick { position:fixed; left:calc(28px + env(safe-area-inset-left)); bottom:calc(28px + env(safe-area-inset-bottom)); width:170px; height:170px; border-radius:50%; background:rgba(20,35,58,.45); border:3px solid rgba(212,175,55,.85); touch-action:none; }
+  #knob { position:absolute; left:50%; top:50%; width:74px; height:74px; margin:-37px 0 0 -37px; border-radius:50%; background:rgba(212,175,55,.9); box-shadow:0 2px 8px rgba(0,0,0,.4); pointer-events:none; }
+  #tbtns { position:fixed; right:calc(24px + env(safe-area-inset-right)); bottom:calc(28px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:84px 116px 116px; grid-template-areas:"hint run bag" "mele act jump"; gap:12px; align-items:center; justify-items:center; }
+  #t-mele { grid-area:mele; } #t-bag { grid-area:bag; } #t-run { grid-area:run; } #t-act { grid-area:act; } #t-jump { grid-area:jump; } #t-hint { grid-area:hint; background:rgba(138,43,26,.88); }
+  .tbtn { width:96px; height:96px; border-radius:50%; border:3px solid var(--gold); background:rgba(47,107,58,.85); color:#fff; font:700 19px system-ui, sans-serif; touch-action:none; }
+  .tbtn.on, .tbtn:active { background:var(--gold); color:var(--navy); }
+  #t-act, #t-jump { width:116px; height:116px; font-size:22px; }
+  #t-run, #t-bag, #t-mele, #t-hint { width:84px; height:84px; font-size:17px; }
+  #t-jump { background:rgba(179,38,43,.88); }
+  #t-bag { background:rgba(20,35,58,.85); }
+  #t-mele { display:none; background:rgba(212,175,55,.9); color:var(--navy); }
+  /* v1.6: mana pulse button takes the Mele slot during Palm Guard */
+  #t-mana { display:none; grid-area:mele; width:84px; height:84px; font-size:17px; background:rgba(212,175,55,.9); color:var(--navy); }
+  body.crb #t-mana { display:block; } body.crb #t-mele { display:none !important; }
+  #t-mana.low { background:rgba(90,90,90,.75); color:#eee; }
+  body.touch #prompt { bottom:calc(262px + env(safe-area-inset-bottom)); }
+  body.touch #prog { bottom:calc(238px + env(safe-area-inset-bottom)); }
+  @media (max-width:600px) {   /* phones: smaller touch controls so they fit beside the joystick */
+    #stick { width:120px; height:120px; left:calc(14px + env(safe-area-inset-left)); } #knob { width:54px; height:54px; margin:-27px 0 0 -27px; }
+    #tbtns { grid-template-columns:58px 80px 80px; gap:8px; right:calc(12px + env(safe-area-inset-right)); }
+    #t-act, #t-jump { width:80px; height:80px; font-size:17px; } #t-run, #t-bag, #t-mele, #t-hint, #t-mana { width:58px; height:58px; font-size:13px; }
+  }
+  /* Palm Guard (coconut rhinoceros beetles): fight panel replaces the Stewardship Index while it runs */
+  #crbhud b { font-family:Georgia,serif; color:var(--gold); font-size:15px; }
+  #crbhud .ola { font-size:18px; letter-spacing:2px; color:#ff9da1; margin:4px 0 0; }
+  #crbhud .ola[hidden] { display:none; }
+  body.crb #stew { display:none; }
+  #hurt { position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 0 rgba(179,38,43,0); transition:box-shadow .25s; z-index:4; }
+  #hurt.on { box-shadow:inset 0 0 140px rgba(179,38,43,.75); }
+  /* Rooster's hints */
+  #rsay { position:fixed; left:50%; transform:translateX(-50%); top:14px; z-index:5; display:flex; align-items:center; gap:10px; max-width:min(560px, calc(100vw - 560px)); min-width:240px; padding:10px 14px; font-size:15px; line-height:1.4; }
+  #rsay[hidden] { display:none; }
+  #rsay-go { flex:none; min-height:44px; padding:0 14px; font-size:15px; }   /* v2.4: Rooster offers a talk story */
+  #cloud-card { position:fixed; left:50%; top:calc(70px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:26; padding:12px 16px; text-align:center; width:min(440px, calc(100vw - 24px)); box-sizing:border-box; }
+  #cloud-card p { margin:0 0 8px; font-weight:700; font-size:17px; } #cloud-card .actions { justify-content:center; }
+  #moa-invite { position:fixed; left:50%; top:calc(70px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:25; padding:12px 16px; text-align:center; width:min(420px, calc(100vw - 24px)); box-sizing:border-box; }   /* v2.5 */
+  #moa-invite p { margin:0 0 8px; font-weight:700; font-size:17px; }
+  #moa-invite .actions { justify-content:center; }
+  #rm-list .rm-moa { min-height:44px; margin-left:6px; }
+  #rsay-go[hidden], #lo-style[hidden] { display:none; }
+  .lo-rooster { font-size:19px; }
+  /* v1.4 helicopter: flight panel, plume haze; while flying only the joystick stays on touch screens */
+  #heli-hud { position:fixed; left:50%; top:14px; transform:translateX(-50%); z-index:4; padding:10px 14px; width:min(520px, calc(100vw - 24px)); box-sizing:border-box; font-size:15px; line-height:1.45; }
+  #heli-hud[hidden] { display:none; } #heli-hud p { margin:0; } #heli-rings { font-weight:700; } #heli-alt.warn { color:#ff9d8a; font-weight:700; }
+  #heli-haze { position:fixed; inset:0; pointer-events:none; z-index:2; background:radial-gradient(circle, rgba(210,206,198,.55), rgba(190,186,178,.95)); opacity:0; transition:opacity .4s; }
+  body.flying #tbtns, body.flying #prompt, body.flying #hud-right, body.flying #help { display:none !important; }
+  body.flying #rsay { top:auto; bottom:16px; }
+  #heli-menu .box, #heli-res .box { max-width:560px; text-align:center; }
+  #hm-diff { display:grid; gap:8px; margin:10px 0; }
+  /* v1.5 Pae ʻĀina Observatory */
+  #obs .box { max-width:1000px; width:100%; }
+  .obs-grid { display:grid; grid-template-columns:minmax(0, 640px) minmax(220px, 1fr); gap:14px; align-items:start; text-align:left; }
+  #obs-cv { width:100%; height:auto; aspect-ratio:640 / 420; border:2px solid var(--gold); border-radius:10px; cursor:pointer; touch-action:manipulation; display:block; }
+  #obs-list { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  #obs-list .btn { min-height:44px; padding:6px 12px; font-size:15px; } #obs-list .btn[aria-pressed="true"] { background:var(--gold); color:#14233a; }
+  #obs-ih { margin:6px 0 4px; font-family:Georgia, serif; color:var(--gold); font-size:22px; } #obs-ip { margin:0; line-height:1.5; }
+  #obs-secs { text-align:left; margin-top:12px; } #obs-secs details { border-top:1px solid rgba(212,175,55,.4); padding:8px 0; }
+  #obs-secs summary { cursor:pointer; font-weight:700; min-height:32px; } #obs-secs p { margin:6px 0 0; line-height:1.55; }
+  #obs-src { text-align:left; } #obs-src a { color:#ffd34d; }
+  @media (max-width: 760px) { .obs-grid { grid-template-columns:1fr; } }
+  /* v1.3 full map (tap the minimap), waypoint line, Binoculars */
+  #minimap { cursor:pointer; } #minimap:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  /* v1.7 hula dance: beat track and mana meter */
+  #hula-ui { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom)); width:min(620px, calc(100vw - 24px)); z-index:7; display:flex; flex-direction:column; gap:8px; }
+  #hula-ui[hidden] { display:none; }
+  #hula-ui .hu-top { display:flex; justify-content:space-between; align-items:baseline; } #hula-ui .hu-top b { font-family:Georgia,serif; color:var(--gold); font-size:17px; } #hu-count { font-size:14px; }
+  #hula-ui .hu-meter { position:relative; height:22px; border:2px solid var(--gold); border-radius:12px; background:rgba(0,0,0,.45); overflow:hidden; }
+  #hu-fill { display:block; height:100%; width:0; background:linear-gradient(90deg,#d4af37,#ffd34d); transition:width .2s; } #hu-pct { position:absolute; inset:0; text-align:center; font-weight:700; font-size:13px; line-height:18px; color:#fff; text-shadow:0 1px 2px #000; }
+  #hu-lane { position:relative; height:52px; border-radius:8px; background:rgba(0,0,0,.35); overflow:hidden; }
+  #hu-lane .hu-hit { position:absolute; left:16%; top:4px; bottom:4px; width:4px; margin-left:-2px; background:var(--gold); box-shadow:0 0 10px #ffd34d; }
+  .hu-beat { position:absolute; top:7px; width:38px; height:38px; margin-left:-19px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; color:#fff; border:2px solid #fff; }
+  .hu-beat.L { background:#1f6f8b; } .hu-beat.R { background:#b5446e; }
+  #hu-fb { min-height:22px; text-align:center; font-weight:700; font-size:17px; } #hu-fb.perfect { color:#ffd34d; } #hu-fb.good { color:#9fe39f; } #hu-fb.miss { color:#ff9d8a; }
+  #hula-ui .hu-btns { display:flex; gap:10px; } #hu-l, #hu-r { flex:1; min-height:64px; font-size:20px; } #hu-l { background:#1f6f8b; } #hu-r { background:#b5446e; } #hu-stop { min-width:84px; background:var(--navy); }
+  #hula-ui .hu-help { font-size:12px; opacity:.85; text-align:center; }
+  body.hula-play #touch, body.hula-play #prompt, body.hula-play #hud-right, body.hula-play #help, body.hula-play #back, body.hula-play #fb, body.hula-play #stew, body.hula-play #shaka { display:none !important; }
+  @media (max-height:500px) { #hula-ui .hu-help { display:none; } #hu-l, #hu-r { min-height:52px; } #hu-lane { height:46px; } }
+  /* v1.9: the eruption run objective is highlighted */
+  #story.urgent { border:2px solid #ff8a3d; box-shadow:0 0 0 3px rgba(255,138,61,.35); animation:urg 1.4s ease-in-out infinite; }
+  #story.urgent .ch { color:#ff9d5c; } #story.urgent .obj { font-weight:700; }
+  @keyframes urg { 50% { box-shadow:0 0 0 6px rgba(255,138,61,.15); } }
+  @media (prefers-reduced-motion: reduce) { #story.urgent { animation:none; } }
+  /* v1.9 HUD: one big contextual action button, Jump, Bag; Run and Hint are gone from the touch screen */
+  body.touch #t-run, body.touch #t-hint { display:none !important; }
+  #tbtns { grid-template-columns:84px 132px 108px !important; grid-template-areas:"mele act bag" "mele act jump" !important; }
+  #t-act { width:132px !important; height:132px !important; font-size:24px !important; background:rgba(47,107,58,.92); box-shadow:0 0 0 4px rgba(212,175,55,.35); }
+  #t-act.idle { opacity:.55; box-shadow:none; } #t-act.locked { background:rgba(90,90,90,.8); }
+  #t-jump { width:96px !important; height:96px !important; } #t-bag { width:84px !important; height:84px !important; }
+  #knob.run { background:#ffd34d; box-shadow:0 0 0 6px rgba(255,211,77,.35); }
+  .stew-h { all:unset; cursor:pointer; display:flex; align-items:baseline; gap:8px; width:100%; min-height:28px; }
+  .stew-h:focus-visible { outline:3px solid #fff; outline-offset:2px; border-radius:4px; }
+  .stew-h b { font-family:Georgia,serif; color:var(--gold); font-size:15px; } #stew-sum { font-size:12px; opacity:.85; display:none; } .stew-h .chev { margin-left:auto; transition:transform .2s; }
+  #stew.collapsed .row, #stew.collapsed .note { display:none; } #stew.collapsed #stew-sum { display:inline; } #stew.collapsed .chev { transform:rotate(-90deg); }
+  #help { display:none; } #help.open { display:block; bottom:64px; }
+  #help-toggle { position:fixed; bottom:12px; left:12px; min-height:44px; font-size:14px; }
+  body.touch #help-toggle, body.cutscene #help-toggle, body.flying #help-toggle, body.hula-play #help-toggle { display:none; }
+  #mlist li.more { opacity:.75; font-style:italic; }
+  @media (max-height:500px), (max-width:600px) {
+    #tbtns { grid-template-columns:58px 92px 72px !important; }
+    #t-act { width:92px !important; height:92px !important; font-size:18px !important; } #t-jump { width:72px !important; height:72px !important; } #t-bag { width:58px !important; height:58px !important; }
+  }
+  /* v2.0 koʻi and ʻōʻō skill check */
+  #chop-ui { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom)); width:min(560px, calc(100vw - 24px)); z-index:7; display:flex; flex-direction:column; gap:8px; }
+  #chop-ui[hidden] { display:none; }
+  #chop-ui .cu-top { display:flex; justify-content:space-between; align-items:center; } #cu-title { font-family:Georgia,serif; color:var(--gold); font-size:18px; }
+  #cu-bar { position:relative; height:34px; border-radius:10px; background:rgba(0,0,0,.45); border:2px solid rgba(212,175,55,.6); overflow:hidden; }
+  #cu-zone { position:absolute; top:0; bottom:0; background:rgba(212,175,55,.55); } #cu-bar.lever #cu-zone { background:rgba(80,190,90,.6); }
+  #cu-mark { position:absolute; top:-2px; bottom:-2px; width:6px; margin-left:-3px; background:#fff; box-shadow:0 0 8px #fff; }
+  #cu-msg { min-height:22px; text-align:center; font-weight:700; color:#ffd34d; }
+  #cu-btn { min-height:72px; font-size:24px; touch-action:none; } .cu-help { font-size:12px; opacity:.85; text-align:center; }
+  body.chopping #touch, body.chopping #prompt, body.chopping #hud-right, body.chopping #help, body.chopping #help-toggle, body.chopping #back, body.chopping #fb, body.chopping #shaka { display:none !important; }
+  @media (max-height:500px) { #chop-ui .cu-help { display:none; } #cu-btn { min-height:56px; } }
+  #clock { font-size:13px; color:#ffd34d; font-weight:600; }   /* v1.7 time of day */
+  #wp-line { margin-top:4px; font-size:13px; color:#ffd34d; font-weight:600; }
+  /* v1.6: mana meter, Palm Guard mana pulse, and the shaka offer after conversations */
+  /* v3.0 ʻAi (food) */
+  #ai { margin-top:6px; } #ai[hidden] { display:none; }
+  #ai .ai-h { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #ai-n { font-weight:700; color:#ffd34d; } #ai.bad #ai-n { color:#ffb4a6; }
+  #ai .bar i { background:#e8a33d; } #ai.bad .bar i { background:var(--red); }
+  #btn-eat { min-height:44px; min-width:64px; padding:0 10px; border-radius:8px; border:2px solid rgba(212,175,55,.75); background:rgba(10,18,32,.6); color:var(--cream); font:600 14px system-ui, sans-serif; cursor:pointer; }
+  #btn-eat:disabled { opacity:.55; cursor:default; } #btn-eat:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #mana { margin-top:6px; } #mana[hidden], #shaka[hidden] { display:none; }
+  #mana-n { font-weight:700; color:#ffd34d; }
+  #crb-mana { width:100%; margin-top:6px; } #crb-mana:disabled { opacity:.55; cursor:default; }
+  #shaka { position:fixed; left:50%; transform:translateX(-50%); bottom:150px; z-index:6; display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; max-width:calc(100vw - 24px); }
+  #shaka-sub { font-size:14px; color:#ffd34d; font-weight:600; }
+  body.touch #shaka { bottom:calc(320px + env(safe-area-inset-bottom)); }
+  body.cutscene #shaka, body.flying #shaka, body.zipping #shaka { display:none !important; }
+  #wp-line[hidden], #look[hidden] { display:none; }
+  #map .mapbox { max-width:1000px; width:100%; }
+  #map-tabs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px; }
+  #map-tabs .btn[aria-pressed="true"] { background:var(--gold); color:#14233a; }
+  .map-grid { display:grid; grid-template-columns:minmax(0, 560px) minmax(220px, 1fr); gap:14px; align-items:start; }
+  #map-cv { width:100%; height:auto; aspect-ratio:1; border:2px solid var(--gold); border-radius:10px; cursor:crosshair; touch-action:manipulation; display:block; }
+  #map-list { display:grid; gap:6px; max-height:min(560px, 60vh); overflow:auto; padding-right:4px; }
+  .map-item { min-height:44px; text-align:left; padding:8px 12px; border-radius:8px; border:1px solid rgba(212,175,55,.6); background:rgba(29,42,24,.9); color:#f6efdc; font:600 15px system-ui, sans-serif; cursor:pointer; }
+  .map-item:hover, .map-item:focus-visible { border-color:#fff; outline:none; background:#2f6b3a; }
+  @media (max-width: 760px) { .map-grid { grid-template-columns:1fr; } #map-list { max-height:none; } }
+  #look { position:fixed; left:50%; transform:translateX(-50%); top:70px; z-index:4; padding:10px 14px; width:min(460px, calc(100vw - 24px)); box-sizing:border-box; }
+  #look h3 { margin:0 0 4px; font-size:15px; display:flex; justify-content:space-between; } #look ul { margin:0; padding-left:18px; font-size:14px; line-height:1.5; }
+  #look-vig { position:fixed; inset:0; pointer-events:none; z-index:3; opacity:0; background:radial-gradient(circle at 36% 50%, transparent 24vmin, rgba(0,0,0,.85) 25vmin), radial-gradient(circle at 64% 50%, transparent 24vmin, rgba(0,0,0,.85) 25vmin); background-blend-mode:multiply; }
+  #look-vig.on { animation:lookvig 1.1s ease-out; }
+  @keyframes lookvig { 0% { opacity:1; } 55% { opacity:.9; } 100% { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { #look-vig.on { animation:none; } }
+  /* v1.3 Zippin' Up: the ride HUD (framing meter, shots left, Selfie button), the camera flash and the selfie card */
+  #zip-hud { position:fixed; left:50%; bottom:max(16px, env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:4; display:flex; align-items:center; gap:14px; padding:10px 14px; width:min(640px, calc(100vw - 24px)); box-sizing:border-box; }
+  #zip-hud[hidden] { display:none; }
+  #zip-hud .zm { flex:1; min-width:0; }
+  #zip-hud .zm b { display:block; font-size:14px; }
+  #zip-hud .zbar { height:14px; border-radius:7px; background:rgba(246,239,220,.2); overflow:hidden; margin:4px 0; }
+  #zip-bar { height:100%; width:0; background:#c9ced1; transition:width .1s; }
+  #zip-tip, #zip-shots { font-size:14px; margin:0; }
+  #zip-snap { min-width:150px; min-height:64px; font-size:20px; }
+  #zip-flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:6; }
+  body.zipping #touch, body.zipping #prompt, body.zipping #hud-right { display:none !important; }
+  #selfie .box { max-width:420px; text-align:center; }
+  #sf-img { display:block; width:100%; max-width:360px; height:auto; margin:8px auto; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.4); }
+  #sf-img[hidden] { display:none; }
+  #rsay .rb { flex:none; width:38px; height:38px; border-radius:50%; background:#8a2b1a; border:2px solid var(--gold); position:relative; }
+  #rsay .rb::before { content:''; position:absolute; left:15px; top:-7px; width:12px; height:10px; border-radius:50% 50% 0 0; background:#d2232a; }
+  #rsay .rb::after { content:''; position:absolute; right:-7px; top:14px; border:5px solid transparent; border-left:8px solid #f2c14e; }
+  #rsay b { color:var(--gold); }
+  body.touch #rsay { top:130px; }
+  body.cutscene #rsay { display:none; }
+  #mlist li.done, #qlist li.done { opacity:.75; }
+  body.touch #quests h2.mh, body.touch #mlist { display:none; }   /* on touch screens, missions live in the Bag */
+  #bag-missions { margin:4px 0 8px; padding-left:18px; } #bag-missions li { margin:2px 0; }
+  /* Field notes: links on the dark panel */
+  .doc a:not(.btn) { color:#ffd98a; }
+  #bag-notes { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px; }
+  #bag-notes[hidden] { display:none; }
+  @media (max-width:720px) { #help { display:none; } #hud-left { width:200px; } #quests { display:none; } }
+  /* Phones, portrait: split the top of the screen in half; move Back/Feedback above the controls */
+  @media (max-width:600px) {
+    #hud-left, #hud-right, #story { width:calc(50vw - 18px); } #crbhud .note { display:none; }
+    #rsay, body.touch #rsay { top:8px; z-index:30; max-width:calc(100vw - 24px); min-width:0; width:calc(100vw - 24px); font-size:14px; padding:6px 10px; }   /* brief overlay; tap to dismiss */
+    body.touch #back, body.touch #fb { top:auto; transform:none; bottom:calc(190px + env(safe-area-inset-bottom)); font-size:14px; padding:0 12px; }
+    body.touch #back { left:12px; right:auto; } body.touch #fb { right:12px; left:auto; }
+  }
+  /* Short screens (phones in landscape): compact HUD and the smaller touch controls */
+  @media (max-height:500px) {
+    .panel { padding:6px 10px; } #coins { font-size:20px; } #loc, #carry, #clock { font-size:12px; } .row { margin:3px 0; }
+    #stew, #quests, #help, #crbhud .note { display:none; }
+    #hud-left { width:210px; } #hud-right { width:auto; flex-direction:row-reverse; align-items:flex-start; }   /* minimap and story side by side */
+    #story { width:170px; font-size:12px; } #story .dist { display:none; }
+    body.touch #back, body.touch #fb { font-size:14px; padding:0 12px; top:auto; bottom:calc(16px + env(safe-area-inset-bottom)); }   /* between joystick and buttons */
+    body.touch #back { left:50%; right:auto; transform:translateX(calc(-100% - 4px)); } body.touch #fb { left:50%; right:auto; transform:translateX(4px); }
+    #minimap { width:110px; height:110px; }
+    #stick { width:120px; height:120px; left:calc(14px + env(safe-area-inset-left)); bottom:calc(16px + env(safe-area-inset-bottom)); } #knob { width:54px; height:54px; margin:-27px 0 0 -27px; }
+    #tbtns { grid-template-columns:58px 80px 80px; gap:8px; right:calc(12px + env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); }
+    #t-act, #t-jump { width:80px; height:80px; font-size:17px; } #t-run, #t-bag, #t-mele, #t-hint { width:58px; height:58px; font-size:13px; }
+    body.touch #prompt { bottom:calc(150px + env(safe-area-inset-bottom)); max-width:min(380px, 46vw); font-size:15px; }
+    body.touch #prog { bottom:calc(128px + env(safe-area-inset-bottom)); }
+    body.touch #shaka { bottom:calc(196px + env(safe-area-inset-bottom)); padding:6px 10px; } #t-mana { width:58px; height:58px; font-size:13px; }
+    #rsay, body.touch #rsay { top:8px; z-index:30; max-width:min(520px, calc(100vw - 24px)); min-width:0; font-size:13px; padding:6px 10px; } #rsay .rb { width:28px; height:28px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Puna prototype game view. This is a visual 3D scene; all information is also shown in the on-screen panels."></canvas>
+
+<div id="hud-left">
+  <div class="panel">
+    <div id="coins" aria-live="polite">0 KC</div>
+    <div id="loc">Puna (prototype region)</div>
+    <div id="clock" title="Time of day in the game"></div>
+    <div id="carry">Seedlings carried: 0 / 5</div>
+    <div id="clip" hidden></div>
+    <div id="buffs" aria-live="polite" hidden></div>
+    <div id="wp-line" hidden></div>
+    <div id="mana" class="row" hidden><span>Mana <span id="mana-n">0 / 20</span></span><span class="bar"><i id="b-mana"></i></span></div>
+    <div id="ai" class="row" hidden><span class="ai-h"><span>ʻAi <span id="ai-n">70</span></span><button id="btn-eat" type="button" disabled aria-label="Nothing to eat in your Bag">Eat</button></span><span class="bar" role="img" aria-label="ʻAi: how full you are"><i id="b-ai"></i></span></div>
+    <div class="hud-tools"><button id="btn-log" type="button" aria-label="Messages: read recent messages again (L)">Messages<span id="log-n" hidden></span></button><button id="btn-pause" type="button" aria-pressed="false" aria-label="Pause the game (P)">Pause</button></div>
+  </div>
+  <div class="panel" id="stew" aria-label="Stewardship indicators">
+    <button id="stew-toggle" class="stew-h" type="button" aria-expanded="false" aria-controls="stew"><b>Stewardship Index</b> <span id="stew-sum"></span><span class="chev" aria-hidden="true">▾</span></button>
+    <div class="row"><span>Native vegetation</span><span class="bar"><i id="b-nat"></i></span></div>
+    <div class="row bad"><span>Albizia spread</span><span class="bar"><i id="b-inv"></i></span></div>
+    <div class="row"><span>Soil stability</span><span class="bar"><i id="b-soil"></i></span></div>
+    <div class="row"><span>Community trust</span><span class="bar"><i id="b-trust"></i></span></div>
+    <div class="note">Simulated gameplay indicators, not scientific measurements.</div>
+  </div>
+  <!-- v2.3.1 GLITCHES: a small chip when something went wrong (the game keeps running), and a card if the 3D view stops -->
+  <!-- v2.3 Crew room: shown only while you are in an online crew room. Tap the code to open the Crew Room tab. -->
+  <div class="panel" id="room-bar" hidden>
+    <button id="rb-open" class="rb-open" type="button"><b id="rb-code">Room</b> · <span id="rb-n"></span></button>
+    <div class="rb-emotes" role="group" aria-label="Send a signal to your crew">
+      <button id="rb-shaka" type="button" aria-label="Send a shaka"><span aria-hidden="true">🤙</span><small>1</small></button>
+      <button id="rb-wave" type="button" aria-label="Send a wave"><span aria-hidden="true">👋</span><small>2</small></button>
+      <button id="rb-here" type="button" aria-label="Send: over here"><span aria-hidden="true">📍</span><small>3</small></button>
+      <button id="rb-help" type="button" aria-label="Send: help"><span aria-hidden="true">🆘</span><small>4</small></button>
+    </div>
+  </div>
+  <!-- Palm Guard fight panel (shown only during the beetle fight) -->
+  <div class="panel" id="crbhud" hidden>
+    <b id="crb-title">Palm Guard</b>
+    <div class="row" id="crb-left" aria-live="polite"></div>
+    <div class="row"><span id="crb-pcount"></span><span class="bar"><i id="crb-palms"></i></span></div>
+    <div class="ola" id="crb-ola" aria-live="polite"></div>
+    <button class="btn alt" id="crb-mana" type="button">Mana pulse (Q)</button>
+    <div class="note">Swat with F or Act near a beetle. Jump for high ones. A mana pulse knocks nearby beetles down. Walk away from Kaimū to stop.</div>
+  </div>
+</div>
+
+<div id="hud-right">
+  <canvas id="minimap" width="160" height="160" role="button" tabindex="0" aria-label="Minimap of the current area. The gold ring marks the story objective. Select to open the full map (N)."></canvas>
+  <div id="story" class="panel" aria-live="polite"><span id="lab-badge" hidden>Crew Lab on</span><div class="ch" id="st-ch"></div><div class="obj" id="st-obj"></div><div class="dist" id="st-dist"></div></div>
+  <div id="quests" class="panel"><h2>Kuleana Tasks</h2><ul id="qlist"></ul><h2 class="mh">Missions</h2><ul id="mlist"></ul></div>
+</div>
+
+<div id="prompt" class="panel" role="status"></div>
+<!-- v3.5 floating interact prompt: sits over what you can act on; tap and hold it on touch -->
+<div id="iprompt" class="iprompt" hidden role="button" aria-label="Interact"><span class="ik"><b>E</b></span><span class="it"></span></div>
+<!-- v3.6 the mission bar, and a black fade for swaps (interiors, mission spawn points) -->
+<div id="mission" class="mission" hidden role="status" aria-live="polite"><b class="mt"></b><span class="mg"></span><span class="mbar" aria-hidden="true"><i></i></span></div>
+<div id="blackout" aria-hidden="true"></div>
+<!-- v3.7 Wardrobe: a side sheet, so you can see Iziah while you change -->
+<div id="wardrobe" class="overlay" role="dialog" aria-modal="true" aria-labelledby="wd-h">
+  <div class="wd-sheet panel">
+    <h2 id="wd-h">Wardrobe</h2>
+    <p class="wd-sub">Mix and match what you own. Your shirt sets the power-up. Buy more at Savy Studio or the Rasta Rooster booth at the Kaimū market.</p>
+    <h3 id="wd-h-torso">Shirt</h3><div id="wd-torso" class="wd-row" role="group" aria-labelledby="wd-h-torso"></div>
+    <h3 id="wd-h-head">Head</h3><div id="wd-head" class="wd-row" role="group" aria-labelledby="wd-h-head"></div>
+    <h3 id="wd-h-legs">Shorts</h3><div id="wd-legs" class="wd-row" role="group" aria-labelledby="wd-h-legs"></div>
+    <p id="wd-perk" class="wd-perk" aria-live="polite"></p>
+    <div class="actions"><button id="wd-close" class="btn" type="button">Done</button></div>
+  </div>
+</div>
+<button id="glitch" type="button" hidden>Something glitched · tap to copy the details</button>
+<!-- v2.5: a newer saved game was found in your account after you pressed Begin. -->
+<div id="cloud-card" class="panel" role="alertdialog" aria-labelledby="cloud-t" hidden><p id="cloud-t"></p><div class="actions"><button id="cloud-load" class="btn alt" type="button">Load it</button><button id="cloud-keep" class="btn" type="button">Keep this one (replaces the saved game)</button></div></div>
+<!-- v2.5: a crew mate asks for a moa battle. Two buttons only: no typing, no chat. -->
+<div id="moa-invite" class="panel" role="alertdialog" aria-labelledby="moa-inv-t" hidden><p id="moa-inv-t"></p><div class="actions"><button id="moa-inv-yes" class="btn alt" type="button">Battle!</button><button id="moa-inv-no" class="btn" type="button">No thanks</button></div></div>
+<div id="glfail" role="alertdialog" aria-labelledby="glfail-h" hidden>
+  <h2 id="glfail-h">The 3D view stopped</h2>
+  <p>This can happen when the iPad runs low on memory. Your progress is saved.</p>
+  <button id="glfail-go" class="btn alt" type="button">Restart the game</button>
+</div>
+<div id="binds" aria-hidden="true"></div>
+<div id="p2-prompt" class="panel" role="status" hidden></div>
+<div id="prog" aria-hidden="true"><i></i></div>
+<button id="help-toggle" class="btn panel" type="button" aria-expanded="false" aria-controls="help">Controls ?</button>
+<div id="help" class="panel">
+  <b>Controls</b><br>
+  WASD move &middot; Shift sprint &middot; <b>Space</b> jump (hold to keep jumping) &middot; Mouse or arrow keys look<br>
+  Hold <b>E</b> (or F) to interact or talk (press E or F to swat beetles) &middot; <b>H</b> hint from Rooster &middot; <b>N</b> or click the minimap for the map &middot; <b>V</b> Binoculars &middot; <b>M</b> at the Emporium for the Kula Mele &middot; <b>B</b> Bag &middot; <b>K</b> Crew HQ &middot; <b>G</b> shaka after a talk &middot; <b>Q</b> mana pulse at Palm Guard &middot; <b>A / D</b> or arrows to step in a hula &middot; <b>Esc</b> closes windows and skips scenes
+<br>Gamepads work too (Xbox, PlayStation or Switch Pro): left stick move, right stick look, Ⓐ act, Ⓧ jump, Ⓨ Bag, Ⓑ back. A second gamepad can join as Player 2 (Bag › Play together).</div>
+<a id="back" class="btn panel" href="../explore.html">Back to Explore the ʻĀina</a>
+<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v3.9">Feedback</a>
+<div id="toasts" aria-live="polite"></div>
+<!-- Rooster's hints (H or the Hint button) -->
+<!-- Zippin' Up: shown while riding the zipline -->
+<div id="zip-hud" class="panel" hidden>
+  <div class="zm"><b>Falls in frame</b><div class="zbar" aria-hidden="true"><div id="zip-bar"></div></div><p id="zip-tip" aria-live="off"></p><p id="zip-shots"></p></div>
+  <button id="zip-snap" class="btn alt" type="button" aria-label="Take a selfie (Space or F)">Selfie</button>
+</div>
+<div id="zip-flash" aria-hidden="true"></div>
+<!-- Ko Hawaiʻi Pae ʻĀina helicopter: flight panel and plume haze -->
+<div id="heli-hud" class="panel" role="status" hidden><p id="heli-rings"></p><p id="heli-next"></p><p id="heli-alt"></p><p id="heli-strikes"></p></div>
+<div id="heli-haze" aria-hidden="true"></div>
+<!-- Binoculars: what is near you -->
+<div id="look-vig" aria-hidden="true"></div>
+<div id="look" class="panel" role="status" aria-live="polite" hidden><h3><span>Binoculars</span><span id="look-t"></span></h3><ul id="look-list"></ul></div>
+<div id="rsay" class="panel" role="status" aria-live="polite" hidden><span class="rb" aria-hidden="true"></span><span><b>Rooster:</b> <span id="rsay-t"></span></span><button id="rsay-go" class="btn alt" type="button" hidden>Talk story</button></div>
+<div id="hurt" aria-hidden="true"></div>
+
+<!-- Touch controls: shown automatically on touch devices -->
+<div id="touch">
+  <div id="stick" aria-label="Movement joystick"><div id="knob"></div></div>
+  <div id="tbtns">
+    <button id="t-mele" class="tbtn" aria-label="Open the Kula Mele games">Mele</button>
+    <button id="t-bag" class="tbtn" aria-label="Open your Bag">Bag</button>
+    <button id="t-hint" class="tbtn" aria-label="Ask Rooster for a hint">Hint</button>
+    <button id="t-run" class="tbtn" aria-label="Toggle run" aria-pressed="false">Run</button>
+    <button id="t-act" class="tbtn" aria-label="Interact (hold) or swat">Act</button>
+    <button id="t-jump" class="tbtn" aria-label="Jump">Jump</button>
+    <button id="t-mana" class="tbtn" aria-label="Mana pulse: knock nearby beetles down">Mana</button>
+  </div>
+</div>
+
+<!-- Hula dance (v1.7): step with the ipu to fill the mana meter -->
+<div id="hula-ui" class="panel" role="group" aria-label="Hula: step with the ipu to fill your mana meter" hidden>
+  <div class="hu-top"><b>Hula · step with the ipu</b><span id="hu-count"></span></div>
+  <div class="hu-meter" role="meter" aria-label="Mana meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="hu-fill"></i><span id="hu-pct">0%</span></div>
+  <div id="hu-lane" aria-hidden="true"><div class="hu-hit"></div></div>
+  <div id="hu-fb" aria-live="polite"></div>
+  <div class="hu-btns"><button id="hu-l" class="btn" type="button" aria-label="Step left">◀ Left</button><button id="hu-stop" class="btn" type="button">Stop</button><button id="hu-r" class="btn" type="button" aria-label="Step right">Right ▶</button></div>
+  <div class="hu-help">Press ◀ or ▶ as each step reaches the gold line, on the ipu's deep beat (A / D or the arrow keys). Esc stops.</div>
+</div>
+
+<!-- Young albizia (v2.0): chop with the koʻi, then lever with the ʻōʻō -->
+<div id="chop-ui" class="panel" role="group" aria-label="Clear a young albizia with the koʻi and the ʻōʻō" hidden>
+  <div class="cu-top"><b id="cu-title">Koʻi</b><button id="cu-stop" class="btn" type="button">Step back</button></div>
+  <div id="cu-bar" aria-hidden="true"><div id="cu-zone"></div><div id="cu-mark"></div></div>
+  <div id="cu-msg" aria-live="polite"></div>
+  <button id="cu-btn" class="btn alt" type="button">Chop</button>
+  <div class="cu-help">Tap (Space or F) when the marker is in the gold. Then hold to lever with the ʻōʻō and let go in the green.</div>
+</div>
+
+<!-- Shaka (v1.6): offered after each conversation -->
+<div id="shaka" class="panel" role="group" aria-label="Give a shaka" hidden>
+  <button id="shaka-b" class="btn alt" type="button"><span aria-hidden="true">🤙</span> <span id="shaka-t">Give a shaka</span></button>
+  <span id="shaka-sub"></span>
+  <button id="shaka-x" class="btn" type="button">Not now</button>
+</div>
+
+<!-- Intro -->
+<div id="title" class="overlay" role="dialog" aria-modal="true" aria-labelledby="t-h">
+  <div class="box">
+    <img id="t-seal" src="" alt="" width="96" height="95" hidden>
+    <h1 id="t-h">Explore the ʻĀina</h1>
+    <p><b>Chapter 1 · Ka Huakaʻi.</b> Play as Iziah in the ʻipu helmet, with Rooster riding along for hints. Read the Kingdom's documents at the KHPA Reading Room, then follow the story to Kaimū in Kalapana, to Faith on Puna St, and on to Hilo, where JAH Run welcomes you to the Kingdom at the Golden Shot Bar.</p>
+    <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
+    <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
+    <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v3.9. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <div class="actions"><button id="start" class="btn alt">Begin</button></div>
+    <p id="t-cloud" class="meta" role="status" hidden></p>
+  </div>
+</div>
+
+<!-- History marker: a decree or event from this area, with sources (history-markers.js) -->
+<div id="modal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="m-h">
+  <div class="box panel doc">
+    <div id="m-body"><h2 id="m-h">History Marker</h2></div>
+    <div class="actions">
+      <a class="btn alt" id="m-open" href="../government-documents.html" target="_blank" rel="noopener">Open the source on KHPA.io</a>
+      <a class="btn" href="../government-documents.html" target="_blank" rel="noopener">Government Documents</a>
+      <button id="m-close" class="btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- KHPA Reading Room (Puna): historical documents from the KHPA archive -->
+<div id="reading" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rr-h">
+  <div class="box panel doc">
+    <div id="rr-list">
+      <p class="layer">KHPA Reading Room · Puna</p>
+      <h2 id="rr-h">Historical documents</h2>
+      <p class="meta">Each record comes from the KHPA.io archive, with its source and how much we trust it.</p>
+      <p class="meta" id="rr-count"></p>
+      <div id="rr-items" class="rr-items"></div>
+      <h3 class="rr-sub" id="rr-art-h">Art and maps</h3>
+      <p class="meta small">Maps, photos and engravings from the KHPA archive. Tap one to look closer.</p>
+      <div id="rr-art" class="rr-items" aria-labelledby="rr-art-h"></div>
+      <div class="actions"><button id="rr-close" class="btn alt">Leave the Reading Room</button></div>
+    </div>
+    <div id="rr-detail" hidden>
+      <div id="rr-body"></div>
+      <div class="actions">
+        <button id="rr-back" class="btn alt">Back to the documents</button>
+        <a id="rr-open" class="btn" href="../government-documents.html" target="_blank" rel="noopener">Open the source on KHPA.io</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shop menu: KaRas Freshly Baked (Puna) or the Golden Shot Bar (Hilo Bayfront) -->
+<div id="shop" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shop-h">
+  <div class="box panel doc">
+    <p class="layer">Menu</p>
+    <h2 id="shop-h">Menu</h2>
+    <p class="meta" id="shop-sub"></p>
+    <p class="meta"><b id="shop-kc"></b> · What you buy goes in your Bag. Use it now or later (Bag button or B).</p>
+    <div id="shop-items" class="shop-items"></div>
+    <p class="meta small">Sample menu for the game. Prices are Kanaka Coin (in-game only), and effects are game power-ups.</p>
+    <div class="actions"><button id="shop-close" class="btn alt">Close</button></div>
+  </div>
+</div>
+
+<!-- Bag: menu items Iziah is carrying -->
+<div id="rail-fade" aria-hidden="true"></div>
+<!-- v2.8: KHPA certificates (game certificates with the gold seal) -->
+<div id="cert" class="overlay" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+  <div class="cert-box">
+    <div class="actions cert-nav" style="margin:0 0 10px"><button id="cert-prev" class="btn" type="button">◀ Previous</button><span id="cert-count" class="meta"></span><button id="cert-next" class="btn" type="button">Next ▶</button><button id="cert-close" class="btn alt" type="button">Close</button></div>
+    <div class="paper" id="cert-paper">
+      <img class="wm" id="cert-wm" src="" alt="">
+      <p class="gnote" id="cert-gnote"></p>
+      <canvas class="cert-photo" id="cert-photo" width="120" height="150" role="img" aria-label="ID photo" hidden></canvas>
+      <p class="k-head" id="cert-head">Kingdom of the Hawaiian Islands</p>
+      <p class="k-dept" id="cert-dept">Department of Interior</p>
+      <div class="k-row"><span><span class="lbl">License No.</span><span class="val" id="cert-no"></span></span><span class="lbl">Non-Transferable</span></div>
+      <p class="k-title" id="cert-title"></p>
+      <div class="k-row"><span></span><span><span class="lbl">Issue Date:</span><span class="val" id="cert-date"></span></span></div>
+      <div class="k-row"><span></span><span><span class="lbl">Valid To:</span><span class="val" id="cert-valid"></span></span></div>
+      <p class="k-field"><span class="lbl" id="cert-holder-l">Company:</span><span class="val" id="cert-holder"></span></p>
+      <p class="k-field"><span class="lbl" id="cert-what-l">For Business Activity of:</span><span class="val" id="cert-what"></span></p>
+      <p class="k-body" id="cert-body">Issued at the KHPA Office on Keawe St, Hilo, in the game Explore the ʻĀina.<span class="granted">GRANTED</span></p>
+      <div class="k-foot"><div class="seal" id="cert-seal" aria-hidden="true"></div>
+      <div class="sig"><div class="line"></div><span class="who" id="cert-sig">Registration &amp; Licensing</span><br><span id="cert-issuer"></span></div></div>
+    </div>
+  </div>
+</div>
+<!-- v2.7: Pause and the message log -->
+<div id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <div class="box panel doc">
+    <p class="layer">Paused</p>
+    <h2 id="pause-h">Game paused</h2>
+    <p class="meta">The clock, the world, the music and the messages are all stopped. Take your time.</p>
+    <div class="actions"><button id="pause-go" class="btn alt" type="button">Resume (P)</button><button id="pause-log" class="btn" type="button">Messages (L)</button><button id="pause-replay" class="btn" type="button">Replay the last scene</button></div>
+  </div>
+</div>
+<div id="msglog" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ml-h">
+  <div class="box panel doc">
+    <p class="layer">Messages</p>
+    <h2 id="ml-h">Recent messages</h2>
+    <p class="meta">Newest first. Story scenes can be watched again.</p>
+    <p class="meta" id="ml-empty">No messages yet.</p>
+    <ol id="ml-list"></ol>
+    <div class="actions"><button id="ml-close" class="btn alt" type="button">Close</button></div>
+  </div>
+</div>
+<div id="bag" class="overlay" role="dialog" aria-modal="true" aria-labelledby="bag-h">
+  <div class="box panel doc">
+    <p class="layer">Bag</p>
+    <h2 id="bag-h">Your Bag</h2>
+    <p class="meta" id="bag-active"></p>
+    <p class="meta" id="bag-gear"></p>
+    <p class="meta"><b>Missions</b></p><ul class="meta" id="bag-missions"></ul>
+    <div id="bag-lore"></div>
+    <div id="bag-rstories"></div>
+    <p class="meta" id="bag-merch"></p>
+    <div class="actions" style="justify-content:flex-start"><button id="bag-music" class="btn alt" type="button" aria-pressed="true">Music: On</button><button id="bag-certs" class="btn" type="button" hidden>My KHPA certificates</button></div>
+    <div id="bag-coop"><p class="meta"><b>Play together</b> · <span id="coop-help"></span></p>
+      <div class="actions" style="justify-content:flex-start"><button id="coop-btn" class="btn" type="button">Add Player 2</button></div></div>
+    <div id="bag-controls"><p class="meta"><b>Controls</b> · <span id="ctl-mode"></span></p>
+      <div id="ctl-touch" class="actions" style="justify-content:flex-start"><button id="ctl-big" class="btn alt" type="button" aria-pressed="false">Large buttons: Off</button><button id="ctl-lefty" class="btn alt" type="button" aria-pressed="false">Left-handed: Off</button><button id="ctl-buzz" class="btn alt" type="button" aria-pressed="true">Vibrate: On</button></div></div>
+    <div id="bag-items" class="shop-items"></div>
+    <div id="bag-notes" hidden></div>
+    <div class="actions"><button id="bag-selfie" class="btn" type="button" hidden>View your waterfall selfie</button><button id="bag-crew" class="btn" type="button">Crew HQ</button><button id="bag-hint" class="btn alt" type="button">Ask Rooster for a hint</button><button id="bag-rooster" class="btn" type="button" aria-pressed="true">Rooster tips: On</button><button id="bag-rstyle" class="btn" type="button" aria-pressed="true">Rooster talks: Island style</button><button id="bag-sounds" class="btn" type="button" aria-pressed="true">Sounds: On</button><button id="bag-voices" class="btn" type="button" aria-pressed="true">Voices: On</button><button id="bag-wardrobe" class="btn" type="button">Wardrobe</button><button id="bag-film" class="btn alt" type="button" aria-pressed="true">Film look: On</button><button id="bag-glow" class="btn alt" type="button" aria-pressed="true">Glow: On</button><button id="bag-beats" class="btn alt" type="button" aria-pressed="true">Mission scenes: On</button><button id="bag-close" class="btn alt">Close</button></div>
+  </div>
+</div>
+
+<!-- v2.1 Keiki Crew: for the Keiki Design Crew. Save codes (back up or send a game), the Crew Lab (tuning sliders, crew-lab.js)
+     and the crew report (nickname only, sent by a parent). Nothing here goes anywhere unless a parent sends it. -->
+<div id="crew" class="overlay" role="dialog" aria-modal="true" aria-labelledby="crew-h">
+  <div class="box doc crew">
+    <div class="hq-top"><h2 id="crew-h" class="hq-title">CREW HQ</h2><span class="hq-sub">Keiki Design Crew</span></div>
+    <p id="hq-pop" role="status" hidden></p>
+    <div class="crew-tabs" role="tablist" aria-label="Crew HQ">
+      <button role="tab" type="button" id="ct-card" aria-controls="cp-card" aria-selected="true">Crew Card</button>
+      <button role="tab" type="button" id="ct-save" aria-controls="cp-save" aria-selected="false" tabindex="-1">Save Code</button>
+      <button role="tab" type="button" id="ct-lab" aria-controls="cp-lab" aria-selected="false" tabindex="-1">Crew Lab</button>
+      <button role="tab" type="button" id="ct-report" aria-controls="cp-report" aria-selected="false" tabindex="-1">Crew Report</button>
+      <button role="tab" type="button" id="ct-room" aria-controls="cp-room" aria-selected="false" tabindex="-1">Crew Room</button>
+    </div>
+    <section id="cp-card" role="tabpanel" aria-labelledby="ct-card">
+      <div class="hq-card">
+        <div class="hq-avatar" aria-hidden="true"><i class="ar l"></i><i class="ar r"></i><i class="hd"></i><i class="bd"></i><i class="lg l"></i><i class="lg r"></i></div>
+        <div><div class="hq-name" id="hq-name">New crew member</div><span class="hq-rank" id="hq-rank">Rookie</span>
+          <div class="hq-xp" role="progressbar" id="hq-xpbar" aria-labelledby="hq-xpt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="hq-xpfill"></i></div>
+          <div class="hq-xpt" id="hq-xpt">0 XP</div></div>
+      </div>
+      <label for="hq-nick">Crew nickname<span class="hint">Make one up, like "Coquí Catcher". Not your real name. It stays on this iPad.</span></label>
+      <div class="hq-row"><input type="text" id="hq-nick" maxlength="24" autocomplete="off"><button id="hq-nick-save" class="btn" type="button">Save nickname</button></div>
+      <h3 id="hq-color-h">Crew color</h3>
+      <div class="hq-swatches" id="hq-swatches" role="radiogroup" aria-labelledby="hq-color-h"></div>
+      <div class="actions"><button id="hq-tee" class="btn" type="button">Wear the crew tee</button></div>
+      <h3>Badges <span id="hq-bcount" class="hint" style="display:inline"></span></h3>
+      <div class="hq-badges" id="hq-badges"></div>
+      <h3>Redeem a crew code</h3>
+      <p class="hint">Crew codes come with the crew handbook and when a crew idea makes it into the game.</p>
+      <div class="hq-row"><label for="hq-code" class="sr-only" style="position:absolute;left:-9999px">Crew code</label><input type="text" id="hq-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Crew code"><button id="hq-redeem" class="btn" type="button">Redeem</button></div>
+      <p id="hq-msg" class="crew-msg" role="status"></p>
+      <h3>Your three kinds of codes</h3>
+      <div class="hq-codes">
+        <div class="hq-codekind" style="--k:#5fd068"><b>Save code</b><span>Your whole game. Long. Copy and paste it, never type it.</span><small>Save Code tab</small></div>
+        <div class="hq-codekind" style="--k:#ff7a2f"><b>Share code</b><span>Your Crew Lab settings. Short, like LAB-W1.5-P0. Type it or paste it.</span><small>Crew Lab tab</small></div>
+        <div class="hq-codekind" style="--k:#a879ff"><b>Crew code</b><span>A reward from your crew lead, like KEIKICREW. Type it above.</span><small>Crew Card</small></div>
+      </div>
+    </section>
+    <section id="cp-save" role="tabpanel" aria-labelledby="ct-save" hidden>
+      <p>Your save code is your whole game in one code. Keep a copy so you never lose your progress.</p>
+      <div class="hq-step-card">
+        <h3>Back up your game</h3>
+        <ol class="hq-how"><li>Tap <b>Copy my save code</b>.</li><li>Open Notes, or a message to your parent.</li><li>Tap and hold, then choose Paste. Done!</li></ol>
+        <div class="actions" style="justify-content:flex-start"><button id="sc-copy" class="btn big" type="button">Copy my save code</button><button id="sc-file" class="btn big" type="button">Save to a file</button></div>
+        <p id="sc-msg" class="crew-msg" role="status"></p>
+        <p id="sc-cloud" class="crew-msg" role="status" hidden></p>
+      </div>
+      <div class="hq-step-card">
+        <h3>Load a saved game</h3>
+        <ol class="hq-how"><li>In Notes, copy your whole save code.</li><li>Come back here and tap <b>Paste and load</b>.</li><li>Tap once more. Your game comes back!</li></ol>
+        <div class="actions" style="justify-content:flex-start"><button id="sc-paste-load" class="btn big alt" type="button">Paste and load</button><button id="sc-open" class="btn big" type="button">Load from a file</button></div>
+        <input id="sc-input" type="file" accept=".txt,text/plain" hidden aria-hidden="true" tabindex="-1">
+        <div id="sc-manual" hidden>
+          <label for="sc-paste">Paste your save code here</label>
+          <textarea id="sc-paste" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <div class="actions"><button id="sc-load" class="btn alt" type="button">Load this save</button></div>
+        </div>
+        <p id="sc-msg2" class="crew-msg" role="status"></p>
+      </div>
+      <details id="sc-show"><summary>Show my save code (<span id="sc-len"></span>)</summary>
+        <label for="sc-code" class="hint">You never need to type it. If Copy didn't work, select all of it and copy.</label>
+        <textarea id="sc-code" rows="3" readonly></textarea>
+      </details>
+    </section>
+    <section id="cp-lab" role="tabpanel" aria-labelledby="ct-lab" hidden>
+      <p>Change the game's numbers, then play to see how it feels. Only this iPad changes, and "Back to normal" undoes everything.</p>
+      <div id="cl-list"></div>
+      <div class="actions"><button id="cl-apply" class="btn" type="button">Use these settings</button><button id="cl-reset" class="btn alt" type="button">Back to normal</button></div>
+      <div class="hq-step-card">
+        <h3>Share your settings</h3>
+        <ol class="hq-how"><li>Move the sliders. Each one has a letter.</li><li>Your share code shows here. It's short, like <b>LAB-W1.5-P0</b>.</li><li>Tap <b>Copy share code</b>, or just read it out to your crew!</li></ol>
+        <div class="hq-code" id="cl-code" aria-live="polite">All normal (no code yet)</div>
+        <div class="actions"><button id="cl-copy" class="btn" type="button">Copy share code</button></div>
+      </div>
+      <div class="hq-step-card">
+        <h3>Use a friend's code</h3>
+        <label for="cl-paste">Type or paste a share code</label>
+        <div class="hq-row"><input type="text" id="cl-paste" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LAB-W1.5-P0"><button id="cl-load" class="btn alt" type="button">Use code</button></div>
+      </div>
+      <p id="cl-msg" class="crew-msg" role="status"></p>
+    </section>
+    <section id="cp-report" role="tabpanel" aria-labelledby="ct-report" hidden>
+      <p>Answer for yourself, then a parent sends it. Use your crew nickname. No real names, emails, phone numbers or school names.</p>
+      <label for="cr-nick">Crew nickname<span class="hint">Like "Coquí Catcher". Not your real name.</span></label>
+      <input type="text" id="cr-nick" maxlength="24" autocomplete="off">
+      <label for="cr-job">Your job today</label>
+      <select id="cr-job"><option>Playtester</option><option>Bug hunter</option><option>Mission and mini-game designer</option><option>Writer</option><option>Artist</option><option>Tuner</option><option>Researcher</option></select>
+      <label for="cr-q1">What was the best moment?</label><textarea id="cr-q1" rows="2"></textarea>
+      <label for="cr-q2">What was the most confusing?</label><textarea id="cr-q2" rows="2"></textarea>
+      <label for="cr-q3">What was too hard?</label><textarea id="cr-q3" rows="2"></textarea>
+      <label for="cr-q4">One idea to add</label><textarea id="cr-q4" rows="2"></textarea>
+      <label for="cr-q5">One thing to cut</label><textarea id="cr-q5" rows="2"></textarea>
+      <label for="cr-bug">Something broke? What did you do, and what happened?<span class="hint">Leave empty if nothing broke.</span></label><textarea id="cr-bug" rows="2"></textarea>
+      <label class="check"><input type="checkbox" id="cr-save" checked> Add my save code</label>
+      <label class="check"><input type="checkbox" id="cr-lab"> Add my Crew Lab settings</label>
+      <label class="check"><input type="checkbox" id="cr-parent"> A parent or guardian is sending this</label>
+      <div class="actions"><button id="cr-send" class="btn" type="button">Send by email</button><button id="cr-copy" class="btn alt" type="button">Copy report</button></div>
+      <p id="cr-msg" class="crew-msg" role="status"></p>
+    </section>
+    <!-- v2.3 Crew Room: online play with your crew (crew-net.js). Off until a parent turns it on for this device. -->
+    <section id="cp-room" role="tabpanel" aria-labelledby="ct-room" hidden>
+      <div id="rm-off">
+        <p>In a crew room, your crew sees each other in the game, online, from their own iPads. Nicknames only and no chat: you can only send a shaka, a wave, "over here" or "help". Nothing is saved.</p>
+        <div class="hq-step-card">
+          <h3>For a parent or guardian</h3>
+          <p>Crew rooms are off until you turn them on for this device. Room codes are made by a grown-up and shared only with the crew. Up to 8 players per room.</p>
+          <label class="check"><input type="checkbox" id="rm-allow"> I'm a parent or guardian, and crew rooms are okay on this device</label>
+        </div>
+      </div>
+      <div id="rm-lobby" hidden>
+        <p class="crew-msg bad" id="rm-preview" hidden>You are playing a preview. Crew rooms only connect when the game is opened on KHPA.io.</p>
+        <div class="hq-step-card">
+          <h3>Join your crew</h3>
+          <ol class="hq-how"><li>Get the room code from your crew lead.</li><li>Type it here. It looks like <b>K7M-2QX</b>.</li><li>Tap <b>Join room</b>.</li></ol>
+          <label for="rm-code">Room code</label>
+          <div class="hq-row"><input type="text" id="rm-code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M-2QX"><button id="rm-join" class="btn" type="button">Join room</button></div>
+          <p class="hint" id="rm-nick"></p>
+          <div class="actions" style="justify-content:flex-start"><button id="rm-to-card" class="btn alt" type="button">Go to my Crew Card</button></div>
+        </div>
+        <div class="hq-step-card">
+          <h3>Make a room (grown-ups)</h3>
+          <p>Make a new code, then send it to your crew's parents by text. Make a new code for each crew session.</p>
+          <button id="rm-make" class="btn alt" type="button">Make a room code</button>
+          <div id="rm-made" hidden>
+            <div class="hq-code rm-big" id="rm-made-code"></div>
+            <div class="actions" style="justify-content:flex-start"><button id="rm-made-copy" class="btn" type="button">Copy invite</button><button id="rm-made-join" class="btn alt" type="button">Join this room</button></div>
+          </div>
+        </div>
+        <div class="actions" style="justify-content:flex-start"><button id="rm-turnoff" class="btn alt" type="button">Turn off crew rooms on this device</button></div>
+      </div>
+      <div id="rm-in" hidden>
+        <div class="rm-head"><div class="hq-code rm-big" id="rm-code-show"></div><span class="rm-count" id="rm-count"></span></div>
+        <p id="rm-status" role="status"></p>
+        <h3>In the room</h3>
+        <ul id="rm-list" class="rm-list"></ul>
+        <h3>Send to your crew</h3>
+        <div class="rm-emotes" role="group" aria-label="Send a signal to your crew">
+          <button id="rm-shaka" class="btn" type="button"><span aria-hidden="true">&#x1F919;</span> Shaka</button>
+          <button id="rm-wave" class="btn" type="button"><span aria-hidden="true">&#x1F44B;</span> Wave</button>
+          <button id="rm-here" class="btn" type="button"><span aria-hidden="true">&#x1F4CD;</span> Over here</button>
+          <button id="rm-help" class="btn" type="button"><span aria-hidden="true">&#x1F198;</span> Help</button>
+        </div>
+        <p class="hint">In the game: keys 1 to 4, the gamepad's D-pad, or the buttons under your coins.</p>
+        <div class="actions" style="justify-content:flex-start"><button id="rm-leave" class="btn alt" type="button">Leave room</button></div>
+      </div>
+      <p id="rm-msg" class="crew-msg" role="status"></p>
+    </section>
+    <div class="actions"><button id="crew-close" class="btn alt" type="button">Close</button></div>
+  </div>
+</div>
+
+<!-- v2.2 Quick feedback: after 30 minutes of play, two taps (stars, best part) and one optional line. Nothing is sent unless
+     someone taps Send, which opens the device's email app (a grown-up's, for players under 13). -->
+<div id="qfb" class="overlay" role="dialog" aria-modal="true" aria-labelledby="qfb-h">
+  <div class="box qfb">
+    <h2 id="qfb-h">How's the game so far?</h2>
+    <p class="qfb-sub" id="qfb-sub">You've played for 30 minutes. Mahalo! Two quick taps help us make it better.</p>
+    <div class="qfb-stars" id="qfb-stars" role="radiogroup" aria-label="Your rating"></div>
+    <p class="qfb-rate" id="qfb-rate" aria-live="polite">Tap the stars</p>
+    <p class="qfb-q" id="qfb-best-h">Best part? (tap any)</p>
+    <div class="qfb-chips" id="qfb-chips" role="group" aria-labelledby="qfb-best-h"></div>
+    <label class="qfb-q" for="qfb-text">One thing to change (optional)</label>
+    <input type="text" id="qfb-text" maxlength="140" autocomplete="off" placeholder="Like: make the surf waves slower">
+    <p class="qfb-note">Under 13? Ask a grown-up to send it. No names or emails, please.</p>
+    <p id="qfb-msg" class="qfb-msg" role="status"></p>
+    <div class="actions"><button id="qfb-send" class="btn" type="button">Send</button><button id="qfb-later" class="btn alt" type="button">Later</button><button id="qfb-never" class="btn alt" type="button">No thanks</button></div>
+    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v3.9">Want to say more? Take the full survey</a></p>
+  </div>
+</div>
+
+<!-- v2.2 Story viewer: a story stone's sourced history (or a Reading Room document) as short cards, read aloud if Voices are on -->
+<div id="lore" class="overlay" role="dialog" aria-modal="true" aria-labelledby="lo-h">
+  <div class="box lore">
+    <div class="lo-top"><span id="lo-count" class="lo-count"></span><button id="lo-style" class="lo-voice" type="button" hidden>Island style</button><button id="lo-voice" class="lo-voice" type="button" aria-pressed="true">Voice: On</button><button id="lo-close" class="lo-voice" type="button">Close</button></div>
+    <div id="lo-card" class="lo-card" aria-live="polite"></div>
+    <div class="lo-dots" id="lo-dots" aria-hidden="true"></div>
+    <div class="actions lo-nav"><button id="lo-back" class="btn alt" type="button">Back</button><button id="lo-next" class="btn" type="button">Next</button></div>
+  </div>
+</div>
+
+<!-- Palm Guard: choose how tough the coconut rhinoceros beetles are (levels in story.js) -->
+<div id="crb" class="overlay" role="dialog" aria-modal="true" aria-labelledby="crb-h">
+  <div class="box panel doc">
+    <p class="layer">Palm Guard · Kaimū</p>
+    <h2 id="crb-h">Beetles in the coconut palms</h2>
+    <p class="meta">Coconut rhinoceros beetles are coming out of a green waste pile and boring into the crowns of the Kaimū palms. Swat them before the palms are lost: press F (or tap Act) near a beetle, and jump for the high ones. Beetles that flash red are about to dive at you.</p>
+    <div id="crb-levels" class="shop-items"></div>
+    <p class="meta small">A game version of a real pest: these beetles are giant and fight back. Read the field note after you win.</p>
+    <div class="actions"><button id="crb-close" class="btn alt">Not now</button></div>
+  </div>
+</div>
+
+<!-- Savy Studio wardrobe and Master Mason's mill (story.js studio, mill) -->
+<div id="menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menu-h">
+  <div class="box panel doc">
+    <p class="layer" id="menu-layer"></p>
+    <h2 id="menu-h"></h2>
+    <p class="meta" id="menu-sub"></p>
+    <div id="menu-items" class="shop-items"></div>
+    <p class="meta small" id="menu-foot"></p>
+    <div class="actions"><button id="menu-close" class="btn alt">Close</button></div>
+  </div>
+</div>
+
+<!-- Field note: real-world facts with sources (story.js fieldNotes) -->
+<div id="note" class="overlay" role="dialog" aria-modal="true" aria-labelledby="note-h">
+  <div class="box panel doc">
+    <p class="layer">Field Note</p>
+    <h2 id="note-h">Field Note</h2>
+    <p class="meta" id="note-sub"></p>
+    <div id="note-body"></div>
+    <figure id="note-fig" hidden><img src="" alt=""><figcaption></figcaption></figure>
+    <p class="meta small" id="note-src"></p>
+    <div class="actions"><button id="note-close" class="btn alt">Close</button></div>
+  </div>
+</div>
+
+<!-- v3.4 the ID photo booth in the KHPA Office: the game draws Iziah's photo (no camera is used) -->
+<div id="idphoto" class="overlay" role="dialog" aria-modal="true" aria-labelledby="idp-h">
+  <div class="box panel doc">
+    <p class="layer">KHPA Office · ID photo booth</p>
+    <h2 id="idp-h">Your ID photo</h2>
+    <p class="meta small">The game draws Iziah's photo. No camera on your device is used.</p>
+    <div class="idp-stage"><canvas id="idp-cv" width="300" height="375" role="img" aria-label="ID photo preview"></canvas><div id="idp-flash"></div><div id="idp-count" aria-live="assertive"></div></div>
+    <p class="meta" id="idp-note" aria-live="polite"></p><p class="meta small" id="idp-live" aria-live="polite" style="position:absolute;left:-9999px"></p>
+    <div class="idp-opts"><fieldset><legend>Background</legend><div id="idp-bg" style="display:flex;gap:6px;flex-wrap:wrap"></div></fieldset><fieldset><legend>Look</legend><div id="idp-pose" style="display:flex;gap:6px;flex-wrap:wrap"></div></fieldset></div>
+    <div class="actions">
+      <button id="idp-snap" class="btn alt" type="button">Take the photo</button>
+      <button id="idp-use" class="btn alt" type="button" hidden>Use this photo</button>
+      <button id="idp-again" class="btn" type="button" hidden>Try again</button>
+      <button id="idp-close" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- v3.1 KHPA archive art and maps: one picture at a time, with its alt text, caption and sources -->
+<div id="artv" class="overlay" role="dialog" aria-modal="true" aria-labelledby="artv-h">
+  <div class="box panel doc">
+    <p class="layer" id="artv-layer">KHPA archive · Art and maps</p>
+    <h2 id="artv-h">Art and maps</h2>
+    <p class="meta" id="artv-meta"></p>
+    <div id="artv-wrap"><img id="artv-img" src="" alt=""></div>
+    <p id="artv-text"></p>
+    <p class="meta small" id="artv-src"></p>
+    <p class="meta small" id="artv-n" aria-live="polite"></p>
+    <div class="actions">
+      <button id="artv-prev" class="btn alt" type="button" aria-label="Previous picture">◀ Previous</button>
+      <button id="artv-zoom" class="btn alt" type="button" aria-pressed="false">Zoom in</button>
+      <button id="artv-next" class="btn alt" type="button" aria-label="Next picture">Next ▶</button>
+      <button id="artv-close" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ko Hawaiʻi Pae ʻĀina helicopter: choose a flight, and the result -->
+<div id="heli-menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="hm-h">
+  <div class="box panel">
+    <h2 id="hm-h">Ko Hawaiʻi Pae ʻĀina Helicopter</h2>
+    <p id="hm-intro"></p>
+    <p class="meta small">Steer with the joystick, or the arrow keys or WASD: left and right turn, up climbs, down descends.</p>
+    <div id="hm-diff"></div>
+    <div class="actions"><button id="hm-palace" class="btn" type="button" disabled>ʻIolani Palace flight: beat Hard to unlock</button><button id="hm-close" class="btn" type="button">Not now</button></div>
+  </div>
+</div>
+<div id="heli-res" class="overlay" role="dialog" aria-modal="true" aria-labelledby="hr-h">
+  <div class="box panel">
+    <h2 id="hr-h"></h2><p id="hr-msg"></p><p class="meta" id="hr-rewards"></p>
+    <div class="actions"><button id="hr-palace" class="btn alt" type="button" hidden>Fly over ʻIolani Palace</button><button id="hr-again" class="btn" type="button">Fly again</button><button id="hr-close" class="btn" type="button">Done</button></div>
+  </div>
+</div>
+
+<!-- Pae ʻĀina Observatory: the archipelago -->
+<div id="obs" class="overlay" role="dialog" aria-modal="true" aria-labelledby="obs-h">
+  <div class="box panel">
+    <h2 id="obs-h">Pae ʻĀina Observatory</h2><p class="meta" id="obs-sub"></p>
+    <p id="obs-intro"></p>
+    <div class="obs-grid">
+      <canvas id="obs-cv" width="640" height="420" aria-label="Map of the Hawaiian archipelago. Choose an island from the list to read about it."></canvas>
+      <div><div id="obs-list" role="group" aria-label="Islands"></div><div aria-live="polite"><h3 id="obs-ih"></h3><p id="obs-ip"></p></div><p class="meta small" id="obs-count"></p></div>
+    </div>
+    <div id="obs-secs"></div>
+    <p class="meta small" id="obs-src"></p>
+    <div class="actions"><button id="obs-close" class="btn alt" type="button">Close</button></div>
+  </div>
+</div>
+
+<!-- Full map: tap the minimap or press N -->
+<div id="map" class="overlay" role="dialog" aria-modal="true" aria-labelledby="map-h">
+  <div class="box panel mapbox">
+    <h2 id="map-h">Map</h2>
+    <div id="map-tabs" role="group" aria-label="Choose an area"></div>
+    <div class="map-grid">
+      <canvas id="map-cv" width="640" height="640"></canvas>
+      <div><p class="meta" id="map-wp" aria-live="polite"></p><p class="meta small">Tap a place, a person or open ground to set a waypoint. Or choose from this list:</p><div id="map-list"></div></div>
+    </div>
+    <div class="actions"><button id="map-look" class="btn" type="button">Use the Binoculars</button><button id="map-clear" class="btn" type="button">Clear waypoint</button><button id="map-close" class="btn alt" type="button">Close</button></div>
+  </div>
+</div>
+
+<!-- Zippin' Up: your selfie after the ride -->
+<div id="selfie" class="overlay" role="dialog" aria-modal="true" aria-labelledby="sf-h">
+  <div class="box panel">
+    <h2 id="sf-h">Waterfall selfie</h2>
+    <img id="sf-img" alt="" width="360" height="300">
+    <p id="sf-msg"></p>
+    <p class="meta" id="sf-rewards"></p>
+    <div class="actions"><button id="sf-again" class="btn alt" type="button">Ride again</button><button id="sf-close" class="btn" type="button">Done</button></div>
+  </div>
+</div>
+
+<!-- Cutscenes (story.js): letterbox, title card, dialogue -->
+<div id="cs" aria-live="polite">
+  <div id="cs-fade"></div>
+  <div class="bar top"><span class="tag">Iziah's story · fiction</span><button id="cs-skip" type="button">Skip scene ▸▸</button></div>
+  <div class="bar bot"></div>
+  <div id="cs-title"><div class="t"></div><div class="s"></div></div>
+  <div id="cs-dlg"><div class="who"></div><div class="txt"></div><div class="row2"><div class="hint">Tap, click or press Space to continue · ← goes back</div><button id="cs-back" type="button" hidden>◀ Back a line</button></div></div>
+</div>
+
+<!-- Slice complete -->
+<div id="done" class="overlay" role="dialog" aria-modal="true" aria-labelledby="d-h">
+  <div class="box">
+    <h2 id="d-h">Puna Vertical Slice Complete</h2>
+    <p>You completed one task from each pillar: Mālama ʻĀina, ʻOhana and Kuleana. Mahalo for your care.</p>
+    <div class="actions">
+      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v3.9">Take the Playtest Survey</a>
+      <button id="d-close" class="btn">Keep Exploring</button>
+      <a class="btn" href="../explore.html">Back to Explore the ʻĀina</a>
+      <a class="btn" href="../government-documents.html">Government Documents</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* Load the self-hosted Three.js first (portable, no third-party dependency).
+     If vendor/three.min.js has not been added yet, fall back to the public CDN. */
+  (function () {
+    // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
+    var REL = '3.9';
+    function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
+    // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
+    function game() { add('iziah-data.js', rig, rig); }
+    function rig() { add('iziah.js', start, start); }
+    function start() { add('archive-links.js', hist, hist); }
+    function hist() { add('history-markers.js', go, go); }
+    function go() { add('story.js', lab, lab); }
+    function lab() { add('crew-lab.js', net, net); }
+    function net() { add('crew-net.js', km, km); }   // v2.3: crew rooms (online play with your crew)   // v2.1: applies the Keiki Crew Lab settings before the game reads story.js
+    function km() { add('kula-mele.js', surf, surf); }
+    function surf() { add('honolii-surf.js', coop, coop); }
+    function coop() { add('chicken-run.js', frog, frog); }
+    function frog() { add('coqui-patrol.js', kins, kins); }
+    function kins() { add('kins-lei.js', music, music); }   // v2.3: Kins Lei keiki gymnastics
+    function music() { add('area-music.js', reef, reef); }   // v2.5: a music track for each area
+    function reef() { add('reef-snorkel.js', moa, moa); }   // v2.5: Ka Lae Reef Snorkel
+    function moa() { add('moa-battle.js', kona, kona); }   // v2.5: Moa Battles (Hilo Moa Gym, crew battles)
+    function kona() { add('kona-fun.js', fight, fight); }   // v3.1: Kona kayaking, sailing, go-karts and fishing
+    function fight() { add('moa-fight.js', art, art); }   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
+    function art() { add('art.js', run, run); }   // v2.7: KHPA artwork (coat of arms, seal, island-chain map, Golden Shot labels)
+    function run() { add('puna.js'); }   // v3.7: built from game/src/ by tools/assemble.py (core, world, player, story, ui and systems modules)
+    add('vendor/three.min.js', game, function () {
+      add('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', game, function () {
+        document.getElementById('t-h').textContent = 'Could not load the 3D engine';
+      });
+    });
+  })();
+</script>
+</body>
+</html>
