@@ -1200,6 +1200,13 @@ fieldset legend{
 }
 
 /* ---- Responsive ------------------------------------------------------------------ */
+/* v4.2 nine primary links (Explore the ʻĀina joined the menu): tighter spacing on tablets and small laptops so the
+   menu stays on one row; the phone menu (under 780px) is unchanged. */
+@media (min-width: 781px) and (max-width: 1320px){
+  .nav{ gap:2px; }
+  .nav a{ padding:10px 8px; font-size:.95rem; }
+}
+
 @media (max-width: 960px){
   .action-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
   .service-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
