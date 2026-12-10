@@ -3,6 +3,7 @@
 core/engine.js             # helpers, areas & terrain, the three.js setup, the spring-arm camera
 world/places.js            # places & buildings, helicopter, observatory, eruption
 world/objects.js           # seeded world objects, Palm Guard
+world/zero-waste-center.js # v4.0 Chapter 7: the Zero-Waste Center (Hilo and inside), the beach rubbish, the Puna drop-off
 player/player-npcs.js      # Iziah, the NPCs, hula, mana, shaka
 story/village.js           # Chapter 3 village: kauhale, farm, feed & hardware, coquí, juice, stewardship, young albizia
 core/daynight-save.js      # day and night, state + save
@@ -20,4 +21,7 @@ systems/scene-switcher.js  # v3.6 environment manager, fades & door markers, cul
 systems/missions.js        # v3.6 data-driven Mission Manager
 systems/prints.js          # v3.7 shirt print artwork
 systems/wardrobe.js        # v3.7 Wardrobe: slots and prints
+systems/missions-more.js   # v4.0 more missions: collect, route, watch from a distance
+story/chapter-7-zero-waste.js   # v4.0 Chapter 7 ʻŌpala ʻOle: the line, the machines, the uses
+story/office-koi-flag.js   # v4.0 KHPA Office: the koi pond and the Kanaka flag
 core/input-loop.js         # input, interaction, the frame loop, debug hooks (closes the closure)

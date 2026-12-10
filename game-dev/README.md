@@ -336,6 +336,51 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.0: Chapter 7 · ʻŌpala ʻOle (Zero Waste), the office koi pond, Kaimū missions
+
+**Chapter 7 · ʻŌpala ʻOle.** A Zero-Waste Center up from the Hilo bus stops (game fiction), with a solar roof and a stack, and its
+own inside area (`zerowaste`, x ≈ 32000, through the door ring). It opens to everyone who reaches Hilo; once Chapter 6 is
+complete it becomes the story objective. The steps:
+1. **Meet the Plant Manager** (a role, not a real person) by the door. The zero-waste board opens after.
+2. **Clean up the beaches:** rubbish piles and ghost nets wash up at Kaimū (6) and on the Hilo bayfront (4); the tide brings them
+   back every 2 game days. Your rubbish bag holds 6 loads: tip it in the center's tipping bay, or in the drop-off bin by the Puna
+   hub (the truck runs it to Hilo).
+3. **Sort on the line** (Line Lead): one thing at a time comes down the belt; tap one of seven bins (Glass, Plastic, Metal, Paper,
+   Food, Nets & rope, Other → energy; keys 1–7). A wrong answer says why (drinking glasses and mugs aren't bottle glass, PVC stays
+   out of the fuel reactor); a missed item goes around again. 30 sorted right.
+4. **Run the five machines:** glass crusher → glass sand; plastic-to-fuel reactor (a hold-to-heat game: keep 400–500 °C; too cool
+   makes wax, too hot makes gas) → fuel oil; baler → metal and paper bales; food digester → biogas and compost; energy furnace
+   (nets and the leftovers) → power and ash bricks. Each opens a menu with its sourced board and a short cutscene.
+5. **Put it to use:** fuel the Hilo bus (5 L), lay the glass-sand path and ash-brick bench in front of the center, and send the
+   power to the grid. The back-wall board keeps count: kilograms kept out, and **0 kg to the landfill**.
+
+Sources (the field notes `zwIntro`, `zwGlass`, `zwPlastic`, `zwMetal`, `zwFood`, `zwNets`, `zwAsh`, readable in the Bag):
+China Daily (May 14, 2019) and Shenzhen Government Online on China's zero-waste city pilot; UNCRD (2023); World Economic Forum,
+world-architects and Eco-Business on Shenzhen East Waste-to-Energy Plant; Wikipedia, U.S. EPA (archived), the Recycled Materials
+Resource Center and the City of Milwaukee on glass; RSC Advances (2024), University of Granada (2023), PMC8157045 and The Chemical
+Engineer on plastic pyrolysis and PVC; The Aluminum Association and U.S. EPA (archived) on metal and paper; U.S. EPA and AgSTAR
+on anaerobic digestion; NOAA Marine Debris Program, NOAA Ocean Today and the Hawaii Tribune-Herald on Hawaiʻi's Nets-to-Energy
+program; Waste Disposal & Sustainable Energy (2023), Waste360 and Environment+Energy Leader on waste-to-energy ash. Kilograms,
+liters and KC in the game are game numbers.
+
+**KHPA Office.** A koi pond in the lobby (lava-rock walls, lily pads, five koi; hold E/F at its west side to feed them), and the
+Kanaka Maoli flag, framed in gold, on the back wall of the Minister of Foreign Affairs' office (from the picture Solo sent).
+
+**Names no longer clash.** Inside the office and the center, room and machine names are signs mounted on walls (`wallSign()`),
+not floating labels. Outdoors, floating names never fill the view, and where two overlap on screen the nearer one wins (the other
+fades). Fix: `freezeG()` had frozen label sprites, so they stayed full size inside rooms; sprites now stay live.
+
+**More missions like the Kaimū one.** The Mission Manager learns `collect` (pick up what an asset scatters, optional time limit,
+`toCenter` sends it to the Zero-Waste Center), `route` (gold rings in turn, each with a line) and `watch` with `minDist`/`atAsset`,
+plus a `note` that opens after the first finish. Four new missions at Kaimū: **Ghost Nets at Kaimū** (bag 5 nets), **Kaimū Beach
+Sweep** (8 pieces before the tide, 150 s), **Honu on the Black Sand** (watch a resting honu from 3 m or more) and **Walk the New
+Land** (four rings across the 1990 lava; field note `kaimuNewLand`, sources: USGS, USGS DDS-80, Wikipedia, To-Hawaii.com).
+
+**No trees through buildings.** The banyan in front of the Hilo Moa Gym is gone (banyans now have trunks you can't walk through),
+and once every building is up, any forest tree standing inside one is taken out.
+
+Test `t82`. All earlier tests still pass.
+
 ### v3.9: the Wardrobe where you look for it
 
 - **Savy Studio now stocks every outfit**, the Kingdom and Rasta Rooster print tees included. They're still at the Rasta Rooster booth too.

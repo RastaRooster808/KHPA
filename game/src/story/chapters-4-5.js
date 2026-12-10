@@ -651,7 +651,7 @@ function ch3Done() { return !!save.story.ch3Done; }
 function bizOk() { return !!save.biz.cert; }
 function v25Open() { return !!((window.ReefSnorkel && window.ReefSnorkel.isOpen()) || (window.MoaBattle && window.MoaBattle.isOpen()) || (window.KonaFun && window.KonaFun.isOpen()) || (window.MoaFight && window.MoaFight.isOpen())); }   // v3.1: and the Kona games; v3.2 Moa Fight
 window.__gameAudio = function () { return gameAudio(); };   // the mini-games share the game's one audio context
-function freezeG(g) { g.updateMatrixWorld(true); g.traverse(function (o) { o.matrixAutoUpdate = false; }); return g; }   // static scenery: no per-frame matrix work
+function freezeG(g) { g.updateMatrixWorld(true); g.traverse(function (o) { if (!o.isSprite) o.matrixAutoUpdate = false; }); return g; }   // v4.0: name labels (sprites) stay live, so their size can follow the camera   // static scenery: no per-frame matrix work
 function moveNpc(n, x, z, face) { if (!n) return; n.x = x; n.z = z; n.face = n.home = face; n.area = areaAt(x).id; n.g.position.set(x, groundY(x, z), z); n.g.rotation.y = face; }
 function silverText(n) { return n + ' silver coin' + (n === 1 ? '' : 's'); }
 function dayName(d) { return ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][((d | 0) % 7 + 7) % 7]; }

@@ -24,7 +24,7 @@ function forest(N, seed, ok, crownCol, area, bloomCol) {
     var lx = (r2() - 0.5) * (A.half * 2 - 40), z = (r2() - 0.5) * (A.half * 2 - 40), x = A.ox + lx, h = A.h(lx, z);
     if (!ok(lx, z, h) || nearPlace(x, z, 24) || nearRoad(x, z, 7) || blockedAt(x, z)) continue;
     d.position.set(x, h + 2.5, z); d.scale.set(1, 1, 1); d.updateMatrix(); trunk.setMatrixAt(n, d.matrix);
-    d.position.set(x, h + 6.2, z); d.scale.set(1.2, 0.9, 1.2); d.updateMatrix(); crown.setMatrixAt(n, d.matrix); FOREST_POS.push({ x: x, z: z, h: h, a: area });
+    d.position.set(x, h + 6.2, z); d.scale.set(1.2, 0.9, 1.2); d.updateMatrix(); crown.setMatrixAt(n, d.matrix); FOREST_POS.push({ x: x, z: z, h: h, a: area, i: n, crown: crown, trunk: trunk, bloom: bloom, b0: nb });
     if (bloom) for (var b = 0; b < 3; b++) { d.position.set(x + Math.cos(b * 2.1 + n) * 3, h + 6.9 + (b % 2) * 0.9, z + Math.sin(b * 2.1 + n) * 3); d.scale.set(1, 1, 1); d.updateMatrix(); bloom.setMatrixAt(nb++, d.matrix); }
     n++;
   }
@@ -100,7 +100,9 @@ forest(320, 41, function (x, z, h) { return dist(x, z, VOL_C.x, VOL_C.z) > VOL_R
 forest(260, 7, function (x, z, h) { var d = z - bayZ(x); return h >= 2 && Math.abs(x - riverX(z)) > 16 && !(x > -150 && x < 70 && d > 4 && d < 72) && !(x > 100 && d < 55); }, 0x2a7a3c, 'hilo');
 (function banyans() {
   for (var x = 112; x <= 232; x += 15) {
-    var z = bayZ(x) + 24 + (x % 2 ? 6 : 0), wx = HILO_OX + x, h = groundY(wx, z);
+    var z = bayZ(x) + 24 + (x % 2 ? 6 : 0), wx = HILO_OX + x, h = groundY(wx, z), gm = PLACES.moaGym;
+    if (gm && dist(wx, z, gm.x, gm.z) < 19) continue;   // v4.0: none through the Hilo Moa Gym
+    colliders.push({ x: wx, z: z, face: 0, hw: 1.5, hd: 1.5, r: 2.1, h: 11 });   // v4.0: you can't walk through the trunk
     var tr = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.8, 7, 7), mat(0x6b5440)); tr.position.set(wx, h + 3.5, z); scene.add(tr);
     var cr = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat(0x2f6b35)); cr.scale.set(8, 3.4, 8); cr.position.set(wx, h + 8, z); scene.add(cr);
   }

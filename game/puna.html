@@ -350,6 +350,31 @@
   .wd-item:focus-visible { outline:3px solid #f2c14e; outline-offset:2px; }
   .wd-item.on { border-color:#f2c14e; background:rgba(242,193,78,.16); }
   .wd-sw { width:40px; height:40px; flex:none; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.25); }
+  /* v4.0 Chapter 7: the sorting line and the reactor (#zwgame) */
+  .zw-box { max-width:820px; width:100%; }
+  #zwgame [hidden] { display:none !important; }
+  .zw-belt { position:relative; height:16px; border-radius:8px; background:#2b2b30; overflow:hidden; margin:8px 0 4px; border:2px solid #4a4a52; }
+  .zw-stripes { position:absolute; inset:0; background:repeating-linear-gradient(90deg,#3a3a42 0 22px,#2b2b30 22px 44px); animation:zwbelt 1.2s linear infinite; }
+  @keyframes zwbelt { from { transform:translateX(-44px); } to { transform:translateX(0); } }
+  .zw-stage { display:flex; justify-content:center; min-height:118px; align-items:center; overflow:hidden; }
+  .zw-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 18px; border-radius:12px; background:rgba(246,239,220,.1); border:2px solid var(--gold); transition:transform .08s linear; }
+  .zw-e { font-size:64px; line-height:1.1; } .zw-n { font-size:20px; font-weight:700; color:#f6efdc; text-align:center; }
+  .zw-time { height:8px; border-radius:4px; background:#14233a; overflow:hidden; margin:6px 0; } .zw-time > i { display:block; height:100%; width:100%; background:#f2c14e; }
+  .zw-why { min-height:2.8em; margin:6px 0; font-size:16px; color:#f6efdc; }
+  .zw-count { font-size:14px; color:#d9cfb8; margin:0; }
+  .zw-bins { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+  @media (max-width:760px) { .zw-bins { grid-template-columns:repeat(4,1fr); } }
+  .zw-bin { position:relative; min-height:86px; border-radius:10px; border:3px solid rgba(255,255,255,.25); color:#fff; font:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px; cursor:pointer; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+  .zw-bin:focus-visible { outline:3px solid #fff; outline-offset:2px; } .zw-bin:disabled { cursor:default; }
+  .zw-bin .zb-n { position:absolute; top:3px; left:6px; font-size:12px; opacity:.85; } .zw-bin .zb-i { font-size:26px; } .zw-bin .zb-t { font-weight:800; font-size:15px; line-height:1.1; text-align:center; } .zw-bin .zb-h { font-size:11px; opacity:.9; text-align:center; }
+  .zw-glass { background:#2f7a4a; } .zw-plastic { background:#2f6fae; } .zw-metal { background:#5f6872; } .zw-paper { background:#8a6a3a; } .zw-food { background:#5a7a1e; } .zw-nets { background:#1f7a7a; } .zw-other { background:#b0482a; }
+  .zw-bin.ok { border-color:#7fe08a; box-shadow:0 0 0 3px #7fe08a inset; } .zw-bin.show { border-color:#f2c14e; box-shadow:0 0 0 3px #f2c14e inset; } .zw-bin.bad { opacity:.55; }
+  .zw-gauge { position:relative; height:44px; border-radius:10px; margin:14px 0 6px; background:linear-gradient(90deg,#2f6fae 0%,#2f6fae 36%,#c9a227 36%,#c9a227 45%,#2f8a3a 45%,#2f8a3a 64%,#c9772a 64%,#c9772a 73%,#b0302a 73%); border:2px solid var(--gold); }
+  .zw-gauge > i { position:absolute; top:-6px; bottom:-6px; width:6px; margin-left:-3px; background:#fff; border-radius:3px; box-shadow:0 0 4px #000; left:20%; }
+  .zw-scale { display:flex; justify-content:space-between; font-size:12px; color:#d9cfb8; }
+  .zw-temp { font-size:18px; font-weight:700; min-height:1.6em; }
+  .zw-heat { min-height:72px; min-width:220px; font-size:22px; touch-action:none; user-select:none; -webkit-user-select:none; } .zw-heat.on { background:#c9772a; }
+  @media (prefers-reduced-motion: reduce) { .zw-stripes { animation:none; } .zw-item { transition:none; } }
   .shop-item.has-sw { justify-content:flex-start; } .shop-item.has-sw > div:nth-child(2) { flex:1; min-width:0; } .shop-item .wd-sw { width:56px; height:56px; }   /* v3.9 shop swatches */
   @media (max-width:600px) { #wardrobe .wd-sheet { height:auto; max-height:62vh; align-self:flex-end; width:100vw; border-radius:16px 16px 0 0; } #wardrobe { align-items:flex-end; background:linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(8,14,24,.55)); } }
   /* Cutscenes: letterbox, title card, dialogue, fade */
@@ -669,7 +694,7 @@
   Hold <b>E</b> (or F) to interact or talk (press E or F to swat beetles) &middot; <b>H</b> hint from Rooster &middot; <b>N</b> or click the minimap for the map &middot; <b>V</b> Binoculars &middot; <b>M</b> at the Emporium for the Kula Mele &middot; <b>B</b> Bag &middot; <b>K</b> Crew HQ &middot; <b>G</b> shaka after a talk &middot; <b>Q</b> mana pulse at Palm Guard &middot; <b>A / D</b> or arrows to step in a hula &middot; <b>Esc</b> closes windows and skips scenes
 <br>Gamepads work too (Xbox, PlayStation or Switch Pro): left stick move, right stick look, Ⓐ act, Ⓧ jump, Ⓨ Bag, Ⓑ back. A second gamepad can join as Player 2 (Bag › Play together).</div>
 <a id="back" class="btn panel" href="../explore.html">Back to Explore the ʻĀina</a>
-<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v3.9">Feedback</a>
+<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.0">Feedback</a>
 <div id="toasts" aria-live="polite"></div>
 <!-- Rooster's hints (H or the Hint button) -->
 <!-- Zippin' Up: shown while riding the zipline -->
@@ -736,7 +761,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v3.9. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.0. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -1021,7 +1046,7 @@
     <p class="qfb-note">Under 13? Ask a grown-up to send it. No names or emails, please.</p>
     <p id="qfb-msg" class="qfb-msg" role="status"></p>
     <div class="actions"><button id="qfb-send" class="btn" type="button">Send</button><button id="qfb-later" class="btn alt" type="button">Later</button><button id="qfb-never" class="btn alt" type="button">No thanks</button></div>
-    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v3.9">Want to say more? Take the full survey</a></p>
+    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.0">Want to say more? Take the full survey</a></p>
   </div>
 </div>
 
@@ -1086,6 +1111,34 @@
       <button id="idp-use" class="btn alt" type="button" hidden>Use this photo</button>
       <button id="idp-again" class="btn" type="button" hidden>Try again</button>
       <button id="idp-close" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- v4.0 Chapter 7: the Zero-Waste Center's sorting line and plastic-to-fuel reactor -->
+<div id="zwgame" class="overlay" role="dialog" aria-modal="true" aria-labelledby="zw-h">
+  <div class="box panel doc zw-box">
+    <p class="layer" id="zw-layer">Zero-Waste Center · Sorting line</p>
+    <h2 id="zw-h">Sort the line</h2>
+    <p class="meta" id="zw-sub"></p>
+    <div id="zw-sort">
+      <div class="zw-belt" aria-hidden="true"><div class="zw-stripes"></div></div>
+      <div class="zw-stage"><div class="zw-item" id="zw-item" aria-live="assertive"><span class="zw-e" id="zw-e" aria-hidden="true"></span><span class="zw-n" id="zw-n"></span></div></div>
+      <div class="zw-time" aria-hidden="true"><i id="zw-time"></i></div>
+      <p class="zw-count" id="zw-count"></p>
+      <p class="zw-why" id="zw-why" aria-live="polite"></p>
+      <div class="zw-bins" id="zw-bins" role="group" aria-label="Bins: tap the one this goes in"></div>
+    </div>
+    <div id="zw-reactor" hidden>
+      <div class="zw-gauge" aria-hidden="true"><i id="zw-needle"></i></div>
+      <div class="zw-scale" aria-hidden="true"><span>150 °C</span><span>350</span><span>400–500 oil</span><span>550</span><span>700 °C</span></div>
+      <p class="zw-temp" id="zw-temp" aria-live="polite"></p>
+      <button id="zw-heat" class="btn alt zw-heat" type="button">Hold to heat</button>
+    </div>
+    <div id="zw-end" hidden><p id="zw-result" aria-live="polite"></p></div>
+    <div class="actions">
+      <button id="zw-again" class="btn alt" type="button" hidden>Sort another round</button>
+      <button id="zw-close" class="btn" type="button">Close</button>
     </div>
   </div>
 </div>
@@ -1180,7 +1233,7 @@
     <h2 id="d-h">Puna Vertical Slice Complete</h2>
     <p>You completed one task from each pillar: Mālama ʻĀina, ʻOhana and Kuleana. Mahalo for your care.</p>
     <div class="actions">
-      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v3.9">Take the Playtest Survey</a>
+      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.0">Take the Playtest Survey</a>
       <button id="d-close" class="btn">Keep Exploring</button>
       <a class="btn" href="../explore.html">Back to Explore the ʻĀina</a>
       <a class="btn" href="../government-documents.html">Government Documents</a>
@@ -1193,7 +1246,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '3.9';
+    var REL = '4.0';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }
