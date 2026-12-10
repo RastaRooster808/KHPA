@@ -17,10 +17,10 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   const lv = await P(() => { const L = window.LeleMoa, out = { bad: [], bosses: 0, bonus: 0, kings: 0, maxEn: 0, mods: {} };
     for (let n = 1; n <= 300; n++) { const d = L.levelDef(n), d2 = L.levelDef(n);
       if (JSON.stringify(d.ledges) !== JSON.stringify(d2.ledges) || d.ledges.length < 3 || !d.vents.length) out.bad.push(n);
-      if (d.boss) { out.bosses++; if (d.enemies.indexOf('king') >= 0) out.kings++; } if (d.bonus) { out.bonus++; if (d.enemies.length || !d.blossoms) out.bad.push('bonus' + n); }
+      if (d.boss) { out.bosses++; if (d.enemies.some(e => e.type === 'big')) out.kings++; } if (d.bonus) { out.bonus++; if (d.enemies.length || !d.eggs) out.bad.push('bonus' + n); } if (d.rise) out.rise = (out.rise || 0) + 1; if (d.surge) out.surge = (out.surge || 0) + 1; if (d.enemies.some(e => !e.egg)) out.empty = (out.empty || 0) + 1;
       out.maxEn = Math.max(out.maxEn, d.enemies.length); d.mods.forEach(m => { const k = m.split(':')[0].split(' ')[0]; out.mods[k] = (out.mods[k] || 0) + 1; }); }
     const e = L.levelDef(301); out.endless = { k: e.k, d: e.d }; out.first = L.levelDef(1).title; return out; });
-  (lv.bad.length === 0 && lv.bosses === 30 && lv.kings === 30 && lv.bonus === 30 && lv.maxEn <= 16 && lv.mods.Wind && lv.mods.Vog && lv.mods.Night && lv.mods.The && lv.endless.k === 1 && lv.endless.d > 0.2 ? ok : fail)('300 generated levels (bosses, bonus rounds, modifiers, endless after)', lv);
+  (lv.bad.length === 0 && lv.bosses === 30 && lv.kings === 30 && lv.bonus === 30 && lv.maxEn <= 16 && lv.mods.Wind && lv.mods.Vog && lv.mods.Night && lv.rise >= 20 && lv.surge >= 30 && lv.empty > 100 && lv.endless.k === 1 && lv.endless.d > 0.2 ? ok : fail)('300 generated levels (bosses, bonus rounds, modifiers, endless after)', lv);
 
   // the stand at Kīlauea
   await P(() => { const q = __puna.PLACES.leleMoaPlay; __puna.tp(q.x, q.z); }); await p.waitForTimeout(250);
@@ -32,7 +32,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   // start 2 players together, from the menu
   await P(() => document.querySelector('[data-lm="start"]').click()); await p.waitForTimeout(200);
   const st = await P(() => { const S = window.LeleMoa._debug.state(); return { n: S.n, players: S.players.map(q => q.kind), mode: S.mode, panel: window.LeleMoa._debug.panel() }; });
-  (st.n === 1 && st.players.join() === 'rooster,mongoose' && st.mode === 'coop' && st.panel === null ? ok : fail)('two players, together, level 1', st);
+  (st.n === 1 && st.players.join() === 'rooster,hen' && st.mode === 'coop' && st.panel === null ? ok : fail)('two players, together, level 1', st);
   // flap: player 1 rises, player 2 by the keyboard
   const fl = await P(() => { const D = window.LeleMoa._debug, S = D.state(), p1 = S.players[0]; D.step(1 / 60, 30); const y0 = p1.y; D.press(0, 'f', true); D.step(1 / 60, 2); D.press(0, 'f', false); D.step(1 / 60, 6); return { y0, y1: p1.y, vy: p1.vy }; });
   await p.keyboard.down('ArrowUp'); await p.waitForTimeout(120); await p.keyboard.up('ArrowUp');
@@ -41,7 +41,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   // bump a raider from above: points, a blown-away raider, a lehua to grab
   const bk = await P(() => { const D = window.LeleMoa._debug, S = D.state(); D.step(1 / 60, 140); const e = S.enemies.find(q => q.state === 'fly') || S.enemies[0]; if (!e) return { none: true, q: S.queue.length };
     e.state = 'fly'; const p1 = S.players[0]; p1.inv = 0; p1.dead = 0; p1.x = e.x; p1.y = e.y - 22; p1.vy = 120; e.vy = 0; const s0 = p1.score; D.step(1 / 120, 2); return { s0, s1: p1.score, st: e.state, picks: S.picks.length }; });
-  (bk.s1 > bk.s0 && bk.st === 'blown' && bk.picks >= 1 ? ok : fail)('bumping a raider from above', bk);
+  (bk.s1 > bk.s0 && bk.st === 'blown' && bk.picks >= 1 ? ok : fail)('bumping a mongoose raider from above drops its egg', bk);
   // into the lava: a life lost, then back on a ledge
   const lava = await P(() => { const D = window.LeleMoa._debug, S = D.state(), p2 = S.players[1]; p2.inv = 0; p2.dead = 0; const l0 = p2.lives; p2.x = 480; p2.y = 495; p2.vy = 200; D.step(1 / 60, 2); const l1 = p2.lives; D.step(1 / 60, 110); return { l0, l1, y: p2.y, dead: p2.dead }; });
   (lava.l1 === lava.l0 - 1 && lava.y < 470 ? ok : fail)('the lava costs a life, then you come back on a ledge', lava);
@@ -63,8 +63,16 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   const rv = await P(() => { const D = window.LeleMoa._debug, S = D.state(); D.step(1 / 60, 30); const a = S.players[0], b2 = S.players[1]; a.inv = b2.inv = 0; b2.x = 480; b2.y = 300; b2.vy = 0; a.x = 480; a.y = 280; a.vy = 100; const l0 = b2.lives, s0 = a.score; D.step(1 / 120, 2); return { mode: S.mode, l0, l1: b2.lives, s0, s1: a.score }; });
   (rv.mode === 'rivals' && rv.l1 === rv.l0 - 1 && rv.s1 === rv.s0 + 500 ? ok : fail)('rivals: bump the other player from above', rv);
   // a bonus round (level 5): lehua to collect, no raiders
-  const bn = await P(() => { const D = window.LeleMoa._debug; D.start({ mode: 'coop', players: 1, solo: 'mongoose', level: 5 }); const S = D.state(); return { n: S.n, picks: S.picks.length, q: S.queue.length, kinds: S.players.map(q => q.kind), bonus: S.L.bonus }; });
-  (bn.bonus && bn.picks >= 12 && bn.q === 0 && bn.kinds.join() === 'mongoose' ? ok : fail)('a lehua bonus round, one player as Mongoose', bn);
+  const bn = await P(() => { const D = window.LeleMoa._debug; D.start({ mode: 'coop', players: 1, skins: ['iziah'], level: 5 }); const S = D.state(); return { n: S.n, picks: S.picks.length, q: S.queue.length, kinds: S.players.map(q => q.kind), bonus: S.L.bonus }; });
+  (bn.bonus && bn.picks >= 12 && bn.q === 0 && bn.kinds.join() === 'iziah' ? ok : fail)('an egg hunt, one player as Iziah & the dragon', bn);
+  // the lava: a rising level swallows the low ledges; the rain cloud pushes it back; a surge level surges; eggs are lost in the lava; an empty-handed raider steals a resting egg
+  const lr = await P(() => { const D = window.LeleMoa._debug; D.start({ mode: 'coop', players: 1, skins: ['dread'], level: 18 }); const S = D.state(); const L0 = S.lava, low = S.L.ledges.slice().sort((a, b) => b.y - a.y)[0]; S.players[0].inv = 99; S.cloud.wait = 1e9; D.step(1 / 30, 1500); const L1 = S.lava, sunk = low.sunk; D.rain(0); D.step(1 / 30, 60); return { rise: S.L.rise, cloud: !!S.cloud, L0: Math.round(L0), L1: Math.round(L1), L2: Math.round(S.lava), sunk, lowY: low.y, kind: S.players[0].kind }; });
+  (lr.rise && lr.cloud && lr.L1 < lr.L0 - 60 && lr.sunk && lr.L2 > lr.L1 + 30 && lr.kind === 'dread' ? ok : fail)('lava rising swallows ledges; rain cools it back (Dreadlock Rooster)', lr);
+  const su = await P(() => { const D = window.LeleMoa._debug; D.start({ mode: 'coop', players: 1, level: 7 }); const S = D.state(); S.players[0].inv = 99; let minL = S.lava; for (let i = 0; i < 900; i++) { D.step(1 / 30, 1); minL = Math.min(minL, S.lava); } return { surge: S.L.surge, minL: Math.round(minL), now: Math.round(S.lava) }; });
+  (su.surge && su.minL < 440 ? ok : fail)('a lava surge rises and falls', su);
+  const eg = await P(() => { const D = window.LeleMoa._debug; D.start({ mode: 'coop', players: 1, level: 12 }); const S = D.state(); D.step(1 / 30, 60); S.players[0].inv = 99; S.picks.push({ x: 480, y: 470, vy: 0, t: 1, air: false, rest: false, gone: false }); S.eggs.all++; D.step(1 / 30, 30); const lost = S.eggs.lost;
+    const q = S.L.ledges.filter(z => !z.shore)[0], lx = q.x0; S.picks.push({ x: lx + q.w / 2, y: q.y - 6, vy: 0, t: 1, air: false, rest: true, gone: false }); S.queue = []; S.enemies = [{ type: 'brown', egg: false, x: lx + q.w / 2, y: q.y, vx: 0, vy: 0, dir: 1, state: 'fly', t: 2, sp: 120, tgtY: q.y, think: 9, fcd: 9, hp: 1, inv: 0 }]; S.players[0].x = 20; S.players[0].y = 100; D.step(1 / 60, 2); return { lost, stolen: S.enemies[0].egg }; });
+  (eg.lost >= 1 && eg.stolen ? ok : fail)('eggs are lost in the lava; an empty-handed mongoose steals a resting egg', eg);
   await P(() => window.LeleMoa.close()); await p.waitForTimeout(150);
   const cz = await P(() => ({ open: window.LeleMoa.isOpen(), blocked: __puna.paused(), saved: JSON.parse(localStorage.getItem('khpa_puna_save') || '{}').v41 }));
   (!cz.open && !cz.blocked && cz.saved && cz.saved.lm && cz.saved.lm.cps.coop === 11 ? ok : fail)('close, and progress saved', { open: cz.open, blocked: cz.blocked, lm: cz.saved && cz.saved.lm });

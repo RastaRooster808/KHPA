@@ -47,7 +47,7 @@ var _zoneName41l = zoneName; zoneName = function (x, z) { if (areaAt(x).id === '
 var _missions41l = missions; missions = function () { var out = _missions41l(), L = save.v41.lm; out.push({ text: 'Lele Moa at Kīlauea: best level ' + Math.max(L.best.coop | 0, L.best.rivals | 0) + ' of ' + ((window.LeleMoa && window.LeleMoa.LEVELS) || 300) + ' · checkpoint ' + Math.max(L.cps.coop | 0, L.cps.rivals | 0), done: Math.max(L.best.coop | 0, L.best.rivals | 0) >= 300 }); return out; };
 FRAME_HOOKS.push(function () {   // once: the Rooster spots the cabinet
   var v = save.v41; if (v.lmHint || !started || cs || blocked() || areaAt(px).id !== 'volcano' || !LMS.place || dist(px, pz, LMS.place.x, LMS.place.z) > 60) return;
-  v.lmHint = true; persist(); roosterSay({ i: 'Ho, one arcade! Lele Moa: me versus one mongoose. Bring one friend, we go all night!', p: 'An arcade! Lele Moa: me versus a mongoose. Bring a friend and we can play all night!' }, true, true);
+  v.lmHint = true; persist(); roosterSay({ i: 'Ho, one arcade! Lele Moa: da mongoose stay stealing eggs. Bring one friend, we go all night!', p: 'An arcade! Lele Moa: the mongooses are stealing eggs. Bring a friend and we can play all night!' }, true, true);
 });
 ZW.treesCleared += treesOutOfBuildings();   // the drum circle's lawn and the pavilion: no trees in them
 DEBUG_EXTRA.push({ lmOpen: lmOpen, LMS: LMS });
