@@ -24,13 +24,13 @@ function envPush(o) { ENV.cfg = envCfg(o); ENV.dur = ENV.cfg.dur; ENV.want = 1; 
 function envPop(ms) { ENV.want = 0; if (ms) ENV.dur = clamp(ms / 1000, 0.3, 8); }
 function envTick(dt) {
   var st = dt / Math.max(0.05, ENV.dur); ENV.k = ENV.want > ENV.k ? Math.min(ENV.want, ENV.k + st) : Math.max(ENV.want, ENV.k - st); if (!ENV.k && !ENV.want) ENV.cfg = null;
-  var iw = OFF.inside ? 1 : 0; ENV.ik = iw > ENV.ik ? Math.min(iw, ENV.ik + dt / 0.3) : Math.max(iw, ENV.ik - dt / 0.3);
+  var iw = indoors() ? 1 : 0; ENV.ik = iw > ENV.ik ? Math.min(iw, ENV.ik + dt / 0.3) : Math.max(iw, ENV.ik - dt / 0.3);
 }
 function visTod() {   // the hour the sky shows: the clock, eased toward a mission's hour the short way round
   var h0 = save.tod; if (!ENV || !ENV.cfg || ENV.cfg.hour == null || ENV.k <= 0) return h0;
   var d = (((ENV.cfg.hour - h0) % 24) + 36) % 24 - 12; return ((h0 + d * smooth(ENV.k)) % 24 + 24) % 24;
 }
-function envRain() { if (!ENV || !ENV.cfg || OFF.inside) return 0; var w = ENV.cfg.weather; return (w === 'STORM' ? 1 : w === 'RAIN' ? 0.85 : w === 'DRIZZLE' ? 0.4 : 0) * smooth(ENV.k); }
+function envRain() { if (!ENV || !ENV.cfg || indoors()) return 0; var w = ENV.cfg.weather; return (w === 'STORM' ? 1 : w === 'RAIN' ? 0.85 : w === 'DRIZZLE' ? 0.4 : 0) * smooth(ENV.k); }
 function envKey() { return ENV ? ':' + Math.round(ENV.k * 20) + (ENV.cfg ? ENV.cfg.weather : '') + ':' + Math.round(ENV.flash * 8) + ':' + Math.round(ENV.ik * 8) : ''; }
 function envApply(dt) {
   if (!ENV) return; var c = ENV.cfg, k = c ? smooth(ENV.k) : 0;
@@ -40,7 +40,7 @@ function envApply(dt) {
     if (c.sunColor) sun.color.lerp(c.sunColor, k); if (c.sunInt != null) sun.intensity += (c.sunInt - sun.intensity) * k;
     if (c.weather === 'STORM') {
       scene.fog.color.lerp(ENV.storm, 0.5 * k); hemi.intensity *= 1 - 0.35 * k; sun.intensity *= 1 - 0.6 * k;
-      ENV.nextBolt -= dt; if (ENV.nextBolt <= 0 && k > 0.6 && !OFF.inside) { ENV.nextBolt = 3.5 + Math.random() * 6; if (!reduceMotion) { ENV.flash = 1; thunder(); } }   // never more than one flash every few seconds
+      ENV.nextBolt -= dt; if (ENV.nextBolt <= 0 && k > 0.6 && !indoors()) { ENV.nextBolt = 3.5 + Math.random() * 6; if (!reduceMotion) { ENV.flash = 1; thunder(); } }   // never more than one flash every few seconds
     }
     scene.background.copy(scene.fog.color);
   }

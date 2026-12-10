@@ -118,6 +118,13 @@ function paintPanel(text, w, h, fg, bg, font) {   // the lettering shrinks to fi
   x.fillText(text, c.width / 2, c.height * 0.54);
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
 }
+// v4.0: a name mounted on a wall or hung from a ceiling: a flat painted panel with a gold edge (faces +z). Inside rooms these
+// replace the floating name labels, which crowded the view in small rooms.
+function wallSign(text, w, h, fg, bg) {
+  var g = new THREE.Group(), p = paintPanel(text, w, h, fg || '#f6efdc', bg || '#1f3557', 'bold {px}px Georgia'); p.material.toneMapped = false; p.position.z = 0.03; g.add(p);
+  var f = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.04), new THREE.MeshLambertMaterial({ color: 0xd4af37, emissive: 0x3a2c08 })); g.add(f);
+  return g;
+}
 // v1.3: a Ko Hawaiʻi Pae ʻĀina bus parked at every bus stop (instead of a sign). It sits just behind the stop with its door side
 // toward you; the destination shows on the front and back. It blocks walking like a building.
 function kingdomBus(p, dest) {
@@ -448,7 +455,13 @@ var OFF = { hw: 14, hd: 12, wh: 4.2, t: 0.4, inside: false, flags: [], screen: n
   var bookC = [0x6a2f35, 0x1f3557, 0x2f6b3a, 0x8a6a2a, 0x3a2a26];
   [3.2, 6.4, 9.6].forEach(function (x) { bx(2.8, 3, 0.6, woodM, x, 1.5, -11.45); for (var sh = 0; sh < 4; sh++) for (var b = 0; b < 9; b++) { var bk = bx(0.24, 0.5 + (b % 3) * 0.06, 0.4, lam(bookC[(b + sh) % 5], 0x0a0806), x - 1.1 + b * 0.27, 0.45 + sh * 0.72, -11.25); bk.rotation.z = b % 4 === 3 ? 0.12 : 0; } col(x, -11.45, 1.4, 0.5); });
   // labels: the counter, the two offices, the board, the booth and the way out
-  [['Registration & Licensing', 0, 3.4, 3.6, 22], ['Minister of Foreign Affairs', -7, 4.7, 0.3, 26], ['Attorney General', 7, 4.7, 0.3, 20], ['Community Opportunities', -10.8, 4.1, 8.2, 26], ['ID photo booth', 10.8, 3.6, 8.2, 16], ['Way out · Keawe St', 0, 4.6, 12.2, 20]].forEach(function (L) { var lb = label(L[0], L[4]); lb.position.set(L[1], L[2], L[3]); g.add(lb); });
+  // v4.0 the names are signs on the walls now (the floating labels crowded the small rooms): over the counter, over each office
+  // door, on the board and the booth, and over the way out
+  [['Registration & Licensing', 4.6, 0.62, 0, 3.55, 2.95, 0], ['Minister of Foreign Affairs', 3.6, 0.5, -7, 3.58, 0.24, 0], ['Attorney General', 3.2, 0.5, 7, 3.58, 0.24, 0],
+   ['Community Opportunities', 2.6, 0.42, -10.8, 3.5, 8.2, Math.PI / 2 - 0.35, 0.12], ['ID photo booth', 2.3, 0.4, 10.8, 3.3, 8.2, -Math.PI / 2 + 0.35, -1.18], ['Way out · Keawe St', 3.4, 0.5, 0, 3.58, HD - 0.24, Math.PI]].forEach(function (L) {
+    var sg = wallSign(L[0], L[1], L[2]); sg.rotation.y = L[6]; sg.position.set(L[3], L[4], L[5]); if (L[7]) sg.translateZ(L[7]); g.add(sg);
+  });
+  [-1.9, 1.9].forEach(function (x) { bx(0.04, 0.6, 0.04, goldM, x, 4.2 - 0.3, 2.95); });   // the counter sign hangs from the ceiling
   freezeG(g);
   // places (the people stand at these; the doors and boards are where you hold F)
   addPlace('offLobby', 'office', 0, 8.4, Math.PI); addPlace('offExit', 'office', 0, 11.3, Math.PI);
@@ -626,16 +639,28 @@ addPlace('honFarm', 'honokaa', FARM_L.x, FARM_L.z - FARM_D / 2 - 2.5, Math.PI); 
   farm.c = { x: cx, z: cz, hw: hw - 1.2, hd: hd - 1.2 };
 })();
 var _lblV = new THREE.Vector3();
-function labelTick() {
-  var hide = !!cs || zip.on || heli.on || hd.on || chop.on, cp = camera.position, wPer = 2 * Math.tan((camera.fov || 60) * Math.PI / 360) * (camera.aspect || 1.5);
+function labelTick() {   // v4.0: names never fill the view, and where two overlap on screen the nearer one wins (the other fades)
+  var hide = !!cs || zip.on || heli.on || hd.on || chop.on, cp = camera.position, asp = camera.aspect || 1.5, wPer = 2 * Math.tan((camera.fov || 60) * Math.PI / 360) * asp, hPer = wPer / asp;
+  var ins = indoors(), vis = [];
   for (var i = 0; i < LABELS.length; i++) {
     var s = LABELS[i], m = s.material;
     if (hide) { m.opacity = 0; continue; }
     s.getWorldPosition(_lblV); var d = _lblV.distanceTo(cp); if (!(d >= 0)) { m.opacity = 1; continue; }
-    var b = s.userData.base, k = Math.min(1, s.userData.maxFrac * wPer * d / b[0]);
+    var b = s.userData.base, k = Math.min(1, (ins ? 0.12 : s.userData.maxFrac) * wPer * d / b[0]);
     s.scale.set(b[0] * k, b[1] * k, 1);
-    m.opacity = clamp((d - 3) / 3, 0, 1) * clamp((260 - d) / 60, 0, 1);
+    var want = clamp((d - (ins ? 5 : 3)) / 3, 0, 1) * clamp((260 - d) / 60, 0, 1);
+    if (want > 0.02) { _lblV.project(camera); var nx = _lblV.x, ny = _lblV.y; if (_lblV.z < 1 && Math.abs(nx) < 1.3 && Math.abs(ny) < 1.3 && isFinite(nx) && isFinite(ny)) vis.push({ s: s, d: d, want: want, x: nx, y: ny, w: b[0] * k / (wPer * d), h: b[1] * k / (hPer * d) }); else s.userData.want = want; }
+    else s.userData.want = 0;
   }
+  vis.sort(function (a, c) { return a.d - c.d; });
+  var kept = [];
+  for (var q = 0; q < vis.length; q++) {
+    var L = vis[q], clash = false;
+    for (var r = 0; r < kept.length && !clash; r++) { var K = kept[r], ox = Math.min(L.x + L.w, K.x + K.w) - Math.max(L.x - L.w, K.x - K.w), oy = Math.min(L.y + L.h, K.y + K.h) - Math.max(L.y - L.h, K.y - K.h); if (ox > 0 && oy > 0 && ox * oy > 0.25 * (4 * L.w * L.h)) clash = true; }
+    L.s.userData.want = clash ? 0 : L.want; if (!clash) kept.push(L);
+  }
+  if (hide) return;
+  for (var n = 0; n < LABELS.length; n++) { var S = LABELS[n], M = S.material, w = S.userData.want; if (w == null || !isFinite(M.opacity)) continue; M.opacity += (w - M.opacity) * 0.2; if (Math.abs(w - M.opacity) < 0.01) M.opacity = w; }
 }
 function animateFarm(tt) {
   var dt = Math.min(0.05, tt - (farm.t || tt)); farm.t = tt;

@@ -305,7 +305,7 @@ function animateWorld(dt) {
     if (n.rig && (Math.abs(n.x - px) < 260 && Math.abs(n.z - pz) < 260 || (cs && cs.npc === n))) n.rig.update(dt, { speed: 0, hula: !!n.dance, clock: tt, shaka: n.shakaT > 0 && n.shakaT < 1.8 });   // v3.6: far ones rest
     n.bang.visible = needsTalk(k) && !cs; n.bang.position.y = 5.7 + Math.sin(tt * 3) * 0.2;
   });
-  var outdoors = !OFF.inside;   // v3.6: indoors the island's scenery animation rests (the clock, crops and story keep going)
+  var outdoors = !indoors();   // v3.6: indoors the island's scenery animation rests (the clock, crops and story keep going)
   applySky(); animateEruption(tt, dt, 1 - dn.k); if (outdoors) { farEruptTick(tt, 1 - dn.k); shaftTick(tt); } WIND.value = tt;   // v1.7 / v1.9
   if (outdoors) { animateWildlife(tt); animateFalls(tt); animatePlume(tt); } animateFarm(tt); animateHula(tt, dt); animateManaSpread(tt, dt);
   crbDraw(tt, dt); manaFxTick(dt); shakaDraw(tt); kauhaleTick(dt); drawFarm(tt); headlampTick();

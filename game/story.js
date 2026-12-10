@@ -108,6 +108,8 @@ window.KHPA_STORY = {
     minister:   { name: 'Minister of Foreign Affairs', role: 'KHPA Office · Foreign Affairs', at: 'offMinister', offset: [0, 0], shirt: '#2f6b8a', pants: '#2b2b30', hair: '#1d1410' },   // v3.4 (a big man: drawn a size up)
     offClerk:   { name: 'KHPA Clerk', role: 'KHPA Office · Registration & Licensing', at: 'offClerk', offset: [0, 0], shirt: '#1f3557', pants: '#2b2b30', hair: '#3a2a20', longHair: true },   // v3.4
     clarkeKona: { name: 'Aunty Clarke', role: 'Kauhale organizer, Kona', at: 'konaTown', offset: [-40, 40], shirt: '#3f7a3a', pants: '#2b2b30', hair: '#4a3a30', longHair: true },   // v3.1
+    zwManager: { name: 'Plant Manager', role: 'Zero-Waste Center, Hilo', at: 'zwManager', offset: [0, 0], shirt: '#2f6b3a', pants: '#2b2b30', hair: '#2a1d14', head: 'cap' },   // v4.0 Chapter 7 (a role, not a real person)
+    zwCrew:    { name: 'Line Lead', role: 'Zero-Waste Center · sorting line', at: 'zwCrew', offset: [0, 0], shirt: '#e8c02a', pants: '#2b2b30', hair: '#1d1410', longHair: true },   // v4.0
     coachKimo: { name: 'Coach Kimo', role: 'Gym leader, Hilo Moa Gym', at: 'moaGym', offset: [-6, 7], shirt: '#2f4a6b', pants: '#1b1b1f', hair: '#1d1410', head: 'cap' },
   },
 
@@ -1658,6 +1660,73 @@ window.KHPA_STORY = {
         goal: { type: 'watch', at: [18, 0, -6], radius: 40, seconds: 35, text: 'Keep your eyes on the horizon', away: 'Head back to the shore to keep watch' },
         outro: { title: 'Mission complete', line: 'The canoes are in.' },
         reward: { kc: 3 }
+      },
+      /* v4.0: more missions at Kaimū (same format; goal types collect and route, and watch from a distance) */
+      {
+        missionId: 'mission_02_ghost_nets',
+        title: 'Ghost Nets at Kaimū',
+        area: 'puna', relativeTo: 'kaimu',
+        trigger: { type: 'ring', at: [6, 0, -24] },
+        settingOverride: { mode: 'OPEN_WORLD', timeOfDay: 'MORNING', weather: 'CLEAR', transitionMs: 2000 },
+        cutscene: { durationMs: 5000, cameraPos: [2, 5, -18], cameraTarget: [28, 1, -42], speaker: 'kupuna',
+                    dialogue: 'The current brought nets in again last night. Bag them before the tide takes them back out to the reef.' },
+        spawnPoint: [8, 0, -28],
+        activeAssets: ['ghost_nets', 'npc_elder_01'],
+        assetParams: { ghost_nets: { count: 5, near: [24, -40], spread: 30, seed: 1 } },
+        goal: { type: 'collect', count: 5, text: 'Bag the ghost nets on the beach', toCenter: true },
+        outro: { title: 'Mission complete', line: 'The Kingdom truck takes the nets to the Zero-Waste Center in Hilo. There, nets make power.' },
+        note: 'zwNets', reward: { kc: 6 }
+      },
+      {
+        missionId: 'mission_03_beach_sweep',
+        title: 'Kaimū Beach Sweep',
+        area: 'puna', relativeTo: 'kaimu',
+        trigger: { type: 'ring', at: [4, 0, 20] },
+        settingOverride: { mode: 'OPEN_WORLD', timeOfDay: 'AFTERNOON', weather: 'CLEAR', transitionMs: 2000 },
+        cutscene: { durationMs: 5000, cameraPos: [0, 4.5, 14], cameraTarget: [20, 1, 30], speaker: 'kupuna',
+                    dialogue: 'The weekend left its rubbish on the sand. Pick up every piece before the tide comes in. Nothing goes to the landfill.' },
+        spawnPoint: [6, 0, 24],
+        activeAssets: ['beach_rubbish', 'npc_elder_01'],
+        assetParams: { beach_rubbish: { count: 8, near: [14, 22], spread: 34, seed: 2 } },
+        goal: { type: 'collect', count: 8, seconds: 150, text: 'Pick up the rubbish before the tide', fail: 'The tide came in first. Try again from the orange ring.', toCenter: true },
+        outro: { title: 'Mission complete', line: 'Eight pieces off the sand. The truck takes them to the Zero-Waste Center to be sorted.' },
+        note: 'zwIntro', reward: { kc: 5 }
+      },
+      {
+        missionId: 'mission_04_honu_rest',
+        title: 'Honu on the Black Sand',
+        area: 'puna', relativeTo: 'kaimu',
+        trigger: { type: 'ring', at: [2, 0, 52] },
+        settingOverride: { mode: 'OPEN_WORLD', timeOfDay: 'SUNSET', weather: 'CLEAR', transitionMs: 2500 },
+        cutscene: { durationMs: 5000, cameraPos: [0, 3.5, 44], cameraTarget: [16, 0.5, 52], speaker: 'kupuna',
+                    dialogue: 'A honu came up on the sand to rest. We watch from three meters or more, quiet, and we never touch.' },
+        spawnPoint: [2, 0, 50],
+        activeAssets: ['honu_basking', 'npc_elder_01'],
+        assetParams: { honu_basking: { near: [14, 52], spread: 18, face: 1.6 } },
+        goal: { type: 'watch', atAsset: 'honu_basking', radius: 12, minDist: 3, seconds: 25, text: 'Watch the honu rest, from 3 m (10 ft) or more',
+                away: 'Come back where you can see the honu', close: 'Too close! Give the honu at least 3 m (10 ft)' },
+        outro: { title: 'Mission complete', line: 'The honu rested and nobody bothered it. That is how we share the beach.' },
+        note: 'reef', reward: { kc: 4 }
+      },
+      {
+        missionId: 'mission_05_new_land',
+        title: 'Walk the New Land',
+        area: 'puna', relativeTo: 'kaimu',
+        trigger: { type: 'ring', at: [-44, 0, 24] },
+        settingOverride: { mode: 'OPEN_WORLD', timeOfDay: 'AFTERNOON', weather: 'CLEAR', transitionMs: 2000 },
+        cutscene: { durationMs: 5000, cameraPos: [-50, 5, 30], cameraTarget: [0, 1, -10], speaker: 'kupuna',
+                    dialogue: 'Walk with me across the 1990 lava, out to the new beach. Under your feet is a whole bay.' },
+        spawnPoint: [-42, 0, 20],
+        activeAssets: ['npc_elder_01'],
+        goal: { type: 'route', radius: 4, speaker: 'kupuna', text: 'Walk the new land to the gold rings',
+                points: [
+                  { at: [-36, 0, 8], line: 'In 1990, lava from Kīlauea covered Kalapana and filled in Kaimū Bay, between April and June.' },
+                  { at: [-14, 0, -6], line: 'The flows covered the palm-lined bay with a plain of lava that reaches about 300 meters past the old shoreline.' },
+                  { at: [4, 0, -22], line: 'Before the lava, Kaimū was famous for its black sand beach and its shady coconut palms.' },
+                  { at: [22, 0, -44], line: 'Now the waves grind the new lava into new black sand, and people plant sprouted coconuts to bring the palms back. Leave the sand and the lava rocks where they are.' }
+                ] },
+        outro: { title: 'Mission complete', line: 'New land, new sand, new niu. Mahalo for walking it with me.' },
+        note: 'kaimuNewLand', reward: { kc: 5 }
       }
     ]
   },
@@ -1739,7 +1808,214 @@ window.KHPA_STORY = {
   },
 
   /* FIELD NOTES: real-world facts with their sources. Keep each line traceable to a listed source. */
+  /* v4.0 Chapter 7 · ʻŌpala ʻOle (Zero Waste). The Zero-Waste Center in Hilo is game fiction. The real-world facts are in the
+     field notes zw* below, with sources. Numbers the game makes up (kilograms, liters, KC) are game numbers. */
+  v40: {
+    chapter: 'Chapter 7 · ʻŌpala ʻOle',
+    bagMax: 6, pileKg: 20, itemKg: 2, sortGoal: 30, roundN: 12, itemSec: 7, respawnDays: 2,
+    kc: { pile: 2, load: 1, item: 1, round: 5, run: 5, firstRun: 10, use: 20, done: 100 },
+    need: { crusher: 3, reactor: 3, baler: 3, digester: 3, furnace: 3 },
+    labels: { crusher: 'Glass crusher → glass sand', reactor: 'Plastic → fuel oil', baler: 'Baler · metal & paper', digester: 'Food digester · biogas', furnace: 'Energy furnace · power', tip: 'Tipping bay', sort: 'Sorting line', power: 'Power to the grid', exit: 'Way out · Hilo' },
+    bins: {
+      glass: { name: 'Glass', icon: '🍾', hint: 'Bottles and jars' },
+      plastic: { name: 'Plastic', icon: '🧴', hint: 'Not #3 PVC' },
+      metal: { name: 'Metal', icon: '🥫', hint: 'Cans, caps, pans' },
+      paper: { name: 'Paper', icon: '📦', hint: 'Cardboard, paper' },
+      food: { name: 'Food', icon: '🍌', hint: 'Scraps, peels' },
+      nets: { name: 'Nets & rope', icon: '🪢', hint: 'From the sea' },
+      other: { name: 'Other → energy', icon: '🔥', hint: 'Mixed, dirty, PVC' }
+    },
+    // the sorting line: what comes down the belt, the right bin, and why (one short line)
+    items: [
+      { e: '🍾', n: 'Glass bottle', k: 'glass', why: 'Bottles are container glass: crushed to cullet, they melt into new glass again and again.' },
+      { e: '🫙', n: 'Glass jar', k: 'glass', why: 'Jars are container glass too. Rinse them and they go in Glass.' },
+      { e: '🍾', n: 'Green beer bottle', k: 'glass', why: 'Any color of bottle glass goes in Glass.' },
+      { e: '🧴', n: 'Shampoo bottle (#2)', k: 'plastic', why: 'HDPE (#2) is one of the plastics that makes the most oil in the reactor.' },
+      { e: '🛍️', n: 'Plastic bag (#4)', k: 'plastic', why: 'Bags are polyethylene: good feed for the fuel reactor.' },
+      { e: '🥤', n: 'Cup lid and straw (#5)', k: 'plastic', why: 'Polypropylene (#5) makes a lot of oil in the reactor.' },
+      { e: '🪣', n: 'Cracked bucket (#2)', k: 'plastic', why: 'A bucket is HDPE (#2): Plastic.' },
+      { e: '🥫', n: 'Food can (steel)', k: 'metal', why: 'Steel cans: a magnet pulls them off the line, and they are baled for the mill.' },
+      { e: '🥫', n: 'Soda can (aluminum)', k: 'metal', why: 'Aluminum cans can be recycled again and again, and save about 95% of the energy.' },
+      { e: '🍳', n: 'Old frying pan', k: 'metal', why: 'Metal is metal: it goes to the baler.' },
+      { e: '📦', n: 'Cardboard box', k: 'paper', why: 'Cardboard is baled and sent to a paper mill to become new boxes.' },
+      { e: '📰', n: 'Newspaper', k: 'paper', why: 'Paper is pressed into bales for the paper mill.' },
+      { e: '📄', n: 'Office paper', k: 'paper', why: 'Clean, dry paper goes in Paper.' },
+      { e: '🍌', n: 'Banana peel', k: 'food', why: 'Food scraps feed the digester: biogas and compost.' },
+      { e: '🍚', n: 'Leftover rice', k: 'food', why: 'Leftover food goes to the digester, not the landfill.' },
+      { e: '🐟', n: 'Fish scraps', k: 'food', why: 'Fish scraps make biogas in the digester.' },
+      { e: '🍍', n: 'Pineapple top', k: 'food', why: 'Plant scraps go in Food.' },
+      { e: '🪢', n: 'Fishing rope', k: 'nets', why: 'Rope and nets from the sea go to the energy furnace, like Hawaiʻi\'s Nets-to-Energy program.', sea: true },
+      { e: '🕸️', n: 'Ghost net bundle', k: 'nets', why: 'Derelict nets are chopped up and burned for power, the way Hawaiʻi does it at H-POWER.', sea: true },
+      { e: '🎣', n: 'Tangled fishing line', k: 'nets', why: 'Fishing line goes with the nets and rope.', sea: true },
+      { e: '🍷', n: 'Broken drinking glass', k: 'other', why: 'Drinking glasses melt differently from bottles, so they stay out of the glass bin.' },
+      { e: '☕', n: 'Broken coffee mug', k: 'other', why: 'Ceramic is not glass: it melts at a higher temperature and spoils new glass.' },
+      { e: '🔧', n: 'PVC pipe (#3)', k: 'other', why: 'PVC stays out of the fuel reactor: its chlorine turns into corrosive hydrogen chloride.' },
+      { e: '🩴', n: 'Worn-out slipper', k: 'other', why: 'Mixed rubber and foam: it goes to the energy furnace.' },
+      { e: '🍟', n: 'Chip bag', k: 'other', why: 'Thin layers of plastic and foil stuck together: Other, for the energy furnace.' },
+      { e: '👶', n: 'Used diaper', k: 'other', why: 'Dirty and mixed: it goes to the energy furnace.' }
+    ],
+    machines: {
+      crusher: { name: 'Glass crusher', uses: ['glass'], note: 'zwGlass', verb: 'Crush the glass', out: 'glass sand',
+        shots: ['The drum spins and the bottles go to sand.', 'Crushed bottle glass is called cullet. Screened, it works like sand or gravel: road base, fill, drainage. Or it melts into new bottles.'] },
+      reactor: { name: 'Plastic-to-fuel reactor', uses: ['plastic'], note: 'zwPlastic', verb: 'Run the reactor', out: 'fuel oil',
+        shots: ['Shredded plastic goes in. No oxygen, so it can\'t burn: it breaks apart into oil vapor and gas.', 'The vapor cools in the condenser and drips out as oil. In the game the gas heats the reactor.'] },
+      baler: { name: 'Baler', uses: ['metal', 'paper'], note: 'zwMetal', verb: 'Bale the metal and paper', out: 'bales',
+        shots: ['The ram presses cans and cardboard into tight bales.', 'Metal bales go to the mill to be melted into new metal; paper bales go to a paper mill.'] },
+      digester: { name: 'Food digester', uses: ['food'], note: 'zwFood', verb: 'Feed the digester', out: 'biogas and compost',
+        shots: ['Food scraps go into a sealed tank with no air.', 'Microbes break the food down into biogas, a fuel, and digestate, which feeds the soil. Same idea as the Ka Lae digester.'] },
+      furnace: { name: 'Energy furnace', uses: ['nets', 'other'], note: 'zwAsh', verb: 'Fire the furnace', out: 'power',
+        shots: ['Nets, rope and the leftovers burn hot. The heat boils water; the steam spins the turbine.', 'What doesn\'t burn falls out as bottom ash: the metal is pulled out, and the rest becomes bricks and road base.'] }
+    },
+    uses: {
+      bus: { name: 'Fuel the Hilo bus', need: { fuel: 5 }, text: 'Plastic fuel into the Kingdom bus at the Hilo stop (in the game the center cleans the oil up first).' },
+      yard: { name: 'Lay the yard', need: { sand: 10, bricks: 3 }, text: 'A glass-sand path to the door and an ash-brick planter bench out front.' },
+      power: { name: 'Power to the grid', need: { kwh: 10 }, text: 'The furnace and the solar roof light the hall, and the rest goes out to the grid and the monorail.' }
+    },
+    lines: {
+      meet: [
+        { who: 'Plant Manager', text: 'Aloha! Welcome to the Zero-Waste Center. Everything people bring in here gets a second life. Nothing goes to the landfill.' },
+        { who: 'Plant Manager', text: 'Glass becomes sand. Plastic becomes fuel. Metal and paper go to the mills. Food feeds the digester. Nets and leftovers make power.' },
+        { who: 'Plant Manager', text: 'China runs whole zero-waste cities now, and Shenzhen built one of the biggest waste-to-energy plants. Here we do it island style.' },
+        { who: 'Plant Manager', text: 'First thing: the ocean keeps bringing rubbish to Kaimū and the Hilo bayfront. Bag it up and bring it here, or drop it in the bin at the Puna hub.' },
+        { who: 'Plant Manager', text: 'Then help the Line Lead sort, run the machines, and we put it all to use. And remember: the best ʻōpala is the ʻōpala you never make.' }
+      ],
+      done: [
+        { who: 'Plant Manager', text: 'Look at the board: zero to the landfill. Fuel in the bus, glass sand in the path, power on the grid.' },
+        { who: 'Plant Manager', text: 'Mahalo nui. Bring us rubbish any time: the tide keeps bringing more, and the center keeps turning it into something.' }
+      ],
+      crewHi: ['Ready to sort? Seven bins: watch for PVC and broken dishes.', 'Glass, plastic, metal, paper, food, nets, other. You got this!', 'Every item gets a bin. Nothing goes to the landfill.'],
+      managerHi: ['How\'s the line?', 'Reduce first, then reuse, then recycle. Whatever\'s left still makes power.', 'The board on the back wall keeps count.']
+    },
+    rooster: {
+      news: { i: 'Eh, new place in Hilo: da Zero-Waste Center, up from da bus stops! Dey turn ʻōpala into fuel an\' power.', p: 'New in Hilo: the Zero-Waste Center, up from the bus stops! They turn rubbish into fuel and power.' },
+      first: { i: 'Ho, dis place huge! Whatevah come in, nothing go landfill.', p: 'This place is huge! Whatever comes in, nothing goes to the landfill.' },
+      full: { i: 'Bag stay full! Go empty \'um at da center, or da bin by da Puna hub.', p: 'The bag is full! Empty it at the center, or at the bin by the Puna hub.' },
+      done: { i: 'Chapter 7 pau! Zero to da landfill, brah!', p: 'Chapter 7 done! Zero to the landfill!' }
+    }
+  },
   fieldNotes: {
+    /* v4.0 the Kaimū missions */
+    kaimuNewLand: {
+      title: 'Kaimū: new land, new sand', sub: 'Mission · Walk the New Land',
+      paras: [
+        'Lava from Kīlauea briefly entered Kalapana in late 1986, then covered the Kalapana Gardens subdivision completely and filled in Kaimū Bay between April and June 1990.',
+        'As the flows reached the sea, they covered the palm-lined bay with a plain of lava that extends about 300 m beyond the original shoreline.',
+        'Kaimū Bay was world-famous for its black sand beach, shaded by palm trees. Today there is a new black sand beach on the 1990 lava, and locals and visitors plant sprouted coconuts there to bring the trees back.',
+        'Visitors are asked to leave the black sand, lava rocks and plants in place.'
+      ],
+      sources: [
+        { label: 'USGS: lava flows covering Kalapana Gardens subdivision', url: 'https://www.usgs.gov/media/images/lava-flows-covering-kalapana-gardens-subdivision-kilauea' },
+        { label: 'USGS Digital Data Series 80', url: 'https://pubs.usgs.gov/dds/dds-80/DDS-80.pdf' },
+        { label: 'Wikipedia: Kaimū, Hawaii', url: 'https://en.wikipedia.org/wiki/Kaim%C5%AB,_Hawaii' },
+        { label: 'To-Hawaii.com: New Kaimū Black Sand Beach', url: 'https://www.to-hawaii.com/big-island/beaches/newkaimublacksandbeach.php' }
+      ]
+    },
+    /* v4.0 Chapter 7 · the Zero-Waste Center's boards */
+    zwIntro: {
+      title: 'Zero waste: what it means', sub: 'Zero-Waste Center · the board by the door',
+      paras: [
+        'Zero waste means making as little waste as you can, recycling and reusing what you do make, and making sure anything left over is safe. China\'s zero-waste city work counts three things: reduction, recycling, and harmless treatment.',
+        'China\'s environment ministry launched a "zero-waste city" (also called "no-waste city") pilot program in 2019. The launch was in Shenzhen in May 2019, with 16 cities and areas.',
+        'Shenzhen East Waste-to-Energy Plant was designed to burn about 5,000 tonnes of rubbish a day, about a third of the 15,000 tonnes Shenzhen makes each day, with solar panels over most of its roof. Its designers put its output at about 550 million kWh a year.',
+        'Not everyone liked it: local residents and environmental groups worried it would give off dioxins and other toxins.',
+        'In the game, the Zero-Waste Center in Hilo is fiction. The facts on its boards are real, with sources.'
+      ],
+      sources: [
+        { label: 'China Daily, May 14, 2019: pilot gets underway in 16 cities', url: 'https://www.chinadaily.com.cn/a/201905/14/WS5cd9fe7ca3104842260bb625.html' },
+        { label: 'Shenzhen Government Online: waste-free city pilot', url: 'https://www.sz.gov.cn/en_szgov/news/latest/content/post_8125859.html' },
+        { label: 'UNCRD, 2023: Exploration of Zero-waste City Construction in China', url: 'https://uncrd.un.org/sites/uncrd.un.org/files/11th3r_ps-5-ppt-2.pdf' },
+        { label: 'World Economic Forum, 2019: Shenzhen\'s waste-to-energy plant', url: 'https://www.weforum.org/stories/geographies-in-depth/one-of-china-s-biggest-megacities-is-building-a-giant-waste-to-energy-plant/' },
+        { label: 'world-architects: Energy Ring, Shenzhen', url: 'https://world-architects.com/is/projects/view/energy-ring' },
+        { label: 'Eco-Business: solar panels on up to 44,000 m² of the roof', url: 'https://www.eco-business.com/videos/china-to-build-worlds-largest-waste-burner/' }
+      ]
+    },
+    zwGlass: {
+      title: 'Glass to glass sand', sub: 'Zero-Waste Center · the glass crusher',
+      paras: [
+        'Glass that is crushed and ready to melt again is called cullet. Glass bottles and jars can be recycled again and again.',
+        'Glass makers mix sand, soda ash, limestone and cullet, heat it to 2,600 to 2,800 °F, and mold it into new glass.',
+        'Crushed and screened, cullet behaves like sand or gravel, so it can be road base, fill, pipe bedding or drainage stone.',
+        'Drinking glasses, window glass and ceramics are made differently and melt at higher temperatures, so they are kept out of bottle glass. In the game they go to the energy furnace line.'
+      ],
+      sources: [
+        { label: 'Wikipedia: Glass recycling', url: 'https://en.wikipedia.org/wiki/Glass_recycling' },
+        { label: 'U.S. EPA (archived): Glass', url: 'https://webarchive.library.unt.edu/web/20090807170028/http://www.epa.gov/epawaste/conserve/materials/glass.htm' },
+        { label: 'Recycled Materials Resource Center: waste glass', url: 'https://rmrc.wisc.edu/?p=240' },
+        { label: 'City of Milwaukee: what happens to recycled glass', url: 'https://city.milwaukee.gov/recycle/where/What-happens-to-my-recyclables/Glass' }
+      ]
+    },
+    zwPlastic: {
+      title: 'Plastic to fuel oil', sub: 'Zero-Waste Center · the reactor',
+      paras: [
+        'Pyrolysis heats plastic with no oxygen, typically at about 300 to 500 °C. Instead of burning, the plastic breaks apart into oil, gas and a little char.',
+        'In one study, high-density polyethylene (#2) at 400 °C gave about 81% liquid, 17% gas and 2% ash. Run hotter, more of it comes out as gas.',
+        'Polyethylene, polypropylene and polystyrene give the most oil. PET (#1) and PVC (#3) give the least, and the best temperature for oil was about 500 °C.',
+        'Plastic oil has about the heating value of diesel, about 45 MJ/kg. It is usually cleaned up (upgraded) before it is used as fuel.',
+        'PVC is kept out: its chlorine turns into hydrogen chloride, which is highly corrosive, and chlorine compounds spoil the oil.'
+      ],
+      sources: [
+        { label: 'RSC Advances, 2024: plastic pyrolysis oil in diesel engines', url: 'https://pubs.rsc.org/en/content/articlepdf/2024/ra/d3ra08150h' },
+        { label: 'University of Granada, 2023: pyrolysis of plastics from a waste plant', url: 'https://digibug.ugr.es/bitstream/handle/10481/81790/1-s2.0-S0009250923001252-main.pdf' },
+        { label: 'Review on plastic pyrolysis oil (PMC8157045)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8157045/' },
+        { label: 'The Chemical Engineer: chemical recycling of PVC', url: 'https://www.thechemicalengineer.com/features/chemical-recycling-of-pvc-from-laboratory-promise-to-industrial-reality/' }
+      ]
+    },
+    zwMetal: {
+      title: 'Metal and paper bales', sub: 'Zero-Waste Center · the baler',
+      paras: [
+        'Aluminum can be recycled again and again. Recycled aluminum takes about 95% less energy than making new aluminum.',
+        'A used aluminum can moves from the recycling bin to a newly made can in less than 60 days on average in the United States.',
+        'At a recycling facility, paper is sorted by type, baled and sent to paper mills. Mills turn old cardboard into new shipping boxes and paperboard.',
+        'Paper has to be clean, dry and free of contaminants: broken glass in a paper bale is a serious hazard at the mill.'
+      ],
+      sources: [
+        { label: 'The Aluminum Association: recycling', url: 'https://www.aluminum.org/Recycling' },
+        { label: 'The Aluminum Association: bin to new can in less than 60 days', url: 'https://www.aluminum.org/news/aluminum-beverage-can-moves-recycling-bin-newly-formed-can-less-60-days' },
+        { label: 'U.S. EPA (archived): paper grades', url: 'https://archive.epa.gov/wastes/conserve/materials/paper/web/html/grade.html' },
+        { label: 'U.S. EPA (archived): recovered paper quality', url: 'https://archive.epa.gov/wastes/conserve/materials/paper/web/html/quality.html' }
+      ]
+    },
+    zwFood: {
+      title: 'Food to biogas', sub: 'Zero-Waste Center · the digester',
+      paras: [
+        'Anaerobic digestion is a form of organics recycling: bacteria break down food waste, manure and other organic matter in a sealed tank with no oxygen.',
+        'It makes two things: biogas, which can be used as fuel and to make electricity, and digestate, the solid and liquid left over, which can go back on the soil.',
+        'The biogas digester at Ka Lae in the game works the same way.'
+      ],
+      sources: [
+        { label: 'U.S. EPA: basic information about anaerobic digestion', url: 'https://www.epa.gov/anaerobic-digestion/basic-information-about-anaerobic-digestion' },
+        { label: 'U.S. EPA AgSTAR: how does anaerobic digestion work?', url: 'https://www.epa.gov/agstar/how-does-anaerobic-digestion-work' }
+      ]
+    },
+    zwNets: {
+      title: 'Nets to energy', sub: 'Zero-Waste Center · nets from the sea',
+      paras: [
+        'Ocean currents bring derelict fishing nets and gear to Hawaiʻi, which sits in the North Pacific Subtropical Gyre.',
+        'Since 2002, Hawaiʻi\'s Nets-to-Energy program has chopped derelict nets into small pieces and burned them at Honolulu\'s H-POWER plant, where the steam drives a turbine that makes electricity.',
+        'On Hawaiʻi Island, Hawaiʻi Wildlife Fund collects the nets, and Matson ships them to Oʻahu for free. The program began on Hawaiʻi Island in 2005.',
+        'By NOAA\'s count, 832 tons of nets have gone through the program, enough to power over 300 homes for a year.'
+      ],
+      sources: [
+        { label: 'NOAA Marine Debris Program: Hawaiʻi Nets to Energy', url: 'https://marinedebris.noaa.gov/prevention/hawaii-nets-energy-program' },
+        { label: 'NOAA Ocean Today: Nets to Energy', url: 'https://oceantoday.noaa.gov/netstoenergy/' },
+        { label: 'NOAA: Trash to Energy, Hawaii\'s marine debris recycling', url: 'https://celebrating200years.noaa.gov/magazine/debris/recycling.html' },
+        { label: 'Hawaii Tribune-Herald: Hawaiʻi Island nets to energy', url: 'https://www.hawaiitribune-herald.com/?p=81177' }
+      ]
+    },
+    zwAsh: {
+      title: 'Power, and what is left: bottom ash', sub: 'Zero-Waste Center · the energy furnace',
+      paras: [
+        'Burning waste leaves two residues: bottom ash, about 20% of the waste, which is classed as non-hazardous, and fly ash, which is hazardous and needs treatment before any reuse.',
+        'With the metals pulled out, bottom ash has been used for road base and in bricks and other building materials.',
+        'One industry report says that recovering building aggregate and metals from bottom ash can keep more than 90% of the waste out of landfills. In the United States, though, almost all waste-to-energy ash is still landfilled.',
+        'In the game the furnace\'s bottom ash becomes bricks, and the fly ash is treated and sealed. The furnace itself is game fiction.'
+      ],
+      sources: [
+        { label: 'Waste Disposal & Sustainable Energy, 2023: uses of WTE residues', url: 'https://link.springer.com/article/10.1007/s42768-023-00140-8' },
+        { label: 'Waste360: five takeaways from a WTE ash report', url: 'https://www.waste360.com/waste-management-business/five-key-takeaways-from-a-wte-ash-management-report' },
+        { label: 'Environment+Energy Leader: beneficial uses for WTE ash', url: 'https://www.environmentenergyleader.com/articles/18014-beneficial-uses-for-recycled-waste-to-energy-ash' }
+      ]
+    },
     /* v2.6 */
     rod: {
       title: 'Rapid ʻŌhiʻa Death', sub: 'Caring for the forest at Volcano',

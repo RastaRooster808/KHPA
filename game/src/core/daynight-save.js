@@ -179,7 +179,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              biz: { cert: false, name: '', day: 0, jobs: 0, earned: 0, taxes: 0, tickets: 0, warned: false, sales: 0, pick: 0, taxDay: -1, taxToday: 0, aloha: 0, back: 0 }, merch: {}, day: 0, music: true,
              v26: { c: {}, done: false },   // v2.6 Nā Kauhale
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
-             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {} }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
+             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {} }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
              lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
@@ -197,13 +197,14 @@ try {
     if (s0.area === 'hilo') save.area = 'hilo';
     if (s0.story) { save.story.step = s0.story.step | 0; save.story.seen = s0.story.seen || {}; save.story.hilo = !!s0.story.hilo; save.story.chapterDone = !!s0.story.chapterDone; save.story.volcano = !!s0.story.volcano; save.story.ch2Done = !!s0.story.ch2Done; save.story.kupunaAsk = !!s0.story.kupunaAsk; save.story.ch3Done = !!s0.story.ch3Done; }
     if (typeof s0.lumber === 'number') save.lumber = s0.lumber;
-    ['wardrobe', 'mason', 'hula', 'surf', 'rooster', 'lei', 'coop', 'zip', 'heli', 'obs', 'erupt', 'kauhale', 'village', 'coqui', 'crew', 'lore', 'fb', 'kins', 'ch4', 'v25', 'moa', 'reef', 'biz', 'v26', 'svc', 'v29', 'ai', 'v30', 'duke', 'v31', 'kona', 'mf', 'v34', 'v35', 'v36'].forEach(function (k) { if (s0[k] && typeof s0[k] === 'object') Object.keys(save[k]).forEach(function (f) { if (s0[k][f] !== undefined) save[k][f] = s0[k][f]; }); });
+    ['wardrobe', 'mason', 'hula', 'surf', 'rooster', 'lei', 'coop', 'zip', 'heli', 'obs', 'erupt', 'kauhale', 'village', 'coqui', 'crew', 'lore', 'fb', 'kins', 'ch4', 'v25', 'moa', 'reef', 'biz', 'v26', 'svc', 'v29', 'ai', 'v30', 'duke', 'v31', 'kona', 'mf', 'v34', 'v35', 'v36', 'v40'].forEach(function (k) { if (s0[k] && typeof s0[k] === 'object') Object.keys(save[k]).forEach(function (f) { if (s0[k][f] !== undefined) save[k][f] = s0[k][f]; }); });
     if (!Array.isArray(save.wardrobe.owned) || save.wardrobe.owned.indexOf('classic') < 0) save.wardrobe.owned = ['classic'].concat(Array.isArray(save.wardrobe.owned) ? save.wardrobe.owned : []);
     if (!Array.isArray(save.mason.felled)) save.mason.felled = [];
     if (s0.area === 'volcano') save.area = 'volcano';
     if (s0.area === 'kalae') save.area = 'kalae';   // v2.3
     if (s0.area === 'kona') save.area = 'kona';   // v3.1
     if (s0.area === 'office') save.area = 'office';   // v3.4: inside the KHPA Office
+    if (s0.area === 'zerowaste') save.area = 'zerowaste';   // v4.0: inside the Zero-Waste Center
     if (!s0.v && save.story.step >= 4) save.story.step += 1;   // v0.6 saves: make room for the JAH Run step
     if (s0.bag && typeof s0.bag === 'object') save.bag = s0.bag;
     if (s0.sights && typeof s0.sights === 'object') save.sights = s0.sights;
@@ -328,5 +329,5 @@ function freeSpot(x, z) {   // the nearest open, walkable ground (arrivals, and 
   return { x: x, z: z };
 }
 function teleport(p) { var fs = freeSpot(p.x, p.z); p = { x: fs.x, z: fs.z, face: p.face }; hOff = 0; vy = 0; px = p.x; pz = p.z; heading = p.face || 0; yaw = heading + Math.PI; save.area = areaAt(px).id; placePlayer(); persist(); }
-if (save.area === 'hilo') teleport(PLACES.hiloArrive); else if (save.area === 'honokaa') teleport(PLACES.honArrive); else if (save.area === 'volcano') teleport(PLACES.volArrive); else if (save.area === 'kalae') teleport(PLACES.kalArrive); else if (save.area === 'kona') teleport((PLACES.rail_kona && PLACES.rail_kona.door) || PLACES.konaArrive); else if (save.area === 'office') teleport(PLACES.offLobby); else placePlayer();
+if (save.area === 'hilo') teleport(PLACES.hiloArrive); else if (save.area === 'honokaa') teleport(PLACES.honArrive); else if (save.area === 'volcano') teleport(PLACES.volArrive); else if (save.area === 'kalae') teleport(PLACES.kalArrive); else if (save.area === 'kona') teleport((PLACES.rail_kona && PLACES.rail_kona.door) || PLACES.konaArrive); else if (save.area === 'zerowaste') teleport(PLACES.zwLobby); else if (save.area === 'office') teleport(PLACES.offLobby); else placePlayer();
 

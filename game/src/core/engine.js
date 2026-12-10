@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v3.9)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.0)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -127,6 +127,8 @@ function konaH(x, z) {
 }
 var OFF_OX = 28000, OFF_Y = 1;   // v3.4 KHPA Office inside
 function offH(x, z) { return OFF_Y; }
+var ZW_OX = 32000, ZW_Y = 1;   // v4.0 inside the Zero-Waste Center (Chapter 7)
+function zwH(x, z) { return ZW_Y; }
 function konaLava(x, z) { var d = z - konaCoast(x); return d > 120 && Math.sin(x * 0.011 + 1.3) * Math.cos(z * 0.017) + 0.35 * Math.sin(x * 0.04) > 0.55; }   // old ʻaʻā flows
 function konaDeck(x, z) { var z0 = konaCoast(KPIER.x) + 6; if (Math.abs(x - KPIER.x) < KPIER.w && z < z0 && z > z0 - KPIER.len) return KPIER.y; return null; }   // the pier deck
 function volBlock(x, z) { return dist(x, z, VOL_C.x, VOL_C.z) < VOL_R + 3; }   // keep behind the rim railing
@@ -138,7 +140,8 @@ var AREAS = {
   volcano: { id: 'volcano', name: 'Kīlauea', ox: VOL_OX, half: 300, mesh: 1000, seg: 160, h: volH, lava: function () { return false; }, deck: null, noSea: true, block: volBlock },
   kalae: { id: 'kalae', name: 'Ka Lae', ox: KAL_OX, half: 290, mesh: 900, seg: 150, h: kalH, lava: function () { return false; }, deck: null },   // v2.3 Chapter 4
   kona: { id: 'kona', name: 'Kona', ox: KONA_OX, half: 290, mesh: 900, seg: 150, h: konaH, lava: function () { return false; }, deck: konaDeck },   // v3.1, by the monorail
-  office: { id: 'office', name: 'KHPA Office', ox: OFF_OX, half: 40, mesh: 80, seg: 8, h: offH, lava: function () { return false; }, deck: null, noSea: true, inside: true }   // v3.4: inside the KHPA Office (through the door on Keawe St)
+  office: { id: 'office', name: 'KHPA Office', ox: OFF_OX, half: 40, mesh: 80, seg: 8, h: offH, lava: function () { return false; }, deck: null, noSea: true, inside: true },   // v3.4: inside the KHPA Office (through the door on Keawe St)
+  zerowaste: { id: 'zerowaste', name: 'Zero-Waste Center', ox: ZW_OX, half: 60, mesh: 120, seg: 8, h: zwH, lava: function () { return false; }, deck: null, noSea: true, inside: true }   // v4.0 Chapter 7: inside the Zero-Waste Center (through its door in Hilo)
 };
 // v1.3: a stream gulch west of town (local x GUL.x). Upstream the stream runs in a shallow channel; at z = GUL.wf it drops
 // over a waterfall into a flat-floored gulch with steep walls, whose floor falls toward the sea cliff. Connor's zipline crosses it.
@@ -151,7 +154,7 @@ function honH(x, z) {
   var wall = 1 - Math.exp(-Math.pow(Math.abs(a) / 22, 4));
   return h - Math.max(up, Math.max(0, (h - floor) * (1 - wall)) * head);
 }
-function areaAt(x) { return x > 26000 ? AREAS.office : x > 22000 ? AREAS.kona : x > 18000 ? AREAS.kalae : x > 10000 ? AREAS.volcano : x > 6000 ? AREAS.honokaa : x > 2000 ? AREAS.hilo : AREAS.puna; }
+function areaAt(x) { return x > 30000 ? AREAS.zerowaste : x > 26000 ? AREAS.office : x > 22000 ? AREAS.kona : x > 18000 ? AREAS.kalae : x > 10000 ? AREAS.volcano : x > 6000 ? AREAS.honokaa : x > 2000 ? AREAS.hilo : AREAS.puna; }
 function rawH(x, z) { var A = areaAt(x); return A.h(x - A.ox, z); }
 function isLava(x, z) { var A = areaAt(x); return A.lava(x - A.ox, z); }
 function groundY(x, z) { var A = areaAt(x), lx = x - A.ox, h = A.h(lx, z); if (A.deck) { var d = A.deck(lx, z); if (d !== null && d > h) return d; } return h; }
@@ -167,7 +170,8 @@ var camYaw = Math.PI, camPitch = 0.35, camPivY = null, camIdle = 9, camBlend = n
 var pvel = 0, pvLast = { x: 0, z: 0 };   // v3.5 Iziah's real speed over the ground (drives the gait)
 function rigGround(x, z, h) { var c = Math.cos(h), s = Math.sin(h), g0 = groundY(x, z); return function (lx, lz) { return groundY(x + lx * c + lz * s, z - lx * s + lz * c) - g0; }; }
 function camTop(c) { return c.h != null ? c.h : (c.hw > 2.2 && c.hd > 2.2 ? 7 : 0); }
-function camCeil() { if (OFF.inside) return OFF_Y + OFF.wh - 0.35; if (KINS.inside && KINS.wh) return KINS.fy + KINS.wh - 0.4; return Infinity; }
+function indoors() { return !!((OFF && OFF.inside) || (ZW && ZW.inside)); }   // v4.0: the office or the Zero-Waste Center
+function camCeil() { if (OFF.inside) return OFF_Y + OFF.wh - 0.35; if (ZW && ZW.inside) return ZW_Y + ZW.wh - 0.5; if (KINS.inside && KINS.wh) return KINS.fy + KINS.wh - 0.4; return Infinity; }
 function camBlocked(x, y, z, ceil) {
   if (y > ceil || y < groundY(x, z) + 0.45) return true;
   for (var i = 0; i < camNear.length; i++) { var c = camNear[i], dx = x - c.x, dz = z - c.z; if (y > c._gy + c._top || (c.bot && y < c._gy + c.bot)) continue;
@@ -332,6 +336,7 @@ buildTerrain(AREAS.kalae, function (x, z, h, c, n) {   // v2.3: wind-dried grass
   else c.setRGB(0.46 + n * 2, 0.52 + n * 2, 0.27 + n);
 });
 buildTerrain(AREAS.office, function (x, z, h, c, n) { c.setRGB(0.16, 0.15, 0.14); });   // v3.4: under the office floors
+buildTerrain(AREAS.zerowaste, function (x, z, h, c, n) { c.setRGB(0.42, 0.43, 0.41); });   // v4.0: the Zero-Waste Center's concrete floor
 buildTerrain(AREAS.kona, function (x, z, h, c, n) {   // v3.1: sand, the town's green, dry grass and black ʻaʻā toward Hualālai
   var d = z - konaCoast(x);
   if (h < 0.5) c.setRGB(0.6, 0.55, 0.4);
