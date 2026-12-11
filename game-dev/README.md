@@ -336,6 +336,29 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.5: the new lava in Puna, crack gardens, and African Kung Fu's sixth stage on the new land
+
+From Solo's videos of the Kalapana flow (pāhoehoe with a glassy blue-grey sheen, cracks with young ferns, a rainbow, the sun low
+over the lava) and his note: "new lava has cracks; bust down the cracks, add mulch and dirt, and you have an easy garden bed."
+- **Puna's lava fields** (`story/lava-crack-gardens.js`, colour in `core/engine.js`): the lava is blue-grey with a sheen that
+  shifts across lobes; about 380 pāhoehoe lobes and toes (low glassy domes), 170 cracks (one merged mesh) and about 700 young
+  ferns in and around them, some with the red young fronds of ʻamaʻu. All instanced or merged (5 draw calls), and only drawn while
+  you're in Puna.
+- **The Crack Gardens** on the new lava inland from Kaimū: eight cracks in a ring round a garden table. At each crack: hold F to
+  bust it open (the rubble comes out), add mulch, add soil (now it's a bed), plant ʻuala slips. The ʻuala is ready in a game day
+  (about 15 minutes of play); each harvest puts two ʻuala in your Bag (food: Eat fills ʻAi) and pays 2 KC, and the bed stays for
+  the next planting. The table fills you up with mulch, soil and slips (3 each); your own mulch bags work too. The first crack
+  you bust brings up the field note `crackGardens` (NPS lava flow forms and ferns, USGS blue-glass pāhoehoe, UH Native Plants and
+  CTAHR on ʻamaʻu, the Hawaii Tribune-Herald on growing media and mulch, the Punaweb forum), which also says to ask the landowner
+  first in real life. Missions list, zone name ("Kaimū · Crack Gardens"), a Rooster hint, save key `v45`.
+- **African Kung Fu, stage 6: The New Land.** After the Tower, Ras Randy heads home across the lava at sunset (lobes with a glassy
+  sheen, ropy folds, cracks with ferns, crack-garden beds, a rainbow, the long slope of the mountain), where Babylon wants to fence
+  in the new land. The boss: the Chain Fencer, who throws fence posts, slides chain-link fences along the ground (aú over them, or
+  break them low) and swings his chain. Freed, he drops the fence. Zion, the ending, is now home on the new land at sunset: the
+  roda on the lava with the gardens and young niu. 10 KC for the first clear of stage 6, as for the others.
+- Test `t87` (the lava decor built and shown only in Puna, every garden step, mulch bags, growing and harvest, eating ʻuala, the
+  note, the save, stage 6 and its boss); `t86` now covers six stages.
+
 ### v4.4: Ras Randy's African Kung Fu in Pāhoa, and a watch with a calendar
 
 **Ras Randy's African Kung Fu** (`african-kung-fu.js`, its own Canvas 2D module like Lele Moa). A roda hall on the west side of

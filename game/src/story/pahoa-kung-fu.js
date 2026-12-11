@@ -73,7 +73,7 @@ function akfOpen() {
 }
 function akfTalk() {
   var v = save.v44; if (!v.met) { v.met = true; persist(); if (NOTES.capoeira) { openNote('capoeira'); return; } }
-  toast('Ras Randy waves you into the roda hall. The cabinet inside plays African Kung Fu: five stages through Babylon, and everyone you beat goes free.');
+  toast('Ras Randy waves you into the roda hall. The cabinet inside plays African Kung Fu: through Babylon and home to the new land, and everyone you beat goes free.');
 }
 var _v30Consider44 = v30Consider; v30Consider = function (A, consider) {
   _v30Consider44(A, consider); if (A.id !== 'puna' || !PLACES.akfPlay) return; var q = PLACES.akfPlay, r = PLACES.akfRandy;
@@ -84,7 +84,7 @@ var _v30Act44 = v30Act; v30Act = function (t) { if (t.type === 'akfPlay') { akfO
 ACT_VERB.akfPlay = 'Play'; ACT_VERB.akfRandy = 'Talk';
 var _musicTick44 = musicTick; musicTick = function () { _musicTick44(); if (window.AfricanKungFu && window.AfricanKungFu.isOpen() && window.AreaMusic && AreaMusic.ready && AreaMusic.ready()) AreaMusic.duck(0.25); };
 var _zoneName44 = zoneName; zoneName = function (x, z) { if (areaAt(x).id === 'puna' && AKF.place && dist(x, z, AKF.place.x, AKF.place.z) < 16) return 'Pāhoa · African Kung Fu'; return _zoneName44(x, z); };
-var _missions44 = missions; missions = function () { var out = _missions44(), A = save.v44.akf; out.push({ text: "Ras Randy's African Kung Fu (Pāhoa, Puna St): " + (A.wins ? 'Babylon fell ' + A.wins + '×' : 'best ' + Math.min(5, A.best | 0) + ' of 5 stages') + (A.freed ? ' · ' + A.freed + ' freed' : ''), done: (A.wins | 0) > 0 }); return out; };
+var _missions44 = missions; missions = function () { var out = _missions44(), A = save.v44.akf, N = (window.AfricanKungFu && window.AfricanKungFu.STAGES.length) || 6; out.push({ text: "Ras Randy's African Kung Fu (Pāhoa, Puna St): " + (A.wins ? 'Babylon fell ' + A.wins + '×' : 'best ' + Math.min(N, A.best | 0) + ' of ' + N + ' stages') + (A.freed ? ' · ' + A.freed + ' freed' : ''), done: (A.wins | 0) > 0 }); return out; };
 FRAME_HOOKS.push(function () {   // once: the Rooster spots the hall
   var v = save.v44; if (v.akfHint || !started || cs || blocked() || areaAt(px).id !== 'puna' || !AKF.place || dist(px, pz, AKF.place.x, AKF.place.z) > 45) return;
   v.akfHint = true; persist(); roosterSay({ i: 'Eh, Ras Randy\'s African Kung Fu! Capoeira against Babylon, an\' everybody you beat go free. Go try!', p: "Look, Ras Randy's African Kung Fu! Capoeira against Babylon, and everyone you beat goes free. Go try it!" }, true, true);

@@ -717,7 +717,7 @@
   Hold <b>E</b> (or F) to interact or talk (press E or F to swat beetles) &middot; <b>H</b> hint from Rooster &middot; <b>N</b> or click the minimap for the map &middot; <b>V</b> Binoculars &middot; <b>M</b> at the Emporium for the Kula Mele &middot; <b>B</b> Bag &middot; <b>K</b> Crew HQ &middot; <b>G</b> shaka after a talk &middot; <b>Q</b> mana pulse at Palm Guard &middot; <b>A / D</b> or arrows to step in a hula &middot; <b>Esc</b> closes windows and skips scenes
 <br>Gamepads work too (Xbox, PlayStation or Switch Pro): left stick move, right stick look, Ⓐ act, Ⓧ jump, Ⓨ Bag, Ⓑ back. A second gamepad can join as Player 2 (Bag › Play together).</div>
 <a id="back" class="btn panel" href="../explore.html">Back to Explore the ʻĀina</a>
-<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.4">Feedback</a>
+<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.5">Feedback</a>
 <div id="toasts" aria-live="polite"></div>
 <!-- Rooster's hints (H or the Hint button) -->
 <!-- Zippin' Up: shown while riding the zipline -->
@@ -784,7 +784,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.4. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.5. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -1080,7 +1080,7 @@
     <p class="qfb-note">Under 13? Ask a grown-up to send it. No names or emails, please.</p>
     <p id="qfb-msg" class="qfb-msg" role="status"></p>
     <div class="actions"><button id="qfb-send" class="btn" type="button">Send</button><button id="qfb-later" class="btn alt" type="button">Later</button><button id="qfb-never" class="btn alt" type="button">No thanks</button></div>
-    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.4">Want to say more? Take the full survey</a></p>
+    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.5">Want to say more? Take the full survey</a></p>
   </div>
 </div>
 
@@ -1295,7 +1295,7 @@
     <h2 id="d-h">Puna Vertical Slice Complete</h2>
     <p>You completed one task from each pillar: Mālama ʻĀina, ʻOhana and Kuleana. Mahalo for your care.</p>
     <div class="actions">
-      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.4">Take the Playtest Survey</a>
+      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.5">Take the Playtest Survey</a>
       <button id="d-close" class="btn">Keep Exploring</button>
       <a class="btn" href="../explore.html">Back to Explore the ʻĀina</a>
       <a class="btn" href="../government-documents.html">Government Documents</a>
@@ -1308,7 +1308,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '4.4';
+    var REL = '4.5';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }

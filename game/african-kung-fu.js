@@ -7,8 +7,9 @@
  *   progress = { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }
  *     (the module updates this object and calls onChange so the game can save it)
  *
- * How it plays: five stages through Babylon (the Gate, the Iron Works, the Cane Road, the Jail, the Tower), alternating left
- * and right, each ending with a boss. Babylon here is made up: its guards and bosses are bound in chains and drained grey,
+ * How it plays: six stages, alternating left and right, each ending with a boss: five through Babylon (the Gate, the Iron Works,
+ * the Cane Road, the Jail, the Tower), then home to the new land: a pāhoehoe lava field at sunset (v4.5), where Babylon wants to fence
+ * in the new crack gardens. Babylon here is made up: its guards and bosses are bound in chains and drained grey,
  * and every one Ras Randy beats is set free (the chains break, their colour comes back and they dance off). Nobody gets hurt.
  * Moves are capoeira: the ginga (the rocking step) when standing, Martelo (kick), Rasteira (sweep, crouching), Armada (the
  * 360° spin kick: hits both sides), Meia lua de compasso (crouching spin: the strongest), Aú (cartwheel: over low attacks) and
@@ -29,13 +30,15 @@
     { name: 'The Iron Works', len: 3400, rate: 1.6, mix: { guard: 1, thrower: 0.4, wheel: 0.35, shackle: 0.35 }, boss: 'overseer', sky: ['#1c0e0e', '#7a2a1a'], floor: '#4a4644' },
     { name: 'The Cane Road', len: 3600, rate: 1.5, mix: { guard: 1, thrower: 0.4, lookout: 0.6, wheel: 0.2 }, boss: 'twins', sky: ['#3a2a4a', '#e0a050'], floor: '#8a4a2a' },
     { name: 'Babylon Jail', len: 3600, rate: 1.4, mix: { guard: 1.2, thrower: 0.5, lookout: 0.5, shackle: 0.4 }, boss: 'jailer', sky: ['#0a1022', '#24345a'], floor: '#6a6a6a' },
-    { name: 'Tower of Babylon', len: 3800, rate: 1.25, mix: { guard: 1.2, thrower: 0.6, lookout: 0.6, wheel: 0.3, shackle: 0.3 }, boss: 'baron', sky: ['#120a1e', '#4a2a5a'], floor: '#2a2430' }];
+    { name: 'Tower of Babylon', len: 3800, rate: 1.25, mix: { guard: 1.2, thrower: 0.6, lookout: 0.6, wheel: 0.3, shackle: 0.3 }, boss: 'baron', sky: ['#120a1e', '#4a2a5a'], floor: '#2a2430' },
+    { name: 'The New Land', len: 3600, rate: 1.3, mix: { guard: 1.2, thrower: 0.55, lookout: 0.6, wheel: 0.25 }, boss: 'fencer', sky: ['#3e3462', '#f2b062'], floor: '#2e3036' }];   // v4.5: home, on the lava at sunset
   var BOSS = {
     chainmaster: { name: 'The Chainmaster', hp: 10, sc: 1.25, sp: 80, atk: ['swingHigh', 'sweepLow'], gap: 1.6, coat: '#55606e' },
     overseer: { name: 'The Iron Overseer', hp: 14, sc: 1.5, sp: 62, atk: ['charge', 'stomp', 'weight'], gap: 1.7, coat: '#4a4f58' },
     twins: { name: 'The Twin Wardens', hp: 7, sc: 1.18, sp: 95, atk: ['baton', 'sweepLow'], gap: 1.5, coat: '#5a6672' },
     jailer: { name: 'The Jailer', hp: 16, sc: 1.4, sp: 70, atk: ['keyring', 'keys', 'sweepLow'], gap: 1.45, coat: '#4e5560' },
-    baron: { name: 'The Babylon Baron', hp: 22, sc: 1.45, sp: 75, atk: ['coinsHigh', 'coinsLow', 'swingHigh', 'sweepLow', 'summon'], gap: 1.25, coat: '#3a3440' } };
+    baron: { name: 'The Babylon Baron', hp: 22, sc: 1.45, sp: 75, atk: ['coinsHigh', 'coinsLow', 'swingHigh', 'sweepLow', 'summon'], gap: 1.25, coat: '#3a3440' },
+    fencer: { name: 'The Chain Fencer', hp: 18, sc: 1.4, sp: 72, atk: ['posts', 'fence', 'swingHigh', 'fence'], gap: 1.35, coat: '#4c4c54', tip: 'Fence: aú over it.  Posts: keep moving.  Chain: crouch.' } };
   var MOVES = {
     martelo: { name: 'Martelo', dur: 0.26, on: [0.06, 0.17], reach: 78, hi: ['high', 'mid'], dmg: 1, knock: 50 },
     rasteira: { name: 'Rasteira', dur: 0.34, on: [0.08, 0.24], reach: 90, hi: ['low'], dmg: 1, knock: 30 },
@@ -166,7 +169,7 @@
       if (h.grabbed.indexOf(o) >= 0) h.grabbed.splice(h.grabbed.indexOf(o), 1);
     });
     S.shots.forEach(function (s) {
-      if (s.dead || !s.breakable && s.kind !== 'wheel' && s.kind !== 'bola' && s.kind !== 'key' && s.kind !== 'coin' && s.kind !== 'shackle') return;
+      if (s.dead || !s.breakable && s.kind !== 'wheel' && s.kind !== 'bola' && s.kind !== 'key' && s.kind !== 'coin' && s.kind !== 'shackle' && s.kind !== 'fence') return;
       var dx = s.x - h.x; if (!m.both && dx * h.face < -10) return; if (Math.abs(dx) > m.reach + s.r) return;
       if (m.hi.indexOf(s.h) < 0) return; s.dead = true; S.score += 50 * S.round; S.axe = Math.min(100, S.axe + 4); pop(s.x, 110, '+50', '#cfe'); sfx('brk');
       for (var i = 0; i < 4; i++) S.fx.push({ k: 'link', x: s.x, y: (s.y || 20), vx: rnd(-160, 160), vy: rnd(150, 400), t: 0.9, r: Math.random() * 6 });
@@ -244,12 +247,12 @@
       if (s.dead) return;
       if (s.kind === 'shackle') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.7 * dt; s.y -= s.vy * dt; s.h = s.y > 88 ? 'high' : s.y > 42 ? 'mid' : 'low'; if (s.y <= 0) { s.dead = true; for (var i = 0; i < 3; i++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); sfx('brk'); return; }
         if (Math.abs(s.x - h.x) < 24 && s.y < band[1] && s.y > band[0] && hurtHero(8, s.x, 'A falling shackle hit Ras Randy.')) s.dead = true; return; }
-      if (s.kind === 'weight') { s.t += dt; var p = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.x1 - s.x0) * p; s.y = 4 * 190 * p * (1 - p) + 10; s.h = s.y > 88 ? 'high' : 'low'; if (p >= 1) { s.dead = true; if (!reduce) S.shake = 0.15; if (Math.abs(s.x - h.x) < 40 && !h.air) hurtHero(10, s.x, 'The iron weight landed on Ras Randy.'); } return; }
+      if (s.kind === 'weight' || s.kind === 'post') { s.t += dt; var p = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.x1 - s.x0) * p; s.y = 4 * 190 * p * (1 - p) + 10; s.h = s.y > 88 ? 'high' : 'low'; if (p >= 1) { s.dead = true; if (!reduce) S.shake = 0.15; if (Math.abs(s.x - h.x) < 40 && !h.air) hurtHero(10, s.x, s.kind === 'post' ? 'A fence post landed on Ras Randy.' : 'The iron weight landed on Ras Randy.'); } return; }
       if (s.kind === 'key') { s.t += dt; if (s.t > s.back && !s.ret) { s.ret = true; s.vx = -s.vx; s.y = 22; s.h = 'low'; } }
       if (s.kind === 'wave') { s.t += dt; if (s.t > 1.6) s.dead = true; }
       s.x += s.vx * dt; s.spin = (s.spin || 0) + dt * 12;
       if (s.x < S.cam - 200 || s.x > S.cam + W + 200) { s.dead = true; return; }
-      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit Ras Randy.', wheel: 'An iron wheel hit Ras Randy.' }[s.kind])) s.dead = true; }
+      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10, fence: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit Ras Randy.', wheel: 'An iron wheel hit Ras Randy.' }[s.kind])) s.dead = true; }
     });
     S.shots = S.shots.filter(function (s) { return !s.dead; });
   }
@@ -294,7 +297,8 @@
   function fireBoss(b) {
     var h = S.hero, k = b.atk, sp = 330 * (S.diff.foe > 1 ? 1.12 : 1);
     if (k === 'stomp') { [-1, 1].forEach(function (s) { S.shots.push({ kind: 'wave', x: b.x + s * 30, y: 10, vx: s * 360, h: 'low', r: 18, t: 0 }); }); if (!reduce) S.shake = 0.3; sfx('hit'); }
-    if (k === 'weight') S.shots.push({ kind: 'weight', x0: b.x, x1: h.x, x: b.x, y: 80, t: 0, dur: 1.0, h: 'high', r: 18 });
+    if (k === 'weight' || k === 'posts') S.shots.push({ kind: k === 'posts' ? 'post' : 'weight', x0: b.x, x1: h.x, x: b.x, y: 80, t: 0, dur: 1.0, h: 'high', r: 18 });
+    if (k === 'fence') { S.shots.push({ kind: 'fence', x: b.x + b.face * 34, y: 20, vx: b.face * sp * 0.95, h: 'low', r: 22 }); sfx('brk'); }
     if (k === 'keys') S.shots.push({ kind: 'key', x: b.x + b.face * 30, y: 108, vx: b.face * 380, h: 'high', r: 15, t: 0, back: 1.0 });
     if (k === 'coinsHigh' || k === 'coinsLow') S.shots.push({ kind: 'coin', x: b.x + b.face * 30, y: k === 'coinsHigh' ? 108 : 22, vx: b.face * sp, h: k === 'coinsHigh' ? 'high' : 'low', r: 15 });
     if (k === 'summon') { b.summoned = true; spawnFoe('guard', 1); spawnFoe('guard', -1); say('The Baron called his guards.'); }
@@ -346,11 +350,40 @@
   var bgCache = null;
   function lerpC(a, b, p) { var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), r = (A >> 16) + ((B >> 16) - (A >> 16)) * p, gg = ((A >> 8) & 255) + (((B >> 8) & 255) - ((A >> 8) & 255)) * p, bb = (A & 255) + ((B & 255) - (A & 255)) * p; return 'rgb(' + (r | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ')'; }
   function grey(c) { var A = parseInt(c.slice(1), 16), v = ((A >> 16) * 0.3 + ((A >> 8) & 255) * 0.5 + (A & 255) * 0.2) | 0; v = (v * 0.55 + 70) | 0; return 'rgb(' + v + ',' + (v + 4) + ',' + (v + 14) + ')'; }
+  /* the new land (v4.5): pāhoehoe lobes with a glassy blue-grey sheen, cracks with young ferns, crack-garden beds, the sunset */
+  function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function lavaLobe(c, x, y, w, h, sd) {
+    var gr = c.createLinearGradient(x - w / 2, y - h, x + w / 3, y); gr.addColorStop(0, '#6e7686'); gr.addColorStop(0.35, '#3a3e48'); gr.addColorStop(1, '#22242a');
+    c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, w / 2, h, 0, Math.PI, 0); c.fill();
+    c.strokeStyle = 'rgba(150,160,180,.28)'; c.lineWidth = 2; for (var i = 0; i < 3; i++) { c.beginPath(); c.ellipse(x - w * 0.08 + i * w * 0.07, y - h * 0.15, w * (0.38 - i * 0.07), h * (0.75 - i * 0.16), 0, Math.PI * 1.08, Math.PI * 1.75); c.stroke(); }   // ropy folds
+    c.strokeStyle = 'rgba(255,240,210,.35)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, y, w / 2 - 3, h - 3, 0, Math.PI * 1.15, Math.PI * 1.45); c.stroke();   // the glassy sheen
+  }
+  function fern(c, x, y, sc, red) {
+    c.strokeStyle = red ? '#b4442c' : (sc > 1 ? '#8cc040' : '#a8d84c'); c.lineWidth = 2.2 * sc; c.lineCap = 'round';
+    for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + (i - 2.5) * 0.32, L = (14 + (i % 3) * 4) * sc; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * L * 0.4, y + Math.sin(a) * L * 0.8, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.75); c.stroke(); }
+  }
+  function cropBed(c, x, y) {
+    c.fillStyle = '#3a2414'; c.beginPath(); c.ellipse(x, y, 30, 7, 0, 0, 7); c.fill(); c.fillStyle = '#6b4a2a'; c.beginPath(); c.ellipse(x - 4, y - 2, 24, 4, 0, 0, 7); c.fill();
+    for (var i = 0; i < 6; i++) { var lx = x - 22 + i * 9, ly = y - 6 - (i % 2) * 4; c.fillStyle = i % 2 ? '#3e8a34' : '#5aa83e'; c.beginPath(); c.ellipse(lx, ly, 6, 4, -0.4 + i * 0.2, 0, 7); c.fill(); }
+  }
+  function sunsetSky(c, w, hz, sunX) {
+    var gr = c.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#3e3462'); gr.addColorStop(0.6, '#c87a6a'); gr.addColorStop(1, '#f6c27a'); c.fillStyle = gr; c.fillRect(0, 0, w, hz + 2);
+    var rg = c.createRadialGradient(sunX, hz - 8, 4, sunX, hz - 8, 240); rg.addColorStop(0, 'rgba(255,246,210,1)'); rg.addColorStop(0.12, 'rgba(255,220,140,.85)'); rg.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = rg; c.fillRect(sunX - 240, hz - 250, 480, 260);
+    var r = 11, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    for (var i = 0; i < Math.ceil(w / 90); i++) { var cx = R() * w, cy = 30 + R() * (hz * 0.55); c.fillStyle = 'rgba(255,214,160,.55)'; c.beginPath(); c.ellipse(cx, cy, 50 + R() * 70, 8 + R() * 8, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(110,90,130,.3)'; c.beginPath(); c.ellipse(cx + 10, cy + 8, 40 + R() * 50, 5, 0, 0, 7); c.fill(); }
+    var rbx = w * 0.18, cols = ['#e04030', '#f09030', '#f0e050', '#50b050', '#4080d0', '#7050b0']; c.lineWidth = 5;   // a rainbow under the clouds
+    cols.forEach(function (cl, j) { c.strokeStyle = cl; c.globalAlpha = 0.28; c.beginPath(); c.arc(rbx, hz + 40, 230 - j * 5, Math.PI * 1.18, Math.PI * 1.42); c.stroke(); }); c.globalAlpha = 1;
+    c.fillStyle = '#6c6a82'; c.beginPath(); c.moveTo(w * 0.55, hz); c.lineTo(w, hz - 70); c.lineTo(w, hz); c.fill();   // the long slope of the mountain
+    c.fillStyle = '#4e6a2c'; c.beginPath(); c.moveTo(0, hz + 4); for (var tx = 0; tx <= w; tx += 10) c.lineTo(tx, hz - 4 - ((tx * 7919) % 13) * (((tx / 230) | 0) % 3 ? 0.9 : 0.2)); c.lineTo(w, hz + 4); c.fill();   // the green line of trees
+    c.fillStyle = '#34363e'; c.fillRect(0, hz + 2, w, FLOOR - hz);
+  }
+
   function farLayer() {   // the far skyline, drawn once per stage into an offscreen canvas
     var st = S.st, wFar = Math.ceil(W + S.len * 0.25 + 40), c = document.createElement('canvas'); c.width = wFar; c.height = FLOOR; var x = c.getContext('2d');
     var gr = x.createLinearGradient(0, 0, 0, FLOOR); gr.addColorStop(0, st.sky[0]); gr.addColorStop(1, st.sky[1]); x.fillStyle = gr; x.fillRect(0, 0, wFar, FLOOR);
     var r = 7, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; }, i, bx;
     if (st.boss === 'baron' || st.boss === 'jailer') { x.fillStyle = 'rgba(255,255,255,.8)'; for (i = 0; i < 90; i++) x.fillRect(R() * wFar, R() * FLOOR * 0.6, 2, 2); }
+    if (st.boss === 'fencer') { sunsetSky(x, wFar, FLOOR - 112, wFar * 0.56); for (var fl = 0; fl < wFar; fl += 70) lavaLobe(x, fl + hash(fl) * 40, FLOOR - 70 - hash(fl + 3) * 20, 90 + hash(fl + 1) * 80, 14 + hash(fl + 2) * 12); return c; }   // v4.5: the new land at sunset
     if (st.boss === 'twins') { x.fillStyle = '#ffd88a'; x.beginPath(); x.arc(wFar * 0.6, 150, 46, 0, 7); x.fill(); x.fillStyle = '#3e5a2e'; x.beginPath(); x.moveTo(0, FLOOR); for (bx = 0; bx <= wFar; bx += 40) x.lineTo(bx, 300 + Math.sin(bx * 0.006) * 40 + Math.sin(bx * 0.017) * 14); x.lineTo(wFar, FLOOR); x.fill();
       x.fillStyle = '#2a2a2a'; x.fillRect(wFar * 0.3, 210, 26, 120); x.fillRect(wFar * 0.3 - 30, 300, 90, 40); return c; }   // hills, and an old mill chimney
     var col = { chainmaster: '#2a2030', overseer: '#1e1414', jailer: '#121a2c', baron: '#1e1428' }[st.boss] || '#222';
@@ -377,6 +410,9 @@
       if (st.boss === 'twins') { for (i = 0; i < 9; i++) { var cx = sx + i * 36; g.strokeStyle = i % 2 ? '#6a8a2a' : '#8aa83a'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, FLOOR - 30); g.quadraticCurveTo(cx + 6 + Math.sin(S.t * 1.5 + i) * 6, FLOOR - 140, cx + 12 + Math.sin(S.t * 1.5 + i) * 10, FLOOR - 230); g.stroke(); }
         g.fillStyle = '#5a3a22'; g.fillRect(sx, FLOOR - 50, 320, 6); g.fillRect(sx + 20, FLOOR - 60, 6, 60); g.fillRect(sx + 180, FLOOR - 60, 6, 60); }
       if (st.boss === 'jailer') { g.fillStyle = '#33384a'; g.fillRect(sx, FLOOR - 260, 320, 30); }
+      if (st.boss === 'fencer') { var cell = Math.round(x / 320);
+        for (var lb = 0; lb < 3; lb++) { var lx = sx + 40 + lb * 110 + hash(cell * 3 + lb) * 40; lavaLobe(g, lx, FLOOR + 2, 120 + hash(cell * 7 + lb) * 110, 26 + hash(cell * 5 + lb) * 34); fern(g, lx + 70, FLOOR, 0.9 + hash(cell + lb) * 0.7, hash(cell * 11 + lb) < 0.2); }
+        if (cell % 3 === 1) cropBed(g, sx + 160, FLOOR - 2); }
       if (st.boss === 'baron') { g.fillStyle = '#4a3e52'; g.fillRect(sx + 50, FLOOR - 300, 30, 300); g.fillStyle = '#b08a2a'; g.fillRect(sx + 44, FLOOR - 310, 42, 12); g.fillRect(sx + 44, FLOOR - 12, 42, 12); g.strokeStyle = '#8a7a4a'; g.lineWidth = 3; chain(sx + 120, 0, sx + 240, 120 + 20 * Math.sin(S.t + x)); }
     }
     if (st.boss === 'jailer') S.cells.forEach(function (c) { var sx2 = c.x - c0 - 50; if (sx2 < -120 || sx2 > W + 20) return; g.fillStyle = '#1a1e2a'; g.fillRect(sx2, FLOOR - 200, 100, 200); g.strokeStyle = '#8a8f9a'; g.lineWidth = 5;
@@ -384,10 +420,12 @@
       if (c.open > 0.6) { g.fillStyle = '#ffd34d'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.fillText('Free!', sx2 + 50, FLOOR - 210); } });
     // the floor
     g.fillStyle = st.floor; g.fillRect(0, FLOOR, W, H - FLOOR); g.fillStyle = 'rgba(0,0,0,.18)';
-    for (x = Math.floor(c0 / 64) * 64; x < c0 + W; x += 64) g.fillRect(x - c0, FLOOR, 2, H - FLOOR);
+    if (st.boss === 'fencer') { for (x = Math.floor(c0 / 48) * 48; x < c0 + W; x += 48) { var q = Math.round(x / 48); g.strokeStyle = 'rgba(160,170,190,.2)'; g.lineWidth = 2; g.beginPath(); g.arc(x - c0, FLOOR + 30 + hash(q) * 30, 18 + hash(q + 9) * 16, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); if (hash(q + 4) < 0.18) { seg(x - c0 - 20, FLOOR + 50, x - c0 + 26, FLOOR + 60, '#121216', 4); fern(g, x - c0 + 4, FLOOR + 54, 0.7, hash(q + 5) < 0.3); } } }   // ropy festoons and cracks
+    else for (x = Math.floor(c0 / 64) * 64; x < c0 + W; x += 64) g.fillRect(x - c0, FLOOR, 2, H - FLOOR);
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, FLOOR, W, 3);
     // the far gate at the boss end
-    var gx = (S.dir > 0 ? S.len - 30 : 30) - c0; if (gx > -80 && gx < W + 80) { g.fillStyle = '#2a2a30'; g.fillRect(gx - 26, FLOOR - 300, 52, 300); g.fillStyle = '#b08a2a'; g.fillRect(gx - 30, FLOOR - 310, 60, 14); }
+    var gx = (S.dir > 0 ? S.len - 30 : 30) - c0; if (gx > -80 && gx < W + 80) { if (st.boss === 'fencer') { var cut = S.cleared; g.strokeStyle = '#9aa0a8'; g.lineWidth = 2; for (var fy = FLOOR - 120; fy < FLOOR; fy += 12) { g.beginPath(); g.moveTo(gx - 40, fy); g.lineTo(gx + 40, fy + (cut ? 30 : 0)); g.stroke(); } seg(gx - 40, FLOOR - 126, gx - 40, FLOOR, '#6b4a2b', 6); seg(gx + 40, FLOOR - 126, gx + 40, FLOOR, '#6b4a2b', 6); }   // Babylon's fence across the new land
+      else { g.fillStyle = '#2a2a30'; g.fillRect(gx - 26, FLOOR - 300, 52, 300); g.fillStyle = '#b08a2a'; g.fillRect(gx - 30, FLOOR - 310, 60, 14); } }
   }
   function chain(x0, y0, x1, y1) { var n = Math.max(2, Math.hypot(x1 - x0, y1 - y0) / 12 | 0); for (var i = 0; i < n; i++) { var p = i / n; g.beginPath(); g.ellipse(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p, i % 2 ? 3 : 5, 6, Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, 0, 7); g.stroke(); } }
 
@@ -419,7 +457,8 @@
   function foeSkin(o) {
     var free = o.freed || (o.boss && o.freed), sk = free ? o.skin : grey(o.skin), sh = free ? o.shirt : (o.boss ? grey(BOSS[o.type].coat) : '#56606e');
     var d = { skin: sk, skinB: free ? lerpC(o.skin, '#000000', 0.15) : grey('#504840'), shirt: sh, shirtB: free ? sh : '#4a5260', pants: free ? '#efe9d8' : '#454b58', pantsB: free ? '#d8d0bc' : '#3c414c', feet: '#2a2a2a', sleeve: true, sc: o.boss ? o.sc : o.kind === 'lookout' ? 0.66 : 1 };
-    if (!free) d.torso = function (hx, hy, tx, ty) { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(hx - 8, hy - 2, tx + 8, ty + 4); };
+    if (!free) d.torso = function (hx, hy, tx, ty) { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(hx - 8, hy - 2, tx + 8, ty + 4);
+      if (o.boss && o.type === 'fencer') { g.fillStyle = '#5a5e66'; g.fillRect(tx - 30, ty - 4, 16, 44); g.strokeStyle = '#8a9098'; g.lineWidth = 1.5; for (var q = 0; q < 44; q += 7) { g.beginPath(); g.moveTo(tx - 30, ty - 4 + q); g.lineTo(tx - 14, ty + 3 + q); g.moveTo(tx - 14, ty - 4 + q); g.lineTo(tx - 30, ty + 3 + q); g.stroke(); } } };   // the roll of chain-link on his back
     d.head = function (hx, hy) {
       if (free) { g.fillStyle = '#1a0f08'; g.beginPath(); g.arc(hx + 6, hy - 1, 1.8, 0, 7); g.fill(); g.strokeStyle = '#1a0f08'; g.lineWidth = 2; g.beginPath(); g.arc(hx + 5, hy + 4, 4, 0.2, 1.5); g.stroke(); return; }
       g.fillStyle = '#20242e'; if (o.boss && o.type === 'baron') { g.fillRect(hx - 12, hy - 34, 24, 24); g.fillRect(hx - 17, hy - 12, 34, 4); g.strokeStyle = '#b08a2a'; g.lineWidth = 2; chain(hx - 12, hy - 18, hx + 12, hy - 18); }
@@ -429,9 +468,10 @@
     d.hand = function (wx, wy) {
       if (free) return; g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5;
       if (o.kind === 'thrower' && o.state === 'tele') { g.beginPath(); g.arc(wx, wy, 7, 0, 7); g.stroke(); }
-      if (o.boss && (o.type === 'chainmaster' || o.type === 'baron') && o.state !== 'walk') chain(wx, wy, wx + 90, wy + (o.atk === 'sweepLow' ? 60 : -10));
+      if (o.boss && (o.type === 'chainmaster' || o.type === 'baron' || (o.type === 'fencer' && o.atk === 'swingHigh')) && o.state !== 'walk') chain(wx, wy, wx + 90, wy + (o.atk === 'sweepLow' ? 60 : -10));
       if (o.boss && o.type === 'jailer') { g.strokeStyle = '#c8a84a'; g.lineWidth = 3; g.beginPath(); g.arc(wx + 8, wy + 6, 12, 0, 7); g.stroke(); seg(wx + 14, wy + 14, wx + 26, wy + 26, '#c8a84a', 4); }
       if (o.boss && o.type === 'twins') seg(wx, wy, wx + 34, wy - 22, '#2a2a2a', 6);
+      if (o.boss && o.type === 'fencer' && (o.state === 'walk' || o.atk === 'posts')) seg(wx, wy - 26, wx, wy + 22, '#6b4a2b', 6);   // a fence post
     };
     return d;
   }
@@ -475,6 +515,8 @@
     else if (s.kind === 'weight') { g.translate(x, y); g.fillStyle = '#3a3e46'; g.beginPath(); g.moveTo(-16, 14); g.lineTo(16, 14); g.lineTo(11, -8); g.lineTo(-11, -8); g.fill(); g.beginPath(); g.arc(0, -12, 7, Math.PI, 0); g.stroke(); }
     else if (s.kind === 'key') { g.translate(x, y); g.rotate(s.spin); g.strokeStyle = '#c8a84a'; g.lineWidth = 4; g.beginPath(); g.arc(-8, 0, 7, 0, 7); g.stroke(); seg(-1, 0, 16, 0, '#c8a84a', 4); seg(12, 0, 12, 6, '#c8a84a', 3); }
     else if (s.kind === 'coin') { g.translate(x, y); g.fillStyle = '#b08a2a'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.fillStyle = '#e8c860'; g.beginPath(); g.arc(-3, -3, 5, 0, 7); g.fill(); }
+    else if (s.kind === 'post') { g.translate(x, y); g.rotate(s.t * 9); g.fillStyle = '#6b4a2b'; g.fillRect(-4, -20, 8, 40); }
+    else if (s.kind === 'fence') { g.strokeStyle = '#a0a6ae'; g.lineWidth = 2; g.fillStyle = 'rgba(70,74,82,.5)'; g.fillRect(x - 22, FLOOR - 44, 44, 44); for (var f2 = -22; f2 < 22; f2 += 8) { g.beginPath(); g.moveTo(x + f2, FLOOR - 44); g.lineTo(x + f2 + 8, FLOOR); g.moveTo(x + f2 + 8, FLOOR - 44); g.lineTo(x + f2, FLOOR); g.stroke(); } seg(x - 22, FLOOR - 46, x - 22, FLOOR, '#6b4a2b', 4); seg(x + 22, FLOOR - 46, x + 22, FLOOR, '#6b4a2b', 4); }
     else if (s.kind === 'wave') { g.fillStyle = 'rgba(200,160,90,.7)'; g.beginPath(); g.ellipse(x, FLOOR - 8, 22, 10, 0, Math.PI, 0); g.fill(); }
     g.restore();
   }
@@ -501,22 +543,23 @@
     var beatOn = onBeat(); g.fillStyle = beatOn ? '#ffd34d' : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(W - 160, 30, beatOn ? 11 : 8, 0, 7); g.fill(); g.font = '12px sans-serif'; g.fillStyle = '#ddd'; g.textAlign = 'right'; g.fillText('berimbau', W - 176, 34);
     if (S.boss.length) { var b = S.boss.reduce(function (a, q) { return a + Math.max(0, q.hp); }, 0), m = S.boss.reduce(function (a, q) { return a + q.max; }, 0); bar(W - 276, 80, 240, 12, b / m, '#9aa0a8', S.bossName); }
     if (h.grabbed.length) banner('Grabbed! Shake ◀ ▶ to get free', 0.5, '#fff');
-    if (S.phase === 'intro') banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + '   Free everyone Babylon has chained');
-    if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.');
+    if (S.phase === 'intro') banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + (S.st.boss === 'fencer' ? '   Home to the new land: keep Babylon from fencing in the gardens' : '   Free everyone Babylon has chained'));
+    if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].tip || (BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.'));
     if (S.phase === 'clear') banner(S.st.name + ' is free!', 1, '#9fe870', 'Bonus ' + S.clearBonus);
     if (h.down) banner(S.lives > 0 ? 'Get up, Ras Randy!' : 'Game over', 1, '#fff');
   }
   function banner(t, a, col, sub) { g.fillStyle = 'rgba(10,14,26,.72)'; g.fillRect(0, H * 0.3, W, sub ? 96 : 64); g.fillStyle = col; g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center'; g.fillText(t, W / 2, H * 0.3 + 44); if (sub) { g.font = '18px sans-serif'; g.fillStyle = '#e8e2d0'; g.fillText(sub, W / 2, H * 0.3 + 78); } }
-  function drawZion() {   // the ending: a roda on green land, everyone freed playing
-    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7ac0e8'); gr.addColorStop(1, '#ffe8a8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(780, 110, 50, 0, 7); g.fill(); g.fillStyle = '#4a8a3a'; g.beginPath(); g.moveTo(0, 360); for (var x = 0; x <= W; x += 30) g.lineTo(x, 330 + Math.sin(x * 0.01) * 26); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-    for (var i = 0; i < 5; i++) { var px = 60 + i * 210; seg(px, 360, px + 10, 200, '#6a4a2a', 8); for (var f = 0; f < 6; f++) { var a = f / 6 * Math.PI * 2; seg(px + 10, 200, px + 10 + Math.cos(a) * 46, 200 + Math.sin(a) * 18 + 10, '#2f7a3a', 6); } }
+  function drawZion() {   // the ending: Zion is home, a roda on the new lava at sunset, with the crack gardens and everyone freed playing
+    sunsetSky(g, W, 330, W * 0.62); for (var lb = 0; lb < 9; lb++) lavaLobe(g, 40 + lb * 115, 372 + (lb % 2) * 8, 150 + hash(lb) * 60, 30 + hash(lb + 4) * 22);
+    g.fillStyle = '#2e3036'; g.fillRect(0, 372, W, H - 372); for (var cb = 0; cb < 4; cb++) cropBed(g, 120 + cb * 240, 392 + (cb % 2) * 6);
+    for (var fn = 0; fn < 14; fn++) fern(g, 30 + fn * 70 + hash(fn) * 30, 380 + hash(fn + 2) * 120, 0.9 + hash(fn + 3) * 0.6, hash(fn + 5) < 0.2);
+    [[90, 372], [880, 368]].forEach(function (pp) { seg(pp[0], pp[1], pp[0] + 4, pp[1] - 70, '#6a4a2a', 6); for (var f = 0; f < 6; f++) { var a = f / 6 * Math.PI * 2; seg(pp[0] + 4, pp[1] - 70, pp[0] + 4 + Math.cos(a) * 30, pp[1] - 70 + Math.sin(a) * 12 + 8, '#2f7a3a', 5); } });   // young niu, planted on the new land
     if (!S.people.length) for (var k = 0; k < 12; k++) S.people.push({ a: k / 12 * Math.PI * 2, ph: Math.random() * 6, skin: SKIN_FREE[k % 6], shirt: SHIRT_FREE[(k + 2) % 6] });
     S.people.forEach(function (q) { var x = W / 2 + Math.cos(q.a) * 300, y = 440 + Math.sin(q.a) * 50, s2 = Math.sin(q.ph * 4); drawRig(x, y, Math.cos(q.a) > 0 ? -1 : 1, pose(54, 0.05, 0.3 * s2, 0.5, -0.3 * s2, 0.5, 2.6, 0.6, -2.6, -0.6), { skin: q.skin, skinB: q.skin, shirt: q.shirt, shirtB: q.shirt, pants: '#efe9d8', pantsB: '#d8d0bc', feet: '#2a2a2a', sc: 0.8 }); });
     drawRig(W / 2, 450, 1, heroPose(S.hero, S.t), RANDY);
     seg(W / 2 + 40, 300, W / 2 + 46, 430, '#7a5a2a', 4); g.fillStyle = '#c89a4a'; g.beginPath(); g.arc(W / 2 + 44, 410, 12, 0, 7); g.fill();   // the berimbau
-    g.fillStyle = '#14233a'; g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.fillText('Babylon fall! Everyone is free.', W / 2, 70);
-    g.font = '20px sans-serif'; g.fillText('Zion: the roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104);
+    g.fillStyle = '#fff6e0'; g.strokeStyle = 'rgba(20,20,40,.55)'; g.lineWidth = 5; g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.strokeText('Babylon fall! Everyone is free.', W / 2, 70); g.fillText('Babylon fall! Everyone is free.', W / 2, 70);
+    g.font = '20px sans-serif'; g.strokeText('Zion: home on the new land. The roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104); g.fillText('Zion: home on the new land. The roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104);
   }
 
   /* ---------- the page: overlay, touch buttons, menus ---------- */
@@ -566,7 +609,7 @@
     var row = el('div', { class: 'akf-row' }), btn = function (t, fn, id, cls) { var b = el('button', { type: 'button', 'data-akf': id, class: cls || '' }, t); b.addEventListener('click', fn); row.appendChild(b); };
     if (kind === 'menu') {
       menu.diff = P.diff in DIFF ? P.diff : menu.diff;
-      p.appendChild(el('h2', {}, "Ras Randy's African Kung Fu")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Five stages, a boss at the end of each. Everyone Babylon has chained, Ras Randy sets free.'));
+      p.appendChild(el('h2', {}, "Ras Randy's African Kung Fu")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Six stages, a boss at the end of each: through Babylon and home to the new land. Everyone Babylon has chained, Ras Randy sets free.'));
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));

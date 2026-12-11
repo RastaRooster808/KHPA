@@ -76,7 +76,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   const coins0 = await P(() => __puna.save.coins);
   const bs = await P(() => { const A = window.AfricanKungFu, d = A._debug, R = { stages: [] };
     const beat = (b) => { b.hp = 0; b.freed = 1; b.state = 'freed'; };
-    for (let n = 1; n <= 5; n++) { d.stage(n); d.step(1/60, 130); const S = d.state(); S.hero.hp = S.hero.max; d.boss(); d.step(1/60, 10);
+    for (let n = 1; n <= 6; n++) { d.stage(n); d.step(1/60, 130); const S = d.state(); S.hero.hp = S.hero.max; d.boss(); d.step(1/60, 10);
       const B = S.boss.slice(); const info = { n, name: S.bossName, count: B.length, hp: B.map(b => b.hp) };
       // land real hits on the first boss: three armadas
       const h = S.hero; h.hurtT = 9; const b0 = B[0]; let hits = 0;
@@ -84,11 +84,12 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
       info.afterHits = b0.hp;
       B.forEach(beat); d.step(1/60, 3); info.phase = S.phase; d.step(1/60, 200); info.next = S.phase === 'zion' ? 'zion' : S.stage; R.stages.push(info); }
     d.step(1/60, 200); R.panel = d.panel(); R.prog = JSON.parse(JSON.stringify(__puna.save.v44.akf)); return R; });
-  bs.stages.forEach(s => check(s.count >= 1 && s.afterHits < s.hp[0] && s.phase === 'clear' && (s.n < 5 ? s.next === s.n + 1 : s.next === 'zion'), 'stage ' + s.n + ': ' + s.name + ' takes hits, is freed, the stage clears', s));
+  bs.stages.forEach(s => check(s.count >= 1 && s.afterHits < s.hp[0] && s.phase === 'clear' && (s.n < 6 ? s.next === s.n + 1 : s.next === 'zion'), 'stage ' + s.n + ': ' + s.name + ' takes hits, is freed, the stage clears', s));
   check(bs.stages[2].count === 2, 'stage 3 brings the Twin Wardens (two bosses)', bs.stages[2].count);
+  check(bs.stages[5].name === 'The Chain Fencer', 'stage 6, the New Land, ends with the Chain Fencer', bs.stages[5].name);
   const coins1 = await P(() => __puna.save.coins);
-  check(bs.panel === 'win' && bs.prog.wins === 1 && bs.prog.stage === 5 && bs.prog.paid.s1 && bs.prog.paid.win1, 'Babylon falls: the win panel, progress saved', { panel: bs.panel, prog: bs.prog });
-  check(coins1 - coins0 === 5 * 10 + 40, 'rewards: 10 KC a stage the first time, 40 for the win', coins1 - coins0);
+  check(bs.panel === 'win' && bs.prog.wins === 1 && bs.prog.stage === 6 && bs.prog.paid.s1 && bs.prog.paid.s6 && bs.prog.paid.win1, 'Babylon falls: the win panel, progress saved', { panel: bs.panel, prog: bs.prog });
+  check(coins1 - coins0 === 6 * 10 + 40, 'rewards: 10 KC a stage the first time, 40 for the win', coins1 - coins0);
   // again: no double pay
   const again = await P(() => { const d = window.AfricanKungFu._debug; const c0 = __puna.save.coins; d.start({ diff: 'normal', stage: 1 }); d.step(1/60, 130); d.boss(); d.state().boss.forEach(b => { b.hp = 0; b.freed = 1; b.state = 'freed'; }); d.step(1/60, 3); return __puna.save.coins - c0; });
   check(again === 0, 'a stage cleared again pays nothing more', again);
