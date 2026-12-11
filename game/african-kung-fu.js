@@ -1,0 +1,628 @@
+/* Ras Randy's African Kung Fu: a side-scrolling capoeira fighter in Pāhoa (v4.4; self-contained module, Canvas 2D, no libraries).
+ * Our own game in the side-scrolling martial-arts genre: the art, names, stages, enemies and bosses are original to Explore the ʻĀina.
+ * Ras Randy (who okayed his name and likeness) is the hero.
+ *
+ *   AfricanKungFu.open({ progress, onChange, onReward: function (kc, why) {}, onClose, audio: AudioContext|null, touch: bool })
+ *   AfricanKungFu.isOpen(), AfricanKungFu.isPlaying(), AfricanKungFu.close()
+ *   progress = { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }
+ *     (the module updates this object and calls onChange so the game can save it)
+ *
+ * How it plays: five stages through Babylon (the Gate, the Iron Works, the Cane Road, the Jail, the Tower), alternating left
+ * and right, each ending with a boss. Babylon here is made up: its guards and bosses are bound in chains and drained grey,
+ * and every one Ras Randy beats is set free (the chains break, their colour comes back and they dance off). Nobody gets hurt.
+ * Moves are capoeira: the ginga (the rocking step) when standing, Martelo (kick), Rasteira (sweep, crouching), Armada (the
+ * 360° spin kick: hits both sides), Meia lua de compasso (crouching spin: the strongest), Aú (cartwheel: over low attacks) and
+ * Vôo do morcego (kick in the air). Crouch (esquiva) under high throws. A guard who grabs you drains energy: shake ◀ ▶ to get
+ * free. The berimbau sets the rhythm: hits on the beat score double and fill the Axé meter; full Axé opens the roda, which
+ * frees every guard on screen. The ending: Zion, a roda where everyone freed plays. Then round 2, harder.
+ * Controls: ← → (or A D) move, ↓ (S) crouch, ↑ (W) aú, J or Z kick, K or X spin, Space axé, Esc or P pause. Gamepad: stick or
+ * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet: a d-pad on the left, Kick and Spin on the right.
+ */
+(function () {
+  'use strict';
+  var W = 960, H = 540, FLOOR = 456, GRAV = 1650, BPM = 100, BEAT = 60 / BPM;
+  var root = null, cv = null, g = null, ui = {}, opts = {}, P = null, S = null, raf = 0, last = 0, keys = {}, tdown = {}, padWas = {}, scale = 1, ann = null, panel = null;
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var DIFF = { easy: { hp: 150, foe: 0.75, cap: 3, time: 260, shake: 3, grab: 7, label: 'Easy' }, normal: { hp: 110, foe: 1, cap: 4, time: 210, shake: 5, grab: 10, label: 'Normal' }, hard: { hp: 95, foe: 1.3, cap: 5, time: 170, shake: 7, grab: 13, label: 'Hard' } };
+  var STAGES = [
+    { name: 'Babylon Gate', len: 3200, rate: 1.8, mix: { guard: 1, thrower: 0.35 }, boss: 'chainmaster', sky: ['#2a1d3a', '#c8643a'], floor: '#5d5a63' },
+    { name: 'The Iron Works', len: 3400, rate: 1.6, mix: { guard: 1, thrower: 0.4, wheel: 0.35, shackle: 0.35 }, boss: 'overseer', sky: ['#1c0e0e', '#7a2a1a'], floor: '#4a4644' },
+    { name: 'The Cane Road', len: 3600, rate: 1.5, mix: { guard: 1, thrower: 0.4, lookout: 0.6, wheel: 0.2 }, boss: 'twins', sky: ['#3a2a4a', '#e0a050'], floor: '#8a4a2a' },
+    { name: 'Babylon Jail', len: 3600, rate: 1.4, mix: { guard: 1.2, thrower: 0.5, lookout: 0.5, shackle: 0.4 }, boss: 'jailer', sky: ['#0a1022', '#24345a'], floor: '#6a6a6a' },
+    { name: 'Tower of Babylon', len: 3800, rate: 1.25, mix: { guard: 1.2, thrower: 0.6, lookout: 0.6, wheel: 0.3, shackle: 0.3 }, boss: 'baron', sky: ['#120a1e', '#4a2a5a'], floor: '#2a2430' }];
+  var BOSS = {
+    chainmaster: { name: 'The Chainmaster', hp: 10, sc: 1.25, sp: 80, atk: ['swingHigh', 'sweepLow'], gap: 1.6, coat: '#55606e' },
+    overseer: { name: 'The Iron Overseer', hp: 14, sc: 1.5, sp: 62, atk: ['charge', 'stomp', 'weight'], gap: 1.7, coat: '#4a4f58' },
+    twins: { name: 'The Twin Wardens', hp: 7, sc: 1.18, sp: 95, atk: ['baton', 'sweepLow'], gap: 1.5, coat: '#5a6672' },
+    jailer: { name: 'The Jailer', hp: 16, sc: 1.4, sp: 70, atk: ['keyring', 'keys', 'sweepLow'], gap: 1.45, coat: '#4e5560' },
+    baron: { name: 'The Babylon Baron', hp: 22, sc: 1.45, sp: 75, atk: ['coinsHigh', 'coinsLow', 'swingHigh', 'sweepLow', 'summon'], gap: 1.25, coat: '#3a3440' } };
+  var MOVES = {
+    martelo: { name: 'Martelo', dur: 0.26, on: [0.06, 0.17], reach: 78, hi: ['high', 'mid'], dmg: 1, knock: 50 },
+    rasteira: { name: 'Rasteira', dur: 0.34, on: [0.08, 0.24], reach: 90, hi: ['low'], dmg: 1, knock: 30 },
+    armada: { name: 'Armada', dur: 0.46, on: [0.12, 0.34], reach: 98, hi: ['high', 'mid'], dmg: 2, knock: 90, both: true },
+    compasso: { name: 'Meia lua de compasso', dur: 0.52, on: [0.18, 0.4], reach: 108, hi: ['mid', 'low'], dmg: 3, knock: 120 },
+    morcego: { name: 'Vôo do morcego', dur: 0.32, on: [0.04, 0.26], reach: 76, hi: ['high', 'mid', 'low'], dmg: 2, knock: 80 } };
+  var FOE = { guard: { pts: 100, hp: 1, sp: 105, w: 34 }, thrower: { pts: 300, hp: 2, sp: 95, w: 34 }, lookout: { pts: 200, hp: 1, sp: 150, w: 26 } };
+  var SKIN_FREE = ['#8d5a3b', '#c48e64', '#5a3a26', '#e0b48a', '#7a4a2a', '#a86c44'];
+  var SHIRT_FREE = ['#d4af37', '#2f8a4a', '#c8322a', '#2a6ab0', '#e07a2a', '#7a3a9a'];
+
+  /* ---------- sound: the berimbau and caxixi on the game's audio context, plus short effects ---------- */
+  var noiseBuf = null;
+  function AC() { var a = opts.audio; return a && a.state === 'running' ? a : null; }
+  function noise(a) { if (noiseBuf) return noiseBuf; var b = a.createBuffer(1, Math.floor(a.sampleRate * 0.3), a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return (noiseBuf = b); }
+  function berimbau(t, kind) {   // dong (open string), ding (pressed with the stone), tch (buzz)
+    var a = AC(); if (!a) return; try {
+      if (kind === 'tch' || kind === 'cax') { var s = a.createBufferSource(), bp = a.createBiquadFilter(), gn = a.createGain(); s.buffer = noise(a); bp.type = 'bandpass'; bp.frequency.value = kind === 'cax' ? 6500 : 2600; bp.Q.value = kind === 'cax' ? 1.2 : 4; s.connect(bp); bp.connect(gn); gn.connect(a.destination);
+        gn.gain.setValueAtTime(kind === 'cax' ? 0.05 : 0.11, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'cax' ? 0.05 : 0.07)); s.start(t); s.stop(t + 0.1); return; }
+      var f = kind === 'dong' ? 196 : 220, o = a.createOscillator(), lp = a.createBiquadFilter(), g2 = a.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.03, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+      lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(2200, t + 0.18); lp.frequency.exponentialRampToValueAtTime(700, t + 0.45);   // the gourd opening off the belly: the "wah"
+      o.connect(lp); lp.connect(g2); g2.connect(a.destination); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); o.start(t); o.stop(t + 0.6);
+    } catch (e) { }
+  }
+  var PATTERN = ['tch', 'tch', 'dong', null, 'ding', null, 'tch', 'tch'];   // eighth notes, one bar of four beats (our own pattern)
+  function sfx(kind) {
+    var a = AC(); if (!a) return; try {
+      var t = a.currentTime, o = a.createOscillator(), gn = a.createGain(); o.connect(gn); gn.connect(a.destination);
+      var set = { hit: ['sine', 190, 70, 0.12, 0.2], free: ['sine', 880, 1320, 0.28, 0.1], hurt: ['sawtooth', 230, 90, 0.25, 0.07], brk: ['square', 1500, 900, 0.06, 0.05], boss: ['sawtooth', 110, 150, 0.5, 0.07], clear: ['triangle', 523, 1046, 0.5, 0.1], axe: ['sine', 300, 1200, 0.6, 0.12], grab: ['square', 120, 100, 0.2, 0.05], au: ['triangle', 400, 700, 0.18, 0.05] }[kind] || ['sine', 440, 440, 0.1, 0.05];
+      o.type = set[0]; o.frequency.setValueAtTime(set[1], t); o.frequency.exponentialRampToValueAtTime(set[2], t + set[3]);
+      gn.gain.setValueAtTime(set[4], t); gn.gain.exponentialRampToValueAtTime(0.0001, t + set[3] + 0.05); o.start(t); o.stop(t + set[3] + 0.08);
+      if (kind === 'free' || kind === 'brk') berimbau(t + 0.01, 'tch');
+    } catch (e) { }
+  }
+  function clock() { var a = AC(); return S && S.audioClock && a ? a.currentTime : performance.now() / 1000; }
+  function musicTick() {
+    if (!S || !S.mus) return; var a = AC(), m = S.mus;
+    if (!!a !== S.audioClock) { S.audioClock = !!a; m.t0 = clock(); m.next = m.t0; m.step = 0; }   // the clock changed (audio started): start the bar again
+    var now = clock(); if (m.next < now - 0.5) { m.next = now; }
+    while (m.next < now + 0.12) { var k = PATTERN[m.step % 8]; if (a) { if (k) berimbau(m.next, k); berimbau(m.next, 'cax'); } m.step++; m.next += BEAT / 2; }
+  }
+  var beatOff = false;   // tests only
+  function onBeat() { if (!S || !S.mus || beatOff) return false; var ph = ((clock() - S.mus.t0) % BEAT + BEAT) % BEAT; return ph < 0.11 || ph > BEAT - 0.11; }
+
+  /* ---------- the run ---------- */
+  function newHero() { return { x: 0, y: 0, vy: 0, vx: 0, face: 1, air: false, crouch: false, act: null, hp: 100, max: 100, hurtT: 0, flash: 0, grabbed: [], shakes: 0, lastDir: 0, walkPh: 0, auT: 0, down: 0 }; }
+  function startRun(cfg) {
+    var d = DIFF[cfg.diff] || DIFF.normal; P.diff = cfg.diff in DIFF ? cfg.diff : 'normal';
+    S = { diff: d, round: cfg.round || 1, stage: cfg.stage || 1, score: cfg.score || 0, lives: 3, freed: 0, hero: newHero(), foes: [], shots: [], fx: [], people: [], phase: 'intro', t: 0, axe: 0, paused: false, shake: 0, audioClock: !!AC(), mus: null };
+    S.mus = { t0: clock(), next: clock(), step: 0 }; P.plays = (P.plays | 0) + 1; changed(); loadStage(S.stage);
+  }
+  function stageDef(n) { return STAGES[(n - 1) % STAGES.length]; }
+  function loadStage(n) {
+    var st = stageDef(n), h = S.hero, d = S.diff; S.stage = n; S.st = st; S.dir = n % 2 ? 1 : -1; S.len = st.len + (S.round - 1) * 200;
+    S.foes = []; S.shots = []; S.fx = []; S.arena = false; S.boss = []; S.bossIn = 0; S.cleared = false; S.phase = 'intro'; S.t = 0; S.time = d.time; S.spawnT = 1.6; S.hazT = 4; S.uid = 1;
+    h.max = d.hp; h.hp = h.max; h.act = null; h.grabbed = []; h.air = false; h.y = 0; h.vy = 0; h.vx = 0; h.crouch = false; h.hurtT = 1; h.down = 0;
+    h.x = S.dir > 0 ? 80 : S.len - 80; h.face = S.dir; S.cam = camFor(h.x); S.cells = [];
+    for (var i = 0; i < 6; i++) S.cells.push({ x: S.dir > 0 ? S.len - 120 - i * 130 : 120 + i * 130, open: 0 });
+    bgCache = null; say('Stage ' + n + ': ' + st.name + '. ' + (S.dir > 0 ? 'Head right.' : 'Head left.'));
+  }
+  function camFor(x) { var c = x - W / 2; if (S.arena) c = S.dir > 0 ? S.len - W : 0; return Math.max(0, Math.min(S.len - W, c)); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* input: keys, touch buttons and gamepads, merged */
+  var KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowDown: 'd', KeyS: 'd', ArrowUp: 'u', KeyW: 'u', KeyJ: 'k', KeyZ: 'k', KeyK: 's', KeyX: 's', Space: 'x' };
+  var held = {}, edge = {};
+  function readInput() {
+    var st = { l: 0, r: 0, d: 0, u: 0, k: 0, s: 0, x: 0 };
+    Object.keys(KEYS).forEach(function (c) { if (keys[c]) st[KEYS[c]] = 1; });
+    Object.keys(st).forEach(function (a) { if (tdown[a]) st[a] = 1; });
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [], pd = null; for (var i = 0; pads && i < pads.length; i++) if (pads[i]) { pd = pads[i]; break; }
+    if (pd) { var b = function (n) { return pd.buttons[n] && pd.buttons[n].pressed; }, ax = pd.axes[0] || 0, ay = pd.axes[1] || 0;
+      if (ax < -0.4 || b(14)) st.l = 1; if (ax > 0.4 || b(15)) st.r = 1; if (ay > 0.5 || b(13)) st.d = 1; if (ay < -0.6 || b(12) || b(2) || b(3)) st.u = 1; if (b(0)) st.k = 1; if (b(1)) st.s = 1; if (b(4) || b(5)) st.x = 1;
+      if (b(9) && !padWas.start) togglePause(); padWas.start = !!b(9); }
+    Object.keys(st).forEach(function (a) { edge[a] = st[a] && !held[a]; held[a] = st[a]; });
+    return st;
+  }
+
+  function spawnFoe(kind, side) {
+    var f = FOE[kind], d = S.diff, x = side > 0 ? S.cam + W + 40 : S.cam - 40;
+    var o = { id: S.uid++, kind: kind, x: x, y: 0, vy: 0, face: side > 0 ? -1 : 1, hp: f.hp + (S.round > 1 && kind !== 'lookout' ? 1 : 0), sp: f.sp * (0.9 + Math.random() * 0.25) * (d.foe > 1 ? 1.12 : d.foe < 1 ? 0.88 : 1), w: f.w, state: 'walk', t: 0, cd: rnd(0.8, 1.6), stun: 0, flash: 0,
+      skin: SKIN_FREE[(Math.random() * SKIN_FREE.length) | 0], shirt: SHIRT_FREE[(Math.random() * SHIRT_FREE.length) | 0], ph: Math.random() * 6 };
+    S.foes.push(o); return o;
+  }
+  function spawnHazard(kind) {
+    var h = S.hero, ahead = S.dir;
+    if (kind === 'wheel') { var sx = ahead > 0 ? S.cam + W + 30 : S.cam - 30; S.shots.push({ kind: 'wheel', x: sx, y: 16, vx: -ahead * (250 + 40 * S.diff.foe), vy: 0, h: 'low', r: 16, spin: 0 }); }
+    else { var tx = h.x + ahead * rnd(30, 150); S.shots.push({ kind: 'shackle', x: tx, y: 560, vx: 0, vy: 0, h: 'high', r: 14, warn: 0.75 }); }
+  }
+  function pickKind(mix) { var tot = 0, k; for (k in mix) tot += mix[k]; var r = Math.random() * tot; for (k in mix) { r -= mix[k]; if (r <= 0) return k; } return 'guard'; }
+
+  function zonesOf(o) { if (o.boss) return ['high', 'mid', 'low']; if (o.kind === 'lookout') return o.y > 30 ? ['mid', 'high'] : ['low']; return ['high', 'mid', 'low']; }
+  function heroBand(h) { if (h.air) return [h.y + 10, h.y + 80]; return h.crouch || (h.act && (h.act.mv === 'rasteira' || h.act.mv === 'compasso')) ? [0, 70] : [0, 120]; }
+  var BAND = { low: [0, 42], mid: [42, 88], high: [88, 128] };
+  function bandHit(band, h2) { var b = BAND[h2]; return band[1] > b[0] && band[0] < b[1]; }
+
+  function hurtHero(dmg, fromX, why) {
+    var h = S.hero; if (h.hurtT > 0 || h.down || S.phase !== 'play') return false;
+    h.hp -= dmg; h.hurtT = 0.9; h.flash = 0.3; h.act = null; var dir = h.x < fromX ? -1 : 1; h.x += dir * 36; if (!reduce) S.shake = 0.25; sfx('hurt');
+    if (h.grabbed.length) { h.grabbed.forEach(function (f) { f.state = 'walk'; f.stun = 0.6; f.x += (f.x < h.x ? -60 : 60); }); h.grabbed = []; }
+    if (h.hp <= 0) { h.hp = 0; heroDown(); } else if (why) say(why);
+    return true;
+  }
+  function heroDown() {
+    var h = S.hero; h.down = 2.2; S.lives--; h.grabbed = []; say(S.lives > 0 ? 'Ras Randy is down. ' + S.lives + (S.lives === 1 ? ' life' : ' lives') + ' left: the stage starts again.' : 'Game over.');
+  }
+  function freeFoe(o, why) {
+    if (o.freed) return; o.freed = 1.6; o.state = 'freed'; o.t = 0; S.freed++; P.freed = (P.freed | 0) + 1;
+    var pts = (o.boss ? 2000 * S.stage : FOE[o.kind].pts) * (why === 'beat' ? 2 : 1) * S.round; S.score += pts; S.axe = Math.min(100, S.axe + (o.boss ? 30 : 9));
+    pop(o.x, o.boss ? 170 : 130, o.boss ? 'Free! +' + pts : (why === 'beat' ? 'On the beat! ×2  ' : 'Free! ') + '+' + pts, why === 'beat' ? '#ffd34d' : '#9fe870');
+    for (var i = 0; i < (o.boss ? 16 : 7); i++) S.fx.push({ k: 'link', x: o.x, y: 70 + Math.random() * 40, vx: rnd(-220, 220), vy: rnd(200, 520), t: 1.2, r: Math.random() * 6 });
+    sfx('free'); changed();
+  }
+  function pop(x, y, txt, col) { S.fx.push({ k: 'txt', x: x, y: y, t: 1.2, txt: txt, col: col || '#fff' }); }
+
+  /* hero attacks against foes, bosses and shots */
+  function moveHits(h) {
+    var a = h.act, m = MOVES[a.mv]; if (a.t < m.on[0] || a.t > m.on[1]) return;
+    var targets = S.foes.concat(S.boss);
+    targets.forEach(function (o) {
+      if (o.freed || a.hits[o.id]) return; var dx = o.x - h.x, side = dx * h.face;
+      if (!m.both && side < -12) return; if (Math.abs(dx) > m.reach + (o.w || 30) / 2 * (o.sc || 1)) return;
+      var zs = zonesOf(o); if (!m.hi.some(function (z) { return zs.indexOf(z) >= 0; })) return;
+      if (o.boss && o.state === 'charge' && m.mv !== 'armada' && m.mv !== 'compasso' && a.mv !== 'armada' && a.mv !== 'compasso') return;   // only a spin stops a charge
+      a.hits[o.id] = 1; var beat = onBeat(), dmg = m.dmg + (beat ? 1 : 0);
+      if (beat) S.axe = Math.min(100, S.axe + 6);
+      o.hp -= dmg; o.flash = 0.18; o.x += (dx >= 0 ? 1 : -1) * m.knock * (o.boss ? 0.3 : 1); sfx('hit');
+      if (o.hp <= 0) freeFoe(o, beat ? 'beat' : ''); else { o.stun = o.boss ? 0.25 : 0.45; if (o.boss && o.state !== 'atk') { o.state = 'walk'; o.cd = Math.max(o.cd, 0.6); } if (beat) pop(o.x, 140, 'On the beat!', '#ffd34d'); }
+      if (h.grabbed.indexOf(o) >= 0) h.grabbed.splice(h.grabbed.indexOf(o), 1);
+    });
+    S.shots.forEach(function (s) {
+      if (s.dead || !s.breakable && s.kind !== 'wheel' && s.kind !== 'bola' && s.kind !== 'key' && s.kind !== 'coin' && s.kind !== 'shackle') return;
+      var dx = s.x - h.x; if (!m.both && dx * h.face < -10) return; if (Math.abs(dx) > m.reach + s.r) return;
+      if (m.hi.indexOf(s.h) < 0) return; s.dead = true; S.score += 50 * S.round; S.axe = Math.min(100, S.axe + 4); pop(s.x, 110, '+50', '#cfe'); sfx('brk');
+      for (var i = 0; i < 4; i++) S.fx.push({ k: 'link', x: s.x, y: (s.y || 20), vx: rnd(-160, 160), vy: rnd(150, 400), t: 0.9, r: Math.random() * 6 });
+    });
+  }
+  function startMove(h, mv) { h.act = { mv: mv, t: 0, hits: {} }; pop(h.x, h.air ? h.y + 150 : 150, MOVES[mv].name, '#f2c14e'); }
+  function roda() {   // full Axé: the roda frees every guard on screen and stuns the boss
+    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); say('Axé! The roda frees everyone around Ras Randy.');
+    S.foes.forEach(function (o) { if (!o.freed && Math.abs(o.x - S.hero.x) < W) freeFoe(o, ''); });
+    S.shots.forEach(function (s) { s.dead = true; });
+    S.boss.forEach(function (b) { if (!b.freed) { b.hp -= 3; b.stun = 1.6; b.state = 'walk'; b.flash = 0.3; if (b.hp <= 0) freeFoe(b, ''); } });
+    S.hero.grabbed = []; S.axe = 0;
+  }
+
+  function updateHero(dt, inp) {
+    var h = S.hero; h.hurtT = Math.max(0, h.hurtT - dt); h.flash = Math.max(0, h.flash - dt);
+    if (h.down) { h.down -= dt; if (h.down <= 0) { h.down = 0; if (S.lives > 0) loadStage(S.stage); else gameOver(); } return; }
+    if (h.grabbed.length) {   // shake free
+      h.hp -= S.diff.grab * h.grabbed.length * dt; h.crouch = false; h.act = null;
+      var pressed = (edge.l && h.lastDir !== -1) || (edge.r && h.lastDir !== 1) || edge.k || edge.s || edge.u || edge.d;
+      if (edge.l) h.lastDir = -1; if (edge.r) h.lastDir = 1;
+      if (pressed) { h.shakes++; if (!reduce) S.shake = 0.08; }
+      if (h.shakes >= S.diff.shake) { h.grabbed.forEach(function (f) { f.state = 'walk'; f.stun = 0.9; f.x += (f.x < h.x ? -70 : 70); }); h.grabbed = []; h.shakes = 0; pop(h.x, 150, 'Shook free!', '#fff'); h.hurtT = 0.5; }
+      if (h.hp <= 0) { h.hp = 0; heroDown(); }
+      return;
+    }
+    if (edge.x && S.axe >= 100) roda();
+    if (h.act) { h.act.t += dt; moveHits(h); if (h.act && h.act.t >= MOVES[h.act.mv].dur) h.act = null; }
+    if (h.air) {
+      h.x += h.vx * dt; h.y -= h.vy * dt; h.vy += GRAV * dt; h.auT += dt;
+      if (!h.act && edge.k) startMove(h, 'morcego');
+      if (h.y <= 0) { h.y = 0; h.air = false; h.vx = 0; h.vy = 0; if (h.act && h.act.mv === 'morcego') h.act = null; }
+    } else if (!h.act) {
+      h.crouch = !!inp.d;
+      if (edge.u) { h.air = true; h.crouch = false; h.vy = -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * 230; if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); }
+      else if (edge.k) startMove(h, h.crouch ? 'rasteira' : 'martelo');
+      else if (edge.s) startMove(h, h.crouch ? 'compasso' : 'armada');
+      else if (!h.crouch) { var dir = inp.l && !inp.r ? -1 : inp.r && !inp.l ? 1 : 0; if (dir) { h.face = dir; h.x += dir * 185 * dt; h.walkPh += dt * 9; } }
+      else { if (inp.l && !inp.r) h.face = -1; else if (inp.r && !inp.l) h.face = 1; }
+    }
+    var lo = S.arena ? (S.dir > 0 ? S.len - W + 20 : 20) : 20, hi = S.arena ? (S.dir > 0 ? S.len - 20 : W - 20) : S.len - 20; h.x = Math.max(lo, Math.min(hi, h.x));
+  }
+
+  function updateFoes(dt) {
+    var h = S.hero, d = S.diff;
+    S.foes.forEach(function (o) {
+      o.t += dt; o.flash = Math.max(0, o.flash - dt); o.ph += dt * 6;
+      if (o.freed) { o.freed -= dt; o.x += (o.x > h.x ? 1 : -1) * 150 * dt; o.face = o.x > h.x ? 1 : -1; return; }
+      if (o.stun > 0) { o.stun -= dt; return; }
+      var dx = h.x - o.x, ad = Math.abs(dx); o.face = dx >= 0 ? 1 : -1;
+      if (o.kind === 'guard') {
+        if (o.state === 'grab') { o.x = h.x - o.face * 26; return; }
+        if (ad > 26) o.x += o.face * o.sp * dt;
+        else if (!h.down && !h.air && h.hurtT <= 0 && S.phase === 'play' && h.grabbed.length < 2) { o.state = 'grab'; h.grabbed.push(o); h.act = null; h.shakes = 0; sfx('grab'); say('Grabbed! Shake left and right to get free.'); }
+      } else if (o.kind === 'thrower') {
+        var want = 250 + (o.id % 3) * 30;
+        if (o.state === 'tele') { if (o.t >= 0.5) { o.state = 'walk'; o.cd = rnd(1.5, 2.4) / d.foe; S.shots.push({ kind: 'bola', x: o.x + o.face * 24, y: o.hiT === 'high' ? 108 : 22, vx: o.face * (300 + 40 * d.foe), vy: 0, h: o.hiT, r: 13, spin: 0 }); } return; }
+        if (ad > want + 30) o.x += o.face * o.sp * dt; else if (ad < want - 60) o.x -= o.face * o.sp * 0.6 * dt;
+        o.cd -= dt; if (o.cd <= 0 && ad < 520) { o.state = 'tele'; o.t = 0; o.hiT = Math.random() < 0.5 ? 'high' : 'low'; }
+      } else if (o.kind === 'lookout') {
+        if (o.y > 0 || o.vy) { o.x += o.vx * dt; o.y -= o.vy * dt; o.vy += GRAV * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.vx = 0; o.cd = rnd(0.5, 1.1); }
+          if (Math.abs(o.x - h.x) < 24 && bandHit(heroBand(h), o.y > 60 ? 'high' : o.y > 25 ? 'mid' : 'low') && hurtHero(7, o.x, 'A lookout jumped on Ras Randy.')) { o.vx = -o.face * 160; o.vy = -300; o.y = Math.max(o.y, 1); }
+          return; }
+        o.cd -= dt; if (ad > 120) o.x += o.face * o.sp * dt * (0.6 + 0.4 * Math.abs(Math.sin(o.ph))); else if (o.cd <= 0) { o.vy = -560; o.y = 0.5; o.vx = o.face * Math.min(260, ad * 2.4); }
+        if (ad < 22 && o.y === 0) hurtHero(5, o.x, 'A lookout bumped Ras Randy.');
+      }
+    });
+    S.foes = S.foes.filter(function (o) { return !(o.freed && o.freed <= 0) && o.x > S.cam - 300 && o.x < S.cam + W + 300; });
+    h.grabbed = h.grabbed.filter(function (o) { return S.foes.indexOf(o) >= 0 && !o.freed; });
+  }
+
+  function updateShots(dt) {
+    var h = S.hero, band = heroBand(h);
+    S.shots.forEach(function (s) {
+      if (s.dead) return;
+      if (s.kind === 'shackle') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.7 * dt; s.y -= s.vy * dt; s.h = s.y > 88 ? 'high' : s.y > 42 ? 'mid' : 'low'; if (s.y <= 0) { s.dead = true; for (var i = 0; i < 3; i++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); sfx('brk'); return; }
+        if (Math.abs(s.x - h.x) < 24 && s.y < band[1] && s.y > band[0] && hurtHero(8, s.x, 'A falling shackle hit Ras Randy.')) s.dead = true; return; }
+      if (s.kind === 'weight') { s.t += dt; var p = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.x1 - s.x0) * p; s.y = 4 * 190 * p * (1 - p) + 10; s.h = s.y > 88 ? 'high' : 'low'; if (p >= 1) { s.dead = true; if (!reduce) S.shake = 0.15; if (Math.abs(s.x - h.x) < 40 && !h.air) hurtHero(10, s.x, 'The iron weight landed on Ras Randy.'); } return; }
+      if (s.kind === 'key') { s.t += dt; if (s.t > s.back && !s.ret) { s.ret = true; s.vx = -s.vx; s.y = 22; s.h = 'low'; } }
+      if (s.kind === 'wave') { s.t += dt; if (s.t > 1.6) s.dead = true; }
+      s.x += s.vx * dt; s.spin = (s.spin || 0) + dt * 12;
+      if (s.x < S.cam - 200 || s.x > S.cam + W + 200) { s.dead = true; return; }
+      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit Ras Randy.', wheel: 'An iron wheel hit Ras Randy.' }[s.kind])) s.dead = true; }
+    });
+    S.shots = S.shots.filter(function (s) { return !s.dead; });
+  }
+
+  /* bosses: walk in, telegraph, attack; every hit breaks a chain; at zero they're free too */
+  function spawnBoss() {
+    var bt = S.st.boss, B = BOSS[bt], x = S.dir > 0 ? S.len - 120 : 120, n = B.name;
+    var mk = function (dx, sub) { var b = { id: S.uid++, boss: true, type: bt, sub: sub || 0, x: x + dx, y: 0, face: -S.dir, hp: B.hp + (S.round - 1) * 4, max: B.hp + (S.round - 1) * 4, sc: B.sc, w: 40, state: 'walk', t: 0, cd: 1.4, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : S.diff.foe < 1 ? 0.9 : 1), skin: SKIN_FREE[(Math.random() * 6) | 0], shirt: SHIRT_FREE[(Math.random() * 6) | 0], ph: 0, summoned: false }; S.boss.push(b); return b; };
+    if (B.atk && bt === 'twins') { mk(0, 0); mk(-S.dir * -0, 1).x = S.dir > 0 ? S.len - W + 60 : W - 60; } else mk(0);
+    S.bossName = n; S.bossIn = 2.2; sfx('boss'); say(n + '!');
+  }
+  function bossAttack(b) {
+    var B = BOSS[b.type], list = B.atk.slice(), h = S.hero;
+    if (b.type === 'twins') list = b.sub ? ['sweepLow', 'sweepLow', 'baton'] : ['baton', 'baton', 'sweepLow'];
+    if (b.type === 'baron') { if (b.hp > b.max / 2 || b.summoned) list = list.filter(function (k) { return k !== 'summon'; }); }
+    var k = list[(Math.random() * list.length) | 0], ad = Math.abs(h.x - b.x);
+    if ((k === 'swingHigh' || k === 'sweepLow' || k === 'baton' || k === 'keyring') && ad > 200) k = b.type === 'overseer' ? 'weight' : b.type === 'jailer' ? 'keys' : b.type === 'baron' ? (Math.random() < 0.5 ? 'coinsHigh' : 'coinsLow') : k;
+    b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false;
+  }
+  function updateBoss(dt) {
+    var h = S.hero;
+    if (S.bossIn > 0) S.bossIn -= dt;
+    S.boss.forEach(function (b) {
+      b.t += dt; b.flash = Math.max(0, b.flash - dt); b.ph += dt * 5;
+      if (b.freed) { b.freed = Math.max(0.01, b.freed - dt * 0.4); return; }
+      if (b.stun > 0) { b.stun -= dt; return; }
+      var dx = h.x - b.x, ad = Math.abs(dx), B = BOSS[b.type];
+      if (b.state === 'walk') { b.face = dx >= 0 ? 1 : -1; var pref = b.type === 'baron' ? 125 : 95; if (ad > pref) b.x += b.face * b.sp * dt; else if (ad < 70) b.x -= b.face * b.sp * 0.5 * dt;
+        b.cd -= dt; if (b.cd <= 0 && S.bossIn <= 0) bossAttack(b); return; }
+      if (b.state === 'tele') { if (b.t >= (b.atk === 'charge' ? 0.7 : 0.55)) { b.state = b.atk === 'charge' ? 'charge' : 'atk'; b.t = 0; fireBoss(b); } return; }
+      if (b.state === 'charge') { b.x += b.face * 430 * dt; var lim = S.dir > 0 ? [S.len - W + 40, S.len - 40] : [40, W - 40];
+        if (!b.hitDone && ad < 40 && !(h.air && h.y > 45)) { b.hitDone = true; hurtHero(14, b.x, 'The Iron Overseer charged into Ras Randy.'); }
+        if (b.t > 0.85 || b.x < lim[0] || b.x > lim[1]) { b.x = Math.max(lim[0], Math.min(lim[1], b.x)); b.state = 'walk'; b.cd = B.gap / S.diff.foe; b.stun = 0.5; } return; }
+      if (b.state === 'atk') {
+        if (!b.hitDone && b.t > 0.08) { b.hitDone = true; var band = heroBand(h), reach = b.atk === 'baton' ? 120 : 175;
+          if ((b.atk === 'swingHigh' || b.atk === 'keyring' || b.atk === 'baton') && ad < reach && dx * b.face > -20 && bandHit(band, 'high') && (b.atk !== 'baton' || bandHit(band, 'mid'))) hurtHero(b.atk === 'baton' ? 10 : 12, b.x, B.name + ' swung high. Crouch under it.');
+          if (b.atk === 'sweepLow' && ad < 175 && dx * b.face > -20 && bandHit(band, 'low')) hurtHero(12, b.x, B.name + ' swept low. Cartwheel over it.'); }
+        if (b.t > 0.45) { b.state = 'walk'; b.cd = (B.gap + Math.random() * 0.6) / S.diff.foe; } }
+    });
+    if (S.boss.length && S.boss.every(function (b) { return b.freed; }) && !S.cleared) { S.cleared = true; S.phase = 'clear'; S.t = 0; stageClear(); }
+  }
+  function fireBoss(b) {
+    var h = S.hero, k = b.atk, sp = 330 * (S.diff.foe > 1 ? 1.12 : 1);
+    if (k === 'stomp') { [-1, 1].forEach(function (s) { S.shots.push({ kind: 'wave', x: b.x + s * 30, y: 10, vx: s * 360, h: 'low', r: 18, t: 0 }); }); if (!reduce) S.shake = 0.3; sfx('hit'); }
+    if (k === 'weight') S.shots.push({ kind: 'weight', x0: b.x, x1: h.x, x: b.x, y: 80, t: 0, dur: 1.0, h: 'high', r: 18 });
+    if (k === 'keys') S.shots.push({ kind: 'key', x: b.x + b.face * 30, y: 108, vx: b.face * 380, h: 'high', r: 15, t: 0, back: 1.0 });
+    if (k === 'coinsHigh' || k === 'coinsLow') S.shots.push({ kind: 'coin', x: b.x + b.face * 30, y: k === 'coinsHigh' ? 108 : 22, vx: b.face * sp, h: k === 'coinsHigh' ? 'high' : 'low', r: 15 });
+    if (k === 'summon') { b.summoned = true; spawnFoe('guard', 1); spawnFoe('guard', -1); say('The Baron called his guards.'); }
+  }
+
+  function stageClear() {
+    var h = S.hero, bonus = Math.round(S.time) * 10 + Math.round(h.hp) * 5; S.score += bonus; sfx('clear');
+    S.clearBonus = bonus; var key = 's' + S.stage + (S.round > 1 ? 'r' + S.round : '');
+    var reached = (S.round - 1) * STAGES.length + S.stage; if (reached > (P.best | 0)) P.best = reached;
+    if (S.stage < STAGES.length && S.stage + 1 > (P.stage | 0)) P.stage = Math.min(STAGES.length, S.stage + 1);
+    if (S.score > (P.hi | 0)) P.hi = S.score;
+    if (!P.paid[key] && S.round === 1) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(10, 'African Kung Fu: ' + S.st.name + ' cleared'); } catch (e) { } }
+    say(S.st.name + ' cleared. Bonus ' + bonus + '.'); changed();
+  }
+  function nextStage() {
+    if (S.stage >= STAGES.length) { S.phase = 'zion'; S.t = 0; P.wins = (P.wins | 0) + 1; if (S.score > (P.hi | 0)) P.hi = S.score;
+      var key = 'win' + S.round; if (!P.paid[key]) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(S.round === 1 ? 40 : 20, 'African Kung Fu: Babylon fall! Round ' + S.round + ' won'); } catch (e) { } }
+      say('Babylon fall! Everyone is free. Zion: the roda plays.'); changed(); return; }
+    loadStage(S.stage + 1);
+  }
+  function gameOver() { S.phase = 'over'; if (S.score > (P.hi | 0)) P.hi = S.score; changed(); showPanel('over'); }
+
+  function update(dt) {
+    if (!S || S.paused) return;
+    var inp = readInput(); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt);
+    S.fx.forEach(function (f) { f.t -= dt; if (f.k === 'link') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } f.r += dt * 8; } if (f.k === 'txt') f.y += 40 * dt; });
+    S.fx = S.fx.filter(function (f) { return f.t > 0; });
+    if (S.phase === 'intro') { if (S.t > 1.8) { S.phase = 'play'; S.t = 0; } S.cam += (camFor(S.hero.x) - S.cam) * Math.min(1, dt * 6); return; }
+    if (S.phase === 'clear') { S.boss.forEach(function (b) { b.ph += dt * 5; }); if (S.t > 3.2) nextStage(); return; }
+    if (S.phase === 'zion') { S.people.forEach(function (q) { q.ph += dt; }); if (S.t > 2.5 && !panel) showPanel('win'); return; }
+    if (S.phase !== 'play') return;
+    var h = S.hero; S.time -= dt; if (S.time <= 0 && !h.down) { S.time = 0; h.hp = 0; heroDown(); say('Time ran out.'); }
+    updateHero(dt, inp);
+    if (S.phase !== 'play') return;
+    // the arena: the last screen of the stage
+    if (!S.arena && (S.dir > 0 ? h.x > S.len - W + 260 : h.x < W - 260)) { S.arena = true; S.foes.forEach(function (o) { if (!o.freed && Math.abs(o.x - h.x) > W * 0.7) o.gone = true; }); S.foes = S.foes.filter(function (o) { return !o.gone; }); setTimeout(function () { }, 0); S.bossWait = 0.9; }
+    if (S.arena && !S.boss.length) { S.bossWait -= dt; if (S.bossWait <= 0) spawnBoss(); }
+    if (!S.arena) {   // foes and hazards keep coming
+      S.spawnT -= dt; var live = S.foes.filter(function (o) { return !o.freed; }).length;
+      if (S.spawnT <= 0 && live < S.diff.cap) { var k = pickKind(S.st.mix); if (k === 'wheel' || k === 'shackle') spawnHazard(k); else { var behind = Math.random() < 0.28 && (S.dir > 0 ? h.x > 500 : h.x < S.len - 500); spawnFoe(k, behind ? -S.dir : S.dir); }
+        S.spawnT = S.st.rate * rnd(0.7, 1.25) / S.diff.foe / (S.round > 1 ? 1.15 : 1); }
+    }
+    updateFoes(dt); updateShots(dt); updateBoss(dt);
+    var tc = camFor(h.x); S.cam += (tc - S.cam) * Math.min(1, dt * 7);
+    if (S.st.boss === 'jailer') S.cells.forEach(function (c, i) { if (S.boss.length) { var b = S.boss[0], gone = 1 - Math.max(0, b.hp) / b.max; if (gone * S.cells.length > i + 0.2) c.open = Math.min(1, c.open + dt * 1.5); } });
+  }
+
+  /* ---------- drawing ---------- */
+  var bgCache = null;
+  function lerpC(a, b, p) { var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), r = (A >> 16) + ((B >> 16) - (A >> 16)) * p, gg = ((A >> 8) & 255) + (((B >> 8) & 255) - ((A >> 8) & 255)) * p, bb = (A & 255) + ((B & 255) - (A & 255)) * p; return 'rgb(' + (r | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ')'; }
+  function grey(c) { var A = parseInt(c.slice(1), 16), v = ((A >> 16) * 0.3 + ((A >> 8) & 255) * 0.5 + (A & 255) * 0.2) | 0; v = (v * 0.55 + 70) | 0; return 'rgb(' + v + ',' + (v + 4) + ',' + (v + 14) + ')'; }
+  function farLayer() {   // the far skyline, drawn once per stage into an offscreen canvas
+    var st = S.st, wFar = Math.ceil(W + S.len * 0.25 + 40), c = document.createElement('canvas'); c.width = wFar; c.height = FLOOR; var x = c.getContext('2d');
+    var gr = x.createLinearGradient(0, 0, 0, FLOOR); gr.addColorStop(0, st.sky[0]); gr.addColorStop(1, st.sky[1]); x.fillStyle = gr; x.fillRect(0, 0, wFar, FLOOR);
+    var r = 7, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; }, i, bx;
+    if (st.boss === 'baron' || st.boss === 'jailer') { x.fillStyle = 'rgba(255,255,255,.8)'; for (i = 0; i < 90; i++) x.fillRect(R() * wFar, R() * FLOOR * 0.6, 2, 2); }
+    if (st.boss === 'twins') { x.fillStyle = '#ffd88a'; x.beginPath(); x.arc(wFar * 0.6, 150, 46, 0, 7); x.fill(); x.fillStyle = '#3e5a2e'; x.beginPath(); x.moveTo(0, FLOOR); for (bx = 0; bx <= wFar; bx += 40) x.lineTo(bx, 300 + Math.sin(bx * 0.006) * 40 + Math.sin(bx * 0.017) * 14); x.lineTo(wFar, FLOOR); x.fill();
+      x.fillStyle = '#2a2a2a'; x.fillRect(wFar * 0.3, 210, 26, 120); x.fillRect(wFar * 0.3 - 30, 300, 90, 40); return c; }   // hills, and an old mill chimney
+    var col = { chainmaster: '#2a2030', overseer: '#1e1414', jailer: '#121a2c', baron: '#1e1428' }[st.boss] || '#222';
+    for (bx = -20; bx < wFar; bx += 60 + R() * 90) {
+      var bw = 50 + R() * 80, bh = 120 + R() * 200; x.fillStyle = col; x.fillRect(bx, FLOOR - bh - 40, bw, bh + 40);
+      if (st.boss === 'chainmaster') { for (var k = 0; k < bw; k += 14) x.fillRect(bx + k, FLOOR - bh - 52, 8, 14); }   // crenellations
+      if (st.boss === 'overseer') { x.fillRect(bx + bw * 0.3, FLOOR - bh - 140, 14, 110); x.fillStyle = 'rgba(120,110,110,.35)'; x.beginPath(); x.arc(bx + bw * 0.3 + 7, FLOOR - bh - 160, 22, 0, 7); x.arc(bx + bw * 0.3 + 30, FLOOR - bh - 190, 28, 0, 7); x.fill(); }
+      if (st.boss !== 'overseer') { x.fillStyle = 'rgba(255,214,120,.5)'; for (var wy = FLOOR - bh; wy < FLOOR - 60; wy += 34) for (var wx = bx + 8; wx < bx + bw - 12; wx += 22) if (R() < 0.35) x.fillRect(wx, wy, 8, 12); }
+    }
+    if (st.boss === 'baron') { x.fillStyle = '#0c0812'; x.beginPath(); x.moveTo(wFar * 0.45, FLOOR); x.lineTo(wFar * 0.5 - 40, 60); x.lineTo(wFar * 0.5 + 40, 60); x.lineTo(wFar * 0.55, FLOOR); x.fill(); x.strokeStyle = '#6a5a2a'; x.lineWidth = 3; for (i = 0; i < 8; i++) { x.beginPath(); x.moveTo(wFar * 0.45 + i * 6, FLOOR - i * 48); x.lineTo(wFar * 0.55 - i * 6, FLOOR - i * 48 - 30); x.stroke(); } }
+    if (st.boss === 'jailer') { x.fillStyle = 'rgba(255,255,200,.07)'; for (i = 0; i < 4; i++) { var lx = wFar * (0.15 + i * 0.25); x.beginPath(); x.moveTo(lx, 120); x.lineTo(lx - 140, 0); x.lineTo(lx + 40, 0); x.fill(); } }
+    return c;
+  }
+  function drawBG() {
+    var st = S.st; if (!bgCache) bgCache = farLayer();
+    g.drawImage(bgCache, -Math.round(S.cam * 0.25), 0);
+    var c0 = S.cam, x, i;
+    // the mid layer: props every few hundred pixels
+    for (x = Math.floor((c0 - 200) / 320) * 320; x < c0 + W + 200; x += 320) {
+      var sx = x - c0 + 0.5 * 0, k = ((x / 320) | 0) % 4;
+      if (st.boss === 'chainmaster') { g.fillStyle = '#3a3442'; g.fillRect(sx + 40, FLOOR - 230, 20, 230); g.fillStyle = '#ffcf6a'; g.fillRect(sx + 34, FLOOR - 250, 32, 22); if (k === 1) { g.fillStyle = '#5a1e22'; g.fillRect(sx + 140, FLOOR - 300, 70, 120); g.strokeStyle = '#999'; g.lineWidth = 3; chain(sx + 175, FLOOR - 285, sx + 175, FLOOR - 200); } }
+      if (st.boss === 'overseer') { if (k % 2 === 0) { g.fillStyle = '#2a2220'; g.fillRect(sx + 60, FLOOR - 160, 120, 160); var fl = 0.6 + 0.4 * Math.sin(S.t * 7 + x); g.fillStyle = 'rgba(255,' + (120 + 60 * fl | 0) + ',40,.9)'; g.fillRect(sx + 90, FLOOR - 110, 60, 50); }
+        g.strokeStyle = '#777'; g.lineWidth = 3; chain(sx + 230, 0, sx + 230, FLOOR - 160 - 40 * Math.sin(S.t + x)); }
+      if (st.boss === 'twins') { for (i = 0; i < 9; i++) { var cx = sx + i * 36; g.strokeStyle = i % 2 ? '#6a8a2a' : '#8aa83a'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, FLOOR - 30); g.quadraticCurveTo(cx + 6 + Math.sin(S.t * 1.5 + i) * 6, FLOOR - 140, cx + 12 + Math.sin(S.t * 1.5 + i) * 10, FLOOR - 230); g.stroke(); }
+        g.fillStyle = '#5a3a22'; g.fillRect(sx, FLOOR - 50, 320, 6); g.fillRect(sx + 20, FLOOR - 60, 6, 60); g.fillRect(sx + 180, FLOOR - 60, 6, 60); }
+      if (st.boss === 'jailer') { g.fillStyle = '#33384a'; g.fillRect(sx, FLOOR - 260, 320, 30); }
+      if (st.boss === 'baron') { g.fillStyle = '#4a3e52'; g.fillRect(sx + 50, FLOOR - 300, 30, 300); g.fillStyle = '#b08a2a'; g.fillRect(sx + 44, FLOOR - 310, 42, 12); g.fillRect(sx + 44, FLOOR - 12, 42, 12); g.strokeStyle = '#8a7a4a'; g.lineWidth = 3; chain(sx + 120, 0, sx + 240, 120 + 20 * Math.sin(S.t + x)); }
+    }
+    if (st.boss === 'jailer') S.cells.forEach(function (c) { var sx2 = c.x - c0 - 50; if (sx2 < -120 || sx2 > W + 20) return; g.fillStyle = '#1a1e2a'; g.fillRect(sx2, FLOOR - 200, 100, 200); g.strokeStyle = '#8a8f9a'; g.lineWidth = 5;
+      for (var b = 0; b < 6; b++) { var bxx = sx2 + 8 + b * 17 + c.open * 80 * (b / 5); g.beginPath(); g.moveTo(bxx, FLOOR - 196); g.lineTo(bxx, FLOOR); g.stroke(); }
+      if (c.open > 0.6) { g.fillStyle = '#ffd34d'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.fillText('Free!', sx2 + 50, FLOOR - 210); } });
+    // the floor
+    g.fillStyle = st.floor; g.fillRect(0, FLOOR, W, H - FLOOR); g.fillStyle = 'rgba(0,0,0,.18)';
+    for (x = Math.floor(c0 / 64) * 64; x < c0 + W; x += 64) g.fillRect(x - c0, FLOOR, 2, H - FLOOR);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, FLOOR, W, 3);
+    // the far gate at the boss end
+    var gx = (S.dir > 0 ? S.len - 30 : 30) - c0; if (gx > -80 && gx < W + 80) { g.fillStyle = '#2a2a30'; g.fillRect(gx - 26, FLOOR - 300, 52, 300); g.fillStyle = '#b08a2a'; g.fillRect(gx - 30, FLOOR - 310, 60, 14); }
+  }
+  function chain(x0, y0, x1, y1) { var n = Math.max(2, Math.hypot(x1 - x0, y1 - y0) / 12 | 0); for (var i = 0; i < n; i++) { var p = i / n; g.beginPath(); g.ellipse(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p, i % 2 ? 3 : 5, 6, Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, 0, 7); g.stroke(); } }
+
+  /* figures: a jointed rig. Angles: 0 = straight down, positive = forward (the way it faces), π = straight up. */
+  var TH = 30, SH = 31, TO = 40, UA = 22, FA = 21;
+  function pose(hip, lean, hl, kl, hr, kr, al, el, ar, er, rot) { return { hip: hip, lean: lean, hl: hl, kl: kl, hr: hr, kr: kr, al: al, el: el, ar: ar, er: er, rot: rot || 0 }; }
+  function seg(ax, ay, bx, by, col, w) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+  function drawRig(x, gy, face, p, sk) {
+    var s = sk.sc || 1; g.save(); g.translate(x, gy); g.scale(face * s, s); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (p.rot) { g.translate(0, -60); g.rotate(p.rot); g.translate(0, 60); }
+    var hipY = -p.hip, tx = Math.sin(p.lean) * TO, ty = hipY - Math.cos(p.lean) * TO, hx = tx + Math.sin(p.lean) * 15, hy = ty - Math.cos(p.lean) * 15;
+    function leg(h, k, back) { var kx = Math.sin(h) * TH, ky = hipY + Math.cos(h) * TH, fa = h - k, fx = kx + Math.sin(fa) * SH, fy = ky + Math.cos(fa) * SH, c = back ? sk.pantsB : sk.pants;
+      seg(0, hipY, kx, ky, c, 13); seg(kx, ky, fx, fy, c, 11); seg(fx, fy, fx + Math.cos(fa) * 9, fy - Math.sin(fa) * 9, sk.feet, 7); }
+    function arm(a, e, back) { var ex = tx + Math.sin(a) * UA, ey = ty + Math.cos(a) * UA, fa = a + e, wx = ex + Math.sin(fa) * FA, wy = ey + Math.cos(fa) * FA, c = back ? sk.skinB : sk.skin;
+      seg(tx, ty, ex, ey, sk.sleeve ? (back ? sk.shirtB : sk.shirt) : c, 9); seg(ex, ey, wx, wy, c, 8); g.fillStyle = c; g.beginPath(); g.arc(wx, wy, 5, 0, 7); g.fill(); return [wx, wy]; }
+    if (sk.backHair) sk.backHair(hx, hy, p);
+    arm(p.ar, p.er, true); leg(p.hr, p.kr, true);
+    seg(0, hipY, tx, ty, sk.shirt, 22); if (sk.torso) sk.torso(0, hipY, tx, ty, p);
+    leg(p.hl, p.kl, false);
+    g.fillStyle = sk.skin; g.beginPath(); g.arc(hx, hy, 12, 0, 7); g.fill(); if (sk.head) sk.head(hx, hy, p);
+    var hand = arm(p.al, p.el, false); if (sk.hand) sk.hand(hand[0], hand[1], p);
+    g.restore();
+  }
+  // Ras Randy: dreadlocks under a red, gold and green tam, white capoeira trousers with a cord belt
+  var RANDY = { skin: '#6b4428', skinB: '#5a3820', shirt: '#d4af37', shirtB: '#b8952e', pants: '#f4f1e8', pantsB: '#d8d3c4', feet: '#5a3820',
+    torso: function (hx, hy, tx, ty) { seg(hx, hy - 4, tx, ty + 6, '#2f8a4a', 6); seg(hx - 9, hy + 2, hx + 9, hy + 2, '#c8322a', 5); g.fillStyle = '#9fd04a'; g.beginPath(); g.arc(hx + 9, hy + 6, 3, 0, 7); g.fill(); },
+    backHair: function (hx, hy, p) { for (var i = 0; i < 7; i++) { var sw = Math.sin(S ? S.t * 3 + i : i) * 3; seg(hx - 6 + i * 1.5, hy - 2, hx - 14 - i * 2.4 + sw - Math.sin(p.lean) * 8, hy + 30 + (i % 3) * 7, '#2b1d12', 5); if (i % 2) { g.fillStyle = '#d4af37'; g.beginPath(); g.arc(hx - 13 - i * 2.4 + sw, hy + 22 + (i % 3) * 7, 2.2, 0, 7); g.fill(); } } },
+    head: function (hx, hy) { g.fillStyle = '#c8322a'; g.beginPath(); g.ellipse(hx - 3, hy - 9, 16, 9, -0.15, Math.PI, 0); g.fill(); g.fillStyle = '#d4af37'; g.fillRect(hx - 18, hy - 10, 30, 3); g.fillStyle = '#2f8a4a'; g.fillRect(hx - 18, hy - 7, 30, 3); g.fillStyle = '#1a0f08'; g.beginPath(); g.arc(hx + 6, hy - 1, 1.8, 0, 7); g.fill(); g.strokeStyle = '#2b1d12'; g.lineWidth = 2; g.beginPath(); g.arc(hx + 6, hy + 5, 4, 0.2, 1.4); g.stroke(); } };
+  function foeSkin(o) {
+    var free = o.freed || (o.boss && o.freed), sk = free ? o.skin : grey(o.skin), sh = free ? o.shirt : (o.boss ? grey(BOSS[o.type].coat) : '#56606e');
+    var d = { skin: sk, skinB: free ? lerpC(o.skin, '#000000', 0.15) : grey('#504840'), shirt: sh, shirtB: free ? sh : '#4a5260', pants: free ? '#efe9d8' : '#454b58', pantsB: free ? '#d8d0bc' : '#3c414c', feet: '#2a2a2a', sleeve: true, sc: o.boss ? o.sc : o.kind === 'lookout' ? 0.66 : 1 };
+    if (!free) d.torso = function (hx, hy, tx, ty) { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(hx - 8, hy - 2, tx + 8, ty + 4); };
+    d.head = function (hx, hy) {
+      if (free) { g.fillStyle = '#1a0f08'; g.beginPath(); g.arc(hx + 6, hy - 1, 1.8, 0, 7); g.fill(); g.strokeStyle = '#1a0f08'; g.lineWidth = 2; g.beginPath(); g.arc(hx + 5, hy + 4, 4, 0.2, 1.5); g.stroke(); return; }
+      g.fillStyle = '#20242e'; if (o.boss && o.type === 'baron') { g.fillRect(hx - 12, hy - 34, 24, 24); g.fillRect(hx - 17, hy - 12, 34, 4); g.strokeStyle = '#b08a2a'; g.lineWidth = 2; chain(hx - 12, hy - 18, hx + 12, hy - 18); }
+      else if (o.boss && o.type === 'overseer') { g.beginPath(); g.arc(hx, hy - 4, 14, Math.PI, 0); g.fill(); g.fillRect(hx - 16, hy - 5, 32, 4); }
+      else { g.fillRect(hx - 13, hy - 14, 24, 6); g.fillRect(hx - 4, hy - 9, 20, 3); }
+      g.fillStyle = '#e8e8e8'; g.fillRect(hx + 4, hy - 2, 5, 2); };
+    d.hand = function (wx, wy) {
+      if (free) return; g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5;
+      if (o.kind === 'thrower' && o.state === 'tele') { g.beginPath(); g.arc(wx, wy, 7, 0, 7); g.stroke(); }
+      if (o.boss && (o.type === 'chainmaster' || o.type === 'baron') && o.state !== 'walk') chain(wx, wy, wx + 90, wy + (o.atk === 'sweepLow' ? 60 : -10));
+      if (o.boss && o.type === 'jailer') { g.strokeStyle = '#c8a84a'; g.lineWidth = 3; g.beginPath(); g.arc(wx + 8, wy + 6, 12, 0, 7); g.stroke(); seg(wx + 14, wy + 14, wx + 26, wy + 26, '#c8a84a', 4); }
+      if (o.boss && o.type === 'twins') seg(wx, wy, wx + 34, wy - 22, '#2a2a2a', 6);
+    };
+    return d;
+  }
+  function heroPose(h, t) {
+    var ph = t * Math.PI * 2 / (BEAT * 2), s = Math.sin(ph);
+    if (h.down) return pose(10, 1.3, 1.4, 0.4, 1.2, 0.8, 1.6, 0.2, 1.3, 0.2);
+    if (h.grabbed.length) return pose(56, -0.05, 0.3 * Math.sin(t * 20), 0.3, -0.3, 0.3, 0.15, 0.1, -0.15, 0.1);
+    if (h.hurtT > 0.6) return pose(54, -0.45, 0.4, 0.4, -0.3, 0.5, 1.8, 0.4, 2.2, 0.3);
+    if (h.act) { var a = h.act, m = MOVES[a.mv], p = Math.min(1, a.t / m.dur), k = Math.sin(p * Math.PI);
+      if (a.mv === 'martelo') return pose(58, -0.25 * k, 0.3 + 1.35 * k, 0.9 * (1 - k), -0.2, 0.15, 1.2, 1.4, -0.6, 0.5);
+      if (a.mv === 'rasteira') return pose(24, 0.8, 0.5 + 1.15 * p, 0.1, -0.8, 2.5, 0.3, 0.1, 2.6, 1.0);
+      if (a.mv === 'armada') return pose(58, -0.35 * k, 0.4 + 1.3 * k, 0.1, -0.3, 0.2, 2.1, 1.0, -1.6 * k, 0.3, 0);
+      if (a.mv === 'compasso') return pose(40, 1.25, -0.4 - 2.2 * k, 0.2, 0.1, 0.4, 0.2, 0.05, -0.2, 0.05);
+      if (a.mv === 'morcego') return pose(48, -0.55, 1.5, 0.15, 1.2, 0.5, -0.8, 0.3, -1.1, 0.3); }
+    if (h.air) return pose(50, 0, 0.9, 0.05, -0.9, 0.05, 3.0, 0.1, -3.0, -0.1, h.face * Math.min(1, h.auT / 0.62) * Math.PI * 2);
+    if (h.crouch) return pose(30, 0.45, 1.3, 2.3, -0.3, 1.9, 2.6, 1.5, 0.4, 0.3);
+    var walk = (held.l || held.r) && !h.act ? Math.sin(h.walkPh) : 0;
+    return pose(52 + 2 * Math.abs(s), 0.14, 0.45 + 0.28 * s + walk * 0.3, 0.55, -0.45 + 0.28 * s - walk * 0.3, 0.6, 2.2 + 0.35 * s, 1.25, -0.6 - 0.3 * s, 0.4);   // the ginga
+  }
+  function foePose(o, t) {
+    var s = Math.sin(o.ph);
+    if (o.freed) return pose(54, 0.05, 0.5 * s, 0.6, -0.5 * s, 0.6, 2.8 + 0.2 * s, 0.3, -2.8 - 0.2 * s, -0.3);   // dancing off, arms up
+    if (o.stun > 0) return pose(54, -0.4, 0.3, 0.4, -0.3, 0.4, 2.0, 0.6, 2.3, 0.4);
+    if (o.kind === 'guard') return o.state === 'grab' ? pose(56, 0.25, 0.3, 0.4, -0.3, 0.4, 1.55, 0.2, 1.45, 0.3) : pose(58, 0.12, 0.4 * s, 0.3 + 0.3 * Math.max(0, s), -0.4 * s, 0.3 + 0.3 * Math.max(0, -s), 1.3, 0.3, 1.1, 0.4);
+    if (o.kind === 'thrower') { if (o.state === 'tele') return o.hiT === 'high' ? pose(58, -0.2, 0.3, 0.2, -0.4, 0.3, -2.6, 0.3, 0.8, 0.3) : pose(46, 0.4, 0.6, 0.8, -0.5, 0.9, -1.0, 0.2, 0.8, 0.3); return pose(58, 0.05, 0.35 * s, 0.3, -0.35 * s, 0.3, 0.4, 0.4, -0.4, 0.3); }
+    if (o.kind === 'lookout') return o.y > 0 ? pose(40, 0.3, 1.2, 1.6, 0.8, 1.4, 2.4, 0.5, 2.0, 0.5) : pose(40, 0.3, 0.6 + 0.3 * s, 1.0, -0.2, 1.2, 1.4, 0.8, 1.0, 0.6);
+    if (o.boss) { var B = o.state, at = o.atk;
+      if (B === 'tele') return at === 'sweepLow' ? pose(44, 0.5, 0.7, 0.9, -0.5, 1.0, -0.8, 0.2, 0.6, 0.3) : at === 'charge' ? pose(48, 0.7, 0.8, 1.0, -0.6, 0.8, 0.6, 0.6, 0.4, 0.6) : at === 'stomp' ? pose(60, -0.1, 1.4, 1.6, -0.2, 0.2, 2.6, 0.4, -2.6, -0.4) : pose(60, -0.25, 0.3, 0.2, -0.4, 0.3, -2.7, 0.2, 0.6, 0.3);
+      if (B === 'atk') return at === 'sweepLow' ? pose(40, 0.6, 1.4, 0.2, -0.6, 1.2, 1.3, 0.1, 0.4, 0.3) : pose(58, 0.25, 0.6, 0.3, -0.4, 0.3, 1.6, 0.1, 0.5, 0.3);
+      if (B === 'charge') return pose(50, 0.8, 1.0 * s, 0.8, -1.0 * s, 0.8, 0.9, 0.4, 0.7, 0.4);
+      return pose(60, 0.08, 0.35 * s, 0.3, -0.35 * s, 0.3, 1.0, 0.5, -0.4, 0.4); }
+    return pose(58, 0, 0, 0.2, 0, 0.2, 0.3, 0.3, -0.3, 0.3);
+  }
+  function drawShot(s) {
+    var x = s.x - S.cam, y = FLOOR - (s.y || 0); g.save();
+    if (s.kind === 'shackle' && s.warn > 0) { g.fillStyle = 'rgba(0,0,0,' + (0.25 + 0.2 * Math.sin(S.t * 30)) + ')'; g.beginPath(); g.ellipse(x, FLOOR + 6, 22, 6, 0, 0, 7); g.fill(); g.restore(); return; }
+    g.strokeStyle = '#a8aeb8'; g.lineWidth = 4;
+    if (s.kind === 'bola') { g.translate(x, y); g.rotate(s.spin); g.fillStyle = '#7a808a'; g.beginPath(); g.arc(-10, 0, 7, 0, 7); g.arc(10, 0, 7, 0, 7); g.fill(); g.lineWidth = 2; chain(-10, 0, 10, 0); }
+    else if (s.kind === 'wheel') { g.translate(x, y); g.rotate(-s.spin * Math.sign(s.vx)); g.beginPath(); g.arc(0, 0, 16, 0, 7); g.stroke(); for (var i = 0; i < 4; i++) { g.rotate(Math.PI / 4); seg(-14, 0, 14, 0, '#8a9098', 3); } }
+    else if (s.kind === 'shackle') { g.translate(x, y); g.beginPath(); g.arc(-7, 0, 8, 0, 7); g.stroke(); g.beginPath(); g.arc(7, 0, 8, 0, 7); g.stroke(); }
+    else if (s.kind === 'weight') { g.translate(x, y); g.fillStyle = '#3a3e46'; g.beginPath(); g.moveTo(-16, 14); g.lineTo(16, 14); g.lineTo(11, -8); g.lineTo(-11, -8); g.fill(); g.beginPath(); g.arc(0, -12, 7, Math.PI, 0); g.stroke(); }
+    else if (s.kind === 'key') { g.translate(x, y); g.rotate(s.spin); g.strokeStyle = '#c8a84a'; g.lineWidth = 4; g.beginPath(); g.arc(-8, 0, 7, 0, 7); g.stroke(); seg(-1, 0, 16, 0, '#c8a84a', 4); seg(12, 0, 12, 6, '#c8a84a', 3); }
+    else if (s.kind === 'coin') { g.translate(x, y); g.fillStyle = '#b08a2a'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.fillStyle = '#e8c860'; g.beginPath(); g.arc(-3, -3, 5, 0, 7); g.fill(); }
+    else if (s.kind === 'wave') { g.fillStyle = 'rgba(200,160,90,.7)'; g.beginPath(); g.ellipse(x, FLOOR - 8, 22, 10, 0, Math.PI, 0); g.fill(); }
+    g.restore();
+  }
+  function bar(x, y, w, h, p, col, label) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = '#333'; g.fillRect(x, y, w, h); g.fillStyle = col; g.fillRect(x, y, w * Math.max(0, Math.min(1, p)), h); if (label) { g.fillStyle = '#fff'; g.font = 'bold 13px sans-serif'; g.textAlign = 'left'; g.fillText(label, x, y - 5); } }
+  function draw() {
+    var sh = S.shake > 0 ? (Math.random() - 0.5) * 8 : 0; g.save(); g.translate(sh, 0);
+    if (S.phase === 'zion') { drawZion(); g.restore(); return; }
+    drawBG();
+    S.shots.forEach(drawShot);
+    var t = S.t, h = S.hero, figs = S.foes.concat(S.boss);
+    figs.forEach(function (o) { var sk = foeSkin(o); if (o.flash > 0 && !o.freed) { sk.shirt = '#fff'; } drawRig(o.x - S.cam, FLOOR - (o.y || 0), o.face, foePose(o, t), sk); });
+    if (!(h.hurtT > 0 && Math.floor(t * 20) % 2 && !h.down)) drawRig(h.x - S.cam, FLOOR - h.y, h.face, heroPose(h, t), RANDY);
+    if (h.act && (h.act.mv === 'armada' || h.act.mv === 'compasso')) { var p = h.act.t / MOVES[h.act.mv].dur; g.strokeStyle = 'rgba(255,230,140,' + (0.6 * Math.sin(p * Math.PI)) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(h.x - S.cam, FLOOR - (h.act.mv === 'armada' ? 100 : 40), MOVES[h.act.mv].reach * 0.8, Math.PI + p * 3, Math.PI + p * 3 + 2.2); g.stroke(); }
+    S.fx.forEach(function (f) {
+      if (f.k === 'link') { g.strokeStyle = '#b8bec8'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(f.x - S.cam, FLOOR - f.y, 3, 6, f.r, 0, 7); g.stroke(); }
+      if (f.k === 'txt') { g.globalAlpha = Math.min(1, f.t * 2); g.fillStyle = f.col; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4; g.strokeText(f.txt, f.x - S.cam, FLOOR - f.y); g.fillText(f.txt, f.x - S.cam, FLOOR - f.y); g.globalAlpha = 1; }
+      if (f.k === 'ring') { var r = (0.9 - f.t) * 900; g.strokeStyle = 'rgba(212,175,55,' + f.t + ')'; g.lineWidth = 10; g.beginPath(); g.arc(f.x - S.cam, FLOOR - 60, r, 0, 7); g.stroke(); g.strokeStyle = 'rgba(47,138,74,' + f.t + ')'; g.beginPath(); g.arc(f.x - S.cam, FLOOR - 60, r * 0.8, 0, 7); g.stroke(); }
+    });
+    g.restore();
+    // HUD
+    bar(16, 26, 240, 14, h.hp / h.max, h.hp / h.max > 0.3 ? '#4ac06a' : '#e04a3a', 'RAS RANDY');
+    bar(16, 62, 160, 10, S.axe / 100, S.axe >= 100 ? (Math.floor(S.t * 6) % 2 ? '#d4af37' : '#2f8a4a') : '#c8322a', S.axe >= 100 ? 'AXÉ! (Space / Axé)' : 'AXÉ');
+    g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.fillText('Stage ' + S.stage + (S.round > 1 ? ' · round ' + S.round : '') + ' · ' + S.st.name, W / 2, 24); g.fillText('Score ' + S.score + '   Time ' + Math.ceil(S.time) + '   Lives ' + S.lives + '   Freed ' + S.freed, W / 2, 46);
+    var beatOn = onBeat(); g.fillStyle = beatOn ? '#ffd34d' : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(W - 160, 30, beatOn ? 11 : 8, 0, 7); g.fill(); g.font = '12px sans-serif'; g.fillStyle = '#ddd'; g.textAlign = 'right'; g.fillText('berimbau', W - 176, 34);
+    if (S.boss.length) { var b = S.boss.reduce(function (a, q) { return a + Math.max(0, q.hp); }, 0), m = S.boss.reduce(function (a, q) { return a + q.max; }, 0); bar(W - 276, 80, 240, 12, b / m, '#9aa0a8', S.bossName); }
+    if (h.grabbed.length) banner('Grabbed! Shake ◀ ▶ to get free', 0.5, '#fff');
+    if (S.phase === 'intro') banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + '   Free everyone Babylon has chained');
+    if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.');
+    if (S.phase === 'clear') banner(S.st.name + ' is free!', 1, '#9fe870', 'Bonus ' + S.clearBonus);
+    if (h.down) banner(S.lives > 0 ? 'Get up, Ras Randy!' : 'Game over', 1, '#fff');
+  }
+  function banner(t, a, col, sub) { g.fillStyle = 'rgba(10,14,26,.72)'; g.fillRect(0, H * 0.3, W, sub ? 96 : 64); g.fillStyle = col; g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center'; g.fillText(t, W / 2, H * 0.3 + 44); if (sub) { g.font = '18px sans-serif'; g.fillStyle = '#e8e2d0'; g.fillText(sub, W / 2, H * 0.3 + 78); } }
+  function drawZion() {   // the ending: a roda on green land, everyone freed playing
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7ac0e8'); gr.addColorStop(1, '#ffe8a8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(780, 110, 50, 0, 7); g.fill(); g.fillStyle = '#4a8a3a'; g.beginPath(); g.moveTo(0, 360); for (var x = 0; x <= W; x += 30) g.lineTo(x, 330 + Math.sin(x * 0.01) * 26); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    for (var i = 0; i < 5; i++) { var px = 60 + i * 210; seg(px, 360, px + 10, 200, '#6a4a2a', 8); for (var f = 0; f < 6; f++) { var a = f / 6 * Math.PI * 2; seg(px + 10, 200, px + 10 + Math.cos(a) * 46, 200 + Math.sin(a) * 18 + 10, '#2f7a3a', 6); } }
+    if (!S.people.length) for (var k = 0; k < 12; k++) S.people.push({ a: k / 12 * Math.PI * 2, ph: Math.random() * 6, skin: SKIN_FREE[k % 6], shirt: SHIRT_FREE[(k + 2) % 6] });
+    S.people.forEach(function (q) { var x = W / 2 + Math.cos(q.a) * 300, y = 440 + Math.sin(q.a) * 50, s2 = Math.sin(q.ph * 4); drawRig(x, y, Math.cos(q.a) > 0 ? -1 : 1, pose(54, 0.05, 0.3 * s2, 0.5, -0.3 * s2, 0.5, 2.6, 0.6, -2.6, -0.6), { skin: q.skin, skinB: q.skin, shirt: q.shirt, shirtB: q.shirt, pants: '#efe9d8', pantsB: '#d8d0bc', feet: '#2a2a2a', sc: 0.8 }); });
+    drawRig(W / 2, 450, 1, heroPose(S.hero, S.t), RANDY);
+    seg(W / 2 + 40, 300, W / 2 + 46, 430, '#7a5a2a', 4); g.fillStyle = '#c89a4a'; g.beginPath(); g.arc(W / 2 + 44, 410, 12, 0, 7); g.fill();   // the berimbau
+    g.fillStyle = '#14233a'; g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.fillText('Babylon fall! Everyone is free.', W / 2, 70);
+    g.font = '20px sans-serif'; g.fillText('Zion: the roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104);
+  }
+
+  /* ---------- the page: overlay, touch buttons, menus ---------- */
+  function css() {
+    if (document.getElementById('akf-css')) return; var st = document.createElement('style'); st.id = 'akf-css';
+    st.textContent = '#akf{position:fixed;inset:0;z-index:60;background:#0b0f1a;display:none;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}' +
+      '#akf canvas{display:block;box-shadow:0 0 0 2px #d4af37}' +
+      '#akf .akf-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(700px,94vw);max-height:92vh;overflow:auto;background:rgba(20,35,58,.96);border:2px solid #d4af37;border-radius:14px;padding:14px 18px;color:#f6efdc;touch-action:pan-y}' +
+      '#akf h2{font-family:Georgia,serif;color:#f2c14e;margin:0 0 4px;font-size:28px}#akf .akf-sub{margin:0 0 8px;color:#d9cfb8}#akf fieldset{border:1px solid rgba(212,175,55,.5);border-radius:10px;margin:6px 0;padding:6px 10px}#akf legend{color:#f2c14e;font-weight:700}' +
+      '#akf .akf-row{display:flex;flex-wrap:wrap;gap:8px}#akf button{min-height:48px;min-width:48px;padding:0 14px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #d4af37;background:#14233a;color:#f6efdc;cursor:pointer;font-family:inherit}' +
+      '#akf button[aria-pressed=true]{background:#d4af37;color:#14233a}#akf button.go{background:#2f6b3a}#akf button:focus-visible{outline:3px solid #fff;outline-offset:2px}#akf .akf-how{font-size:14px;color:#d9cfb8;line-height:1.45}#akf details{margin:6px 0;font-size:14px;line-height:1.45;color:#e6dcc4}#akf summary{cursor:pointer;color:#f2c14e;font-weight:700;min-height:32px}' +
+      '#akf .akf-pause{position:absolute;top:8px;right:10px;opacity:.85}' +
+      '#akf .akf-pad{position:absolute;bottom:10px;display:none;gap:8px;align-items:flex-end}#akf .akf-pad.l{left:10px;display:none;grid-template-columns:72px 72px 72px;grid-template-rows:72px 72px}#akf .akf-pad.r{right:10px}' +
+      '#akf .akf-pad button{width:72px;height:72px;border-radius:50%;font-size:24px;background:rgba(20,35,58,.55);touch-action:none;padding:0}#akf .akf-pad button.on{background:rgba(212,175,55,.75);color:#14233a}' +
+      '#akf .akf-pad.r button{width:92px;height:92px;font-size:17px}#akf .akf-pad.r button.k{background:rgba(47,107,58,.7)}#akf .akf-pad.r button.s{background:rgba(160,50,40,.7)}#akf .akf-pad.r button.x{width:70px;height:70px;font-size:15px;background:rgba(212,175,55,.85);color:#14233a;display:none}' +
+      '#akf .akf-sr{position:absolute;left:-9999px}';
+    document.head.appendChild(st);
+  }
+  function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
+  function padBtn(parent, a, label, aria, cls, area) {
+    var bt = el('button', { type: 'button', class: cls || '', 'aria-label': aria, 'data-akf': a }, label); if (area) bt.style.gridArea = area; parent.appendChild(bt);
+    var dn = function (e) { e.preventDefault(); tdown[a] = 1; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (x) { } }, up = function () { tdown[a] = 0; bt.classList.remove('on'); };
+    bt.addEventListener('pointerdown', dn); bt.addEventListener('pointerup', up); bt.addEventListener('pointercancel', up); bt.addEventListener('lostpointercapture', up); return bt;
+  }
+  function build() {
+    css(); root = el('div', { id: 'akf', role: 'dialog', 'aria-modal': 'true', 'aria-label': "Ras Randy's African Kung Fu" }); document.body.appendChild(root);
+    cv = el('canvas', { width: W, height: H, 'aria-hidden': 'true' }); root.appendChild(cv); g = cv.getContext('2d');
+    ann = el('p', { class: 'akf-sr', 'aria-live': 'polite' }); root.appendChild(ann);
+    var pb = el('button', { class: 'akf-pause', type: 'button', 'aria-label': 'Pause' }, 'Ⅱ Pause'); pb.addEventListener('click', togglePause); root.appendChild(pb); ui.pause = pb;
+    var L = el('div', { class: 'akf-pad l', role: 'group', 'aria-label': 'Move' }); root.appendChild(L); ui.padL = L;
+    padBtn(L, 'u', 'Aú', 'Cartwheel (aú)', '', '1 / 2'); padBtn(L, 'l', '◀', 'Left', '', '2 / 1'); padBtn(L, 'd', '▼', 'Crouch', '', '2 / 2'); padBtn(L, 'r', '▶', 'Right', '', '2 / 3');
+    var R = el('div', { class: 'akf-pad r', role: 'group', 'aria-label': 'Moves' }); root.appendChild(R); ui.padR = R;
+    ui.axe = padBtn(R, 'x', 'Axé', 'Axé: open the roda', 'x'); padBtn(R, 's', 'Spin', 'Spin kick (armada; crouching: meia lua de compasso)', 's'); padBtn(R, 'k', 'Kick', 'Kick (martelo; crouching: rasteira; in the air: vôo do morcego)', 'k');
+    ui.panel = el('div', { class: 'akf-panel' }); root.appendChild(ui.panel);
+    window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', fit);
+  }
+  function fit() { if (!root) return; var vw = window.innerWidth, vh = window.innerHeight; scale = Math.min(vw / W, vh / H); cv.style.width = Math.floor(W * scale) + 'px'; cv.style.height = Math.floor(H * scale) + 'px'; var dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.floor(W * dpr)) { cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr); } g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); }
+  var menu = { diff: 'normal', stage: 1 };
+  function choice(legend, list, key) {
+    var fs = el('fieldset'); fs.appendChild(el('legend', {}, legend)); var row = el('div', { class: 'akf-row' }); fs.appendChild(row);
+    list.forEach(function (o) { var b = el('button', { type: 'button', 'aria-pressed': String(menu[key] === o[0]), 'data-akf': key + ':' + o[0] }, o[1]); b.addEventListener('click', function () { menu[key] = o[0]; showPanel('menu', '[data-akf="' + key + ':' + o[0] + '"]'); }); row.appendChild(b); });
+    return fs;
+  }
+  function showPanel(kind, focusSel) {
+    panel = kind; var p = ui.panel; p.innerHTML = ''; p.style.display = kind ? 'block' : 'none'; ui.pause.style.display = kind ? 'none' : ''; showPads(!kind);
+    if (!kind) return;
+    var row = el('div', { class: 'akf-row' }), btn = function (t, fn, id, cls) { var b = el('button', { type: 'button', 'data-akf': id, class: cls || '' }, t); b.addEventListener('click', fn); row.appendChild(b); };
+    if (kind === 'menu') {
+      menu.diff = P.diff in DIFF ? P.diff : menu.diff;
+      p.appendChild(el('h2', {}, "Ras Randy's African Kung Fu")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Five stages, a boss at the end of each. Everyone Babylon has chained, Ras Randy sets free.'));
+      p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
+      var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
+      p.appendChild(choice('Start at', list, 'stage'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo. Crouch + Kick: Rasteira (low). Spin: Armada (hits both sides). Crouch + Spin: Meia lua de compasso (strongest). Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch under high throws. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Best: ' + (P.best | 0) + ' stage' + ((P.best | 0) === 1 ? '' : 's') + ' cleared · high score ' + (P.hi | 0) + ' · freed, all time: ' + (P.freed | 0) + (P.wins ? ' · Babylon fell ' + P.wins + '×' : '')));
+      var det = el('details'); det.appendChild(el('summary', {}, 'About capoeira and Babylon'));
+      det.appendChild(el('p', {}, 'Capoeira is an Afro-Brazilian art that mixes fighting, dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance. It is played in a circle, the roda, to the rhythm of the berimbau, a single-string bow. Every move grows out of the ginga, the rocking step. In 2014 UNESCO gave capoeira protected status as intangible cultural heritage.'));
+      det.appendChild(el('p', {}, 'In Rastafari, Babylon is the name for a system of oppression. The Babylon in this game is made up: its guards and bosses wear chains too, and every one Ras Randy beats is set free.'));
+      p.appendChild(det);
+      btn('Start', function () { startRun({ diff: menu.diff, stage: menu.stage }); showPanel(null); }, 'start', 'go'); btn('Close', close, 'close'); p.appendChild(row);
+    } else if (kind === 'pause') {
+      p.appendChild(el('h2', {}, 'Paused')); p.appendChild(el('p', { class: 'akf-sub' }, 'Stage ' + S.stage + ' · ' + S.st.name + ' · score ' + S.score));
+      btn('Resume', togglePause, 'resume', 'go'); btn('Restart stage', function () { S.paused = false; loadStage(S.stage); showPanel(null); }, 'restart'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+    } else if (kind === 'over') {
+      p.appendChild(el('h2', {}, 'Game over · stage ' + S.stage)); p.appendChild(el('p', { class: 'akf-sub' }, 'Score ' + S.score + ' · freed ' + S.freed + '. Continue from this stage: the score starts again.'));
+      btn('Continue from stage ' + S.stage, function () { var c = { diff: P.diff, stage: S.stage, round: S.round }; startRun(c); showPanel(null); }, 'again', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+    } else if (kind === 'win') {
+      p.appendChild(el('h2', {}, 'Babylon fall!')); p.appendChild(el('p', { class: 'akf-sub' }, 'Round ' + S.round + ' won. Score ' + S.score + ' · freed ' + S.freed + '. Round ' + (S.round + 1) + ' is faster, with tougher bosses.'));
+      btn('Play round ' + (S.round + 1), function () { var c = { diff: P.diff, stage: 1, round: S.round + 1, score: S.score }; startRun(c); showPanel(null); }, 'round', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+    }
+    setTimeout(function () { var f = p.querySelector(focusSel || 'button.go') || p.querySelector('button'); if (f) f.focus(); }, 20);
+  }
+  function showPads(on) { var touch = opts.touch || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches), v = on && touch && S; ui.padL.style.display = v ? 'grid' : 'none'; ui.padR.style.display = v ? 'flex' : 'none'; }
+  function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion') return; S.paused = !S.paused; keys = {}; tdown = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
+  function say(t) { if (ann) ann.textContent = t; }
+  function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) { } }
+  function onKey(e) {
+    if (!isOpen()) return;
+    if (e.type === 'keydown') {
+      if (e.code === 'Escape' || e.code === 'KeyP') { if (S && S.phase !== 'over' && S.phase !== 'zion' && panel !== 'menu') togglePause(); else if (panel === 'menu' && e.code === 'Escape') close(); e.preventDefault(); e.stopPropagation(); return; }
+      if (KEYS[e.code] && playing()) { keys[e.code] = true; e.preventDefault(); }
+    } else keys[e.code] = false;
+    e.stopPropagation();
+  }
+
+  function loop(now) {
+    raf = requestAnimationFrame(loop); var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (S && !panel) { var n = dt > 0.034 ? 2 : 1; for (var i = 0; i < n; i++) update(dt / n); } else if (S && S.phase === 'zion') update(dt);
+    if (ui.axe) ui.axe.style.display = S && S.axe >= 100 && !panel ? '' : 'none';
+    if (S) draw(); else drawIdle(now / 1000);
+  }
+  function drawIdle(t) {   // behind the menu: the Gate at dusk, Ras Randy in the ginga
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a1d3a'); gr.addColorStop(1, '#c8643a'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#5d5a63'; g.fillRect(0, FLOOR, W, H - FLOOR);
+    var ph = t * Math.PI * 2 / (BEAT * 2), s = Math.sin(ph);
+    drawRig(220, FLOOR, 1, pose(52 + 2 * Math.abs(s), 0.14, 0.45 + 0.28 * s, 0.55, -0.45 + 0.28 * s, 0.6, 2.2 + 0.35 * s, 1.25, -0.6 - 0.3 * s, 0.4), RANDY);
+    var fake = { kind: 'guard', skin: '#8d5a3b', shirt: '#2f8a4a', ph: t * 6, state: 'walk' }; drawRig(760, FLOOR, -1, foePose(fake, t), foeSkin(fake));
+  }
+
+  function open(o) {
+    opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function close() { if (!root) return; cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
+  function isOpen() { return !!root && root.style.display === 'flex'; }
+  function playing() { return isOpen() && !!S && !panel; }
+  window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
+    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on) { tdown[a] = on ? 1 : 0; }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
+      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
+})();
