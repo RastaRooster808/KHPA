@@ -336,6 +336,19 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.3: Palm Guard camera: look up at the beetles without the camera jamming in
+
+- **Looking up no longer drives the camera into the sand.** Before, dragging the view up (to find beetles overhead) swung the
+  boom down behind Iziah until it hit the ground, so the camera snapped in close, sat on the sand and stayed there. Now the
+  boom stops just under level and the rest of the drag tilts the aim up over Iziah, up to about 35°, so beetles above are in view.
+  The look range goes further up than before (touch, mouse, arrow keys, gamepad).
+- **The ground lifts the camera instead of pulling it in** (outdoors, everywhere). On a slope or a dune behind Iziah, the far
+  end of the boom rises (up to 5 m) so the camera stays clear of the ground: at least 1.2 m above it, 0.6 m near Iziah. Only a
+  cliff right behind Iziah still pulls it in. Buildings, walls and ceilings still pull it in at once, as before; indoors is unchanged.
+- **In Palm Guard the view frames the beetles a little higher**, and eases back when the fight ends.
+- A look-drag held through a scene (like the Palm Guard start) no longer jumps the view when the scene ends.
+- Test `t85` (the grove at every pitch with a fight on, the look-up tilt, slopes, walls, the drag through a scene).
+
 ### v4.2: Lele Moa: mongooses steal eggs, the lava moves, new skins
 
 - **The mongoose is the adversary.** Mongoose raiders glide in on palm-frond kites, each carrying a stolen egg (the Big

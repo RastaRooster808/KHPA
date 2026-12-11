@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.2)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.3)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -160,43 +160,59 @@ function isLava(x, z) { var A = areaAt(x); return A.lava(x - A.ox, z); }
 function groundY(x, z) { var A = areaAt(x), lx = x - A.ox, h = A.h(lx, z); if (A.deck) { var d = A.deck(lx, z); if (d !== null && d > h) return d; } return h; }
 var colliders = [];
 var camD = 9;
-// v3.5 spring-arm camera. A boom from a pivot at Iziah's shoulders swings out to its length; it is swept in small steps against the
-// terrain, every collider with a height (buildings, interior walls, furniture; untagged big ones count as 7 m) and, indoors, the
-// ceiling. Something in the way pulls the camera in at once; when the way clears it eases back out. Yaw and pitch ease toward
+// v3.5 spring-arm camera. A boom from a pivot at Iziah's shoulders swings out to its length; it is swept in small steps against
+// every collider with a height (buildings, interior walls, furniture; untagged big ones count as 7 m) and, indoors, the ceiling
+// and floor. A wall in the way pulls the camera in at once; when the way clears it eases back out. Yaw and pitch ease toward
 // the input so orbiting stays smooth while moving. camBlend eases from a cutscene's last camera back onto the boom.
+// v4.3 (Palm Guard on the iPad): outdoors the ground no longer pulls the camera in. The far end of the boom lifts so the whole
+// boom clears the ground (up to 5 m; only a cliff right behind Iziah still pulls it in). Looking up no longer swings the boom
+// down into the sand: past BOOM_MIN the boom holds and the aim tilts up over Iziah instead, so you can watch beetles overhead.
+// In Palm Guard the aim also sits a little higher.
 var FRAME_HOOKS = [], DEBUG_EXTRA = [];   // v3.7: system modules (game/src/systems/) add per-frame hooks (run just before the draw) and ?debug hooks
 var camOnly = [];   // v3.5 camera-only boxes {x, z, face, hw, hd, r, h, bot, _gy}: lintels over doorways, and the office's street door
 var camYaw = Math.PI, camPitch = 0.35, camPivY = null, camIdle = 9, camBlend = null, camWant = 9, camLast = { x: 0, z: 0 }, camNear = [], camFrame = 0, camOwn = -9;
+var PITCH_MIN = -0.55, PITCH_MAX = 1.2, BOOM_MIN = -0.08, camLift = 0, camAim = 0, camTilt = 0;   // v4.3: the look range, the boom's lowest angle, the lift over the ground, the aim
 var pvel = 0, pvLast = { x: 0, z: 0 };   // v3.5 Iziah's real speed over the ground (drives the gait)
 function rigGround(x, z, h) { var c = Math.cos(h), s = Math.sin(h), g0 = groundY(x, z); return function (lx, lz) { return groundY(x + lx * c + lz * s, z - lx * s + lz * c) - g0; }; }
 function camTop(c) { return c.h != null ? c.h : (c.hw > 2.2 && c.hd > 2.2 ? 7 : 0); }
 function indoors() { return !!((OFF && OFF.inside) || (ZW && ZW.inside)); }   // v4.0: the office or the Zero-Waste Center
 function camCeil() { if (OFF.inside) return OFF_Y + OFF.wh - 0.35; if (ZW && ZW.inside) return ZW_Y + ZW.wh - 0.5; if (KINS.inside && KINS.wh) return KINS.fy + KINS.wh - 0.4; return Infinity; }
-function camBlocked(x, y, z, ceil) {
-  if (y > ceil || y < groundY(x, z) + 0.45) return true;
+function camBlocked(x, y, z, ceil) { return y < groundY(x, z) + 0.45 || camWall(x, y, z, ceil); }
+function camWall(x, y, z, ceil) {   // v4.3: the ceiling and the colliders, not the ground
+  if (y > ceil) return true;
   for (var i = 0; i < camNear.length; i++) { var c = camNear[i], dx = x - c.x, dz = z - c.z; if (y > c._gy + c._top || (c.bot && y < c._gy + c.bot)) continue;
     var f = dx * Math.sin(c.face) + dz * Math.cos(c.face), r = -dx * Math.cos(c.face) + dz * Math.sin(c.face); if (Math.abs(r) < c.hw + 0.15 && Math.abs(f) < c.hd + 0.15) return true; }
   return false;
 }
 function springCam(dt, tx, tz, dstc) {
   var gy = groundY(tx, tz), pvT = gy + 2.55 + hOff * 0.75, jump = Math.abs(tx - camLast.x) + Math.abs(tz - camLast.z) > 12; camLast.x = tx; camLast.z = tz;
-  if (camPivY == null || jump) { camPivY = pvT; camYaw = yaw; camPitch = pitch; camD = dstc; camBlend = null; }
+  if (camPivY == null || jump) { camPivY = pvT; camYaw = yaw; camPitch = pitch; camD = dstc; camBlend = null; camLift = 0; }
   else if (camOwn < camFrame - 1) camBlend = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, t: 0, dur: 0.55 };
   camOwn = camFrame;
   camPivY += (pvT - camPivY) * Math.min(1, dt * 12);
   var ke = 1 - Math.exp(-dt * 14); camYaw = angLerp(camYaw, yaw, ke); camPitch += (pitch - camPitch) * ke;
-  var ceil = camCeil(), py = Math.min(camPivY, ceil - 0.25), bp = isFinite(ceil) && camPitch > 0.14 ? 0.14 + (camPitch - 0.14) * 0.4 : camPitch;   // indoors the boom flattens so it has room under the ceiling
+  var ceil = camCeil(), inside = isFinite(ceil), boom = Math.max(camPitch, BOOM_MIN);   // v4.3: below BOOM_MIN the boom holds and the aim tilts up
+  camTilt = Math.min(0.62, Math.max(0, BOOM_MIN - camPitch) * 1.3);
+  var py = Math.min(camPivY, ceil - 0.25), bp = inside && boom > 0.14 ? 0.14 + (boom - 0.14) * 0.4 : boom;   // indoors the boom flattens so it has room under the ceiling
   var cp = Math.cos(bp), ux = Math.sin(camYaw) * cp, uy = Math.sin(bp), uz = Math.cos(camYaw) * cp;
   camNear.length = 0;
   for (var i = 0; i < colliders.length; i++) { var c = colliders[i]; if (c._top == null) c._top = camTop(c); if (!c._top) continue;
     if (Math.abs(c.x - tx) > dstc + c.r + 1 || Math.abs(c.z - tz) > dstc + c.r + 1) continue; if (c._gy == null) c._gy = groundY(c.x, c.z); camNear.push(c); }
   for (var j = 0; j < camOnly.length; j++) { var co = camOnly[j]; if (co._top == null) co._top = co.h; if (Math.abs(co.x - tx) < dstc + co.r + 1 && Math.abs(co.z - tz) < dstc + co.r + 1) camNear.push(co); }
-  var want = dstc, N = 24;
-  for (var k = 1; k <= N; k++) { var d = dstc * k / N; if (camBlocked(tx + ux * d, py + uy * d, tz + uz * d, ceil)) { want = Math.max(0.9, dstc * (k - 1) / N - 0.25); break; } }
-  camWant = want; camD = want < camD ? want : camD + (want - camD) * Math.min(1, dt * 2.2);   // in at once, out slowly
-  var len = Math.min(dstc, camD), close = 1 - len / dstc, cx = tx + ux * len, cz = tz + uz * len, cy = py + uy * len + 0.35 * close;   // pulled in: a little over the shoulder
+  var want = dstc, N = 24, lift = 0, cut = N + 1;
+  if (!inside) for (var q = 1; q <= N; q++) {   // v4.3: how far the far end must rise for the whole boom to clear the ground
+    var dq = dstc * q / N, need = groundY(tx + ux * dq, tz + uz * dq) + 0.6 + 0.6 * q / N - (py + uy * dq); if (need <= 0) continue;   // 0.6 m clear by Iziah, 1.2 m at the camera
+    var L = need * N / q; if (L > 5) { cut = q; break; } if (L > lift) lift = L;
+  }
+  camLift += (lift - camLift) * Math.min(1, dt * (lift > camLift ? 12 : 3));   // up quickly, down gently
+  for (var k = 1; k <= N; k++) { var d = dstc * k / N, yk = py + uy * d + camLift * k / N;
+    if (k >= cut || (inside ? camBlocked(tx + ux * d, yk, tz + uz * d, ceil) : camWall(tx + ux * d, yk, tz + uz * d, ceil))) { want = Math.max(0.9, dstc * (k - 1) / N - 0.25); break; } }
+  camWant = want; camD = want < camD ? want : camD + (want - camD) * Math.min(1, dt * 3);   // in at once, out smoothly
+  var len = Math.min(dstc, camD), close = 1 - len / dstc, cx = tx + ux * len, cz = tz + uz * len, cy = py + uy * len + camLift * len / dstc + 0.35 * close;   // pulled in: a little over the shoulder
   cy = Math.max(Math.min(cy, ceil), groundY(cx, cz) + 0.5, 0.9);
-  var lx = tx, ly = py - 0.45, lz = tz;
+  camAim += ((crb && crb.on ? 0.7 : 0) - camAim) * Math.min(1, dt * 3);   // v4.3: Palm Guard frames the beetles a little higher
+  var lx = tx, ly = py - 0.45 + camAim + Math.tan(camTilt) * Math.max(len, 2.5), lz = tz;
+  if (inside) ly = Math.min(ly, ceil - 0.2);
   if (camBlend) {   // ease from where the cutscene left the camera
     camBlend.t += dt; var kb = smooth(Math.min(1, camBlend.t / camBlend.dur));
     cx = camBlend.x + (cx - camBlend.x) * kb; cy = camBlend.y + (cy - camBlend.y) * kb; cz = camBlend.z + (cz - camBlend.z) * kb;
@@ -5315,8 +5331,9 @@ function capP(el, e) { try { el.setPointerCapture(e.pointerId); } catch (err) {}
 })();
 canvas.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; enableTouch(); touch.lookId = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; capP(canvas, e); });
 canvas.addEventListener('pointermove', function (e) {
-  if (e.pointerId !== touch.lookId || blocked() || cs) return;
-  yaw -= (e.clientX - touch.lx) * 0.006; pitch = clamp(pitch + (e.clientY - touch.ly) * 0.004, -0.2, 1.2); camIdle = 0; touch.lx = e.clientX; touch.ly = e.clientY;
+  if (e.pointerId !== touch.lookId) return;
+  if (blocked() || cs) { touch.lx = e.clientX; touch.ly = e.clientY; return; }   // v4.3: keep up during a scene, so the view doesn't jump when it ends
+  yaw -= (e.clientX - touch.lx) * 0.006; pitch = clamp(pitch + (e.clientY - touch.ly) * 0.004, PITCH_MIN, PITCH_MAX); camIdle = 0; touch.lx = e.clientX; touch.ly = e.clientY;
 });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { canvas.addEventListener(t, function (e) { if (e.pointerId === touch.lookId) touch.lookId = null; }); });
 (function () {
@@ -5416,7 +5433,7 @@ function padPoll(dt) {
   var ctx = bindCtx();
   if (ctx === 'world') {
     releaseSynth(); pad.mx = lx; pad.mz = -ly; pad.act = now[0]; pad.run = now[7] || now[10];
-    yaw -= rx * 2.6 * dt; pitch = clamp(pitch + ry * 1.6 * dt, -0.2, 1.2); if (Math.abs(rx) > 0.15 || Math.abs(ry) > 0.15) camIdle = 0;
+    yaw -= rx * 2.6 * dt; pitch = clamp(pitch + ry * 1.6 * dt, PITCH_MIN, PITCH_MAX); if (Math.abs(rx) > 0.15 || Math.abs(ry) > 0.15) camIdle = 0;
     if (hit(2)) jumpReq = true; jumpHeld = now[2];
     if (hit(3)) openBag(); if (hit(9)) openMap(); if (hit(8)) openCrew(); if (hit(5)) askRooster(); if (hit(4)) useBinoculars();
     if (hit(6) && crb.on) manaPulse();
@@ -10406,7 +10423,7 @@ window.addEventListener('keyup', function (e) {
   if (chop.on && (e.code === 'Space' || e.code === 'KeyF' || e.code === 'Enter')) chopRelease(); keys[e.code] = false; if (e.code === 'Space') jumpHeld = false; });
 window.addEventListener('blur', function () { jumpHeld = false; });
 window.addEventListener('blur', function () { keys = {}; });
-document.addEventListener('mousemove', function (e) { if (document.pointerLockElement === canvas && !cs) { yaw -= e.movementX * 0.003; pitch = clamp(pitch + e.movementY * 0.003, -0.2, 1.2); if (e.movementX || e.movementY) camIdle = 0; } });
+document.addEventListener('mousemove', function (e) { if (document.pointerLockElement === canvas && !cs) { yaw -= e.movementX * 0.003; pitch = clamp(pitch + e.movementY * 0.003, PITCH_MIN, PITCH_MAX); if (e.movementX || e.movementY) camIdle = 0; } });
 function nearEmporium() { var p = PLACES.emporium; return dist(px, pz, p.x, p.z) < 32; }
 
 /* ============================== INTERACTION ============================== */
@@ -10670,7 +10687,7 @@ function update(dt, realDt) {
   var arrowsCam = !(p2.on && p2.src === 'kbd');   // v2.2: Player 2 on the keyboard uses the arrows
   if (arrowsCam && keys.ArrowLeft) yaw += 1.8 * dt; if (arrowsCam && keys.ArrowRight) yaw -= 1.8 * dt;
   if (arrowsCam && (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown)) camIdle = 0;
-  if (arrowsCam && keys.ArrowUp) pitch = clamp(pitch - 1.2 * dt, -0.2, 1.2); if (arrowsCam && keys.ArrowDown) pitch = clamp(pitch + 1.2 * dt, -0.2, 1.2);
+  if (arrowsCam && keys.ArrowUp) pitch = clamp(pitch - 1.2 * dt, PITCH_MIN, PITCH_MAX); if (arrowsCam && keys.ArrowDown) pitch = clamp(pitch + 1.2 * dt, PITCH_MIN, PITCH_MAX);
   var f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touch.mz + pad.mz, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx + pad.mx;   // v2.2 + gamepad
   var mag = Math.min(1, Math.hypot(f, s));
   if (mag > 0.15) {
@@ -10817,7 +10834,7 @@ if (/[?&]debug\b/.test(location.search)) {
   Object.keys(v25dbg).forEach(function (k) { window.__puna[k] = v25dbg[k]; });   // v2.5
   DEBUG_EXTRA.forEach(function (o) { Object.assign(window.__puna, o); });   // v3.7: hooks from the system modules
   Object.assign(window.__puna, {   // v3.5 feel: camera, gait, prompt, rings, beats
-    cam35: function () { return { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, len: camD, want: camWant, yaw: camYaw, pitch: camPitch, idle: camIdle, ceil: camCeil(), blend: !!camBlend }; },
+    cam35: function () { return { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, len: camD, want: camWant, yaw: camYaw, pitch: camPitch, idle: camIdle, ceil: camCeil(), blend: !!camBlend, lift: camLift, aim: camAim, tilt: camTilt }; },
     camBlocked: function (x, y, z) { return camBlocked(x, y, z, camCeil()); }, setPitch: function (v) { pitch = v; }, setHeading: function (v) { heading = v; }, camIdle: function (v) { if (v != null) camIdle = v; return camIdle; },
     gait: function () { return iziah && iziah.gait ? iziah.gait() : null; }, pvel: function () { return pvel; },
     iprompt: function () { var el = $('iprompt'); return { shown: IPR.shown, text: el ? el.querySelector('.it').textContent : '', key: el ? el.querySelector('.ik b').textContent : '', cls: el ? el.className : '', ghost: $('prompt').classList.contains('ghost') }; },
