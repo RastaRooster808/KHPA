@@ -336,6 +336,35 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.3: Palm Guard camera: look up at the beetles without the camera jamming in
+
+- **Looking up no longer drives the camera into the sand.** Before, dragging the view up (to find beetles overhead) swung the
+  boom down behind Iziah until it hit the ground, so the camera snapped in close, sat on the sand and stayed there. Now the
+  boom stops just under level and the rest of the drag tilts the aim up over Iziah, up to about 35°, so beetles above are in view.
+  The look range goes further up than before (touch, mouse, arrow keys, gamepad).
+- **The ground lifts the camera instead of pulling it in** (outdoors, everywhere). On a slope or a dune behind Iziah, the far
+  end of the boom rises (up to 5 m) so the camera stays clear of the ground: at least 1.2 m above it, 0.6 m near Iziah. Only a
+  cliff right behind Iziah still pulls it in. Buildings, walls and ceilings still pull it in at once, as before; indoors is unchanged.
+- **In Palm Guard the view frames the beetles a little higher**, and eases back when the fight ends.
+- A look-drag held through a scene (like the Palm Guard start) no longer jumps the view when the scene ends.
+- Test `t85` (the grove at every pitch with a fight on, the look-up tilt, slopes, walls, the drag through a scene).
+
+### v4.2: Lele Moa: mongooses steal eggs, the lava moves, new skins
+
+- **The mongoose is the adversary.** Mongoose raiders glide in on palm-frond kites, each carrying a stolen egg (the Big
+  Manakuke, every 10th level, carries a basket and drops an egg with every bump). Bump a raider from above: it blows away and
+  drops its egg, which falls gently, rests on ledges, and is lost if it reaches the lava. From level 6, some raiders fly in
+  empty-handed and go after eggs left lying on the ledges. When the last raider is gone you get 6 seconds to grab the last
+  eggs. Every egg saved scores, and saving them all pays a bonus. The 5th-level bonus rounds are egg hunts. Eggs saved are
+  counted per player and all time.
+- **The lava moves (the background reacts):** lava **surges** (a rumble and a red glow warn you, then the lake rises 70–160 px
+  and falls back), **lava rising** levels (the lake climbs steadily and swallows the low ledges, which come back when it drops),
+  and a **rain cloud** that drifts over the crater: fly into it and it rains, a crust forms on the lava and the lake drops
+  back. On lava-bomb levels a **lava fountain** erupts behind the lake and throws the bombs.
+- **Skins:** Rooster, Dreadlock Rooster (locks with red, gold and green beads, and a tam), Hen, and Iziah riding a dragon (our own
+  dragon, green and gold with red wings). Each player picks one; in Rivals, player 2 can be the Mongoose.
+- t83 now also covers eggs (dropped, lost in the lava, stolen back), rising lava with the rain, surges and the skins.
+
 ### v4.1: Lele Moa (Rooster vs Mongoose) at Kīlauea, and the Sea View drum circle
 
 **Lele Moa · Rooster vs Mongoose** (`lele-moa.js`, its own Canvas 2D module like Chicken Run). An arcade pavilion on the flat

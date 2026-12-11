@@ -64,7 +64,7 @@ window.addEventListener('keyup', function (e) {
   if (chop.on && (e.code === 'Space' || e.code === 'KeyF' || e.code === 'Enter')) chopRelease(); keys[e.code] = false; if (e.code === 'Space') jumpHeld = false; });
 window.addEventListener('blur', function () { jumpHeld = false; });
 window.addEventListener('blur', function () { keys = {}; });
-document.addEventListener('mousemove', function (e) { if (document.pointerLockElement === canvas && !cs) { yaw -= e.movementX * 0.003; pitch = clamp(pitch + e.movementY * 0.003, -0.2, 1.2); if (e.movementX || e.movementY) camIdle = 0; } });
+document.addEventListener('mousemove', function (e) { if (document.pointerLockElement === canvas && !cs) { yaw -= e.movementX * 0.003; pitch = clamp(pitch + e.movementY * 0.003, PITCH_MIN, PITCH_MAX); if (e.movementX || e.movementY) camIdle = 0; } });
 function nearEmporium() { var p = PLACES.emporium; return dist(px, pz, p.x, p.z) < 32; }
 
 /* ============================== INTERACTION ============================== */
@@ -328,7 +328,7 @@ function update(dt, realDt) {
   var arrowsCam = !(p2.on && p2.src === 'kbd');   // v2.2: Player 2 on the keyboard uses the arrows
   if (arrowsCam && keys.ArrowLeft) yaw += 1.8 * dt; if (arrowsCam && keys.ArrowRight) yaw -= 1.8 * dt;
   if (arrowsCam && (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown)) camIdle = 0;
-  if (arrowsCam && keys.ArrowUp) pitch = clamp(pitch - 1.2 * dt, -0.2, 1.2); if (arrowsCam && keys.ArrowDown) pitch = clamp(pitch + 1.2 * dt, -0.2, 1.2);
+  if (arrowsCam && keys.ArrowUp) pitch = clamp(pitch - 1.2 * dt, PITCH_MIN, PITCH_MAX); if (arrowsCam && keys.ArrowDown) pitch = clamp(pitch + 1.2 * dt, PITCH_MIN, PITCH_MAX);
   var f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touch.mz + pad.mz, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx + pad.mx;   // v2.2 + gamepad
   var mag = Math.min(1, Math.hypot(f, s));
   if (mag > 0.15) {
@@ -475,7 +475,7 @@ if (/[?&]debug\b/.test(location.search)) {
   Object.keys(v25dbg).forEach(function (k) { window.__puna[k] = v25dbg[k]; });   // v2.5
   DEBUG_EXTRA.forEach(function (o) { Object.assign(window.__puna, o); });   // v3.7: hooks from the system modules
   Object.assign(window.__puna, {   // v3.5 feel: camera, gait, prompt, rings, beats
-    cam35: function () { return { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, len: camD, want: camWant, yaw: camYaw, pitch: camPitch, idle: camIdle, ceil: camCeil(), blend: !!camBlend }; },
+    cam35: function () { return { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, len: camD, want: camWant, yaw: camYaw, pitch: camPitch, idle: camIdle, ceil: camCeil(), blend: !!camBlend, lift: camLift, aim: camAim, tilt: camTilt }; },
     camBlocked: function (x, y, z) { return camBlocked(x, y, z, camCeil()); }, setPitch: function (v) { pitch = v; }, setHeading: function (v) { heading = v; }, camIdle: function (v) { if (v != null) camIdle = v; return camIdle; },
     gait: function () { return iziah && iziah.gait ? iziah.gait() : null; }, pvel: function () { return pvel; },
     iprompt: function () { var el = $('iprompt'); return { shown: IPR.shown, text: el ? el.querySelector('.it').textContent : '', key: el ? el.querySelector('.ik b').textContent : '', cls: el ? el.className : '', ghost: $('prompt').classList.contains('ghost') }; },

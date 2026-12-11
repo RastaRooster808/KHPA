@@ -225,8 +225,9 @@ function capP(el, e) { try { el.setPointerCapture(e.pointerId); } catch (err) {}
 })();
 canvas.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; enableTouch(); touch.lookId = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; capP(canvas, e); });
 canvas.addEventListener('pointermove', function (e) {
-  if (e.pointerId !== touch.lookId || blocked() || cs) return;
-  yaw -= (e.clientX - touch.lx) * 0.006; pitch = clamp(pitch + (e.clientY - touch.ly) * 0.004, -0.2, 1.2); camIdle = 0; touch.lx = e.clientX; touch.ly = e.clientY;
+  if (e.pointerId !== touch.lookId) return;
+  if (blocked() || cs) { touch.lx = e.clientX; touch.ly = e.clientY; return; }   // v4.3: keep up during a scene, so the view doesn't jump when it ends
+  yaw -= (e.clientX - touch.lx) * 0.006; pitch = clamp(pitch + (e.clientY - touch.ly) * 0.004, PITCH_MIN, PITCH_MAX); camIdle = 0; touch.lx = e.clientX; touch.ly = e.clientY;
 });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { canvas.addEventListener(t, function (e) { if (e.pointerId === touch.lookId) touch.lookId = null; }); });
 (function () {
@@ -326,7 +327,7 @@ function padPoll(dt) {
   var ctx = bindCtx();
   if (ctx === 'world') {
     releaseSynth(); pad.mx = lx; pad.mz = -ly; pad.act = now[0]; pad.run = now[7] || now[10];
-    yaw -= rx * 2.6 * dt; pitch = clamp(pitch + ry * 1.6 * dt, -0.2, 1.2); if (Math.abs(rx) > 0.15 || Math.abs(ry) > 0.15) camIdle = 0;
+    yaw -= rx * 2.6 * dt; pitch = clamp(pitch + ry * 1.6 * dt, PITCH_MIN, PITCH_MAX); if (Math.abs(rx) > 0.15 || Math.abs(ry) > 0.15) camIdle = 0;
     if (hit(2)) jumpReq = true; jumpHeld = now[2];
     if (hit(3)) openBag(); if (hit(9)) openMap(); if (hit(8)) openCrew(); if (hit(5)) askRooster(); if (hit(4)) useBinoculars();
     if (hit(6) && crb.on) manaPulse();
