@@ -1487,7 +1487,8 @@ window.KHPA_STORY = {
       { id: 'papaya', name: 'Papaya', price: 0, desc: "From Tūtū Malia's tree in Puna.", food: 20, effect: { type: 'food', amount: 20 } },
       { id: 'mango', name: 'Mango', price: 0, desc: "From Uncle Sonny's tree in Hilo.", food: 20, effect: { type: 'food', amount: 20 } },
       { id: 'kona-fish', name: 'Fresh Fish', price: 0, desc: 'Caught off the Kailua Pier and cooked on the grill.', food: 30, effect: { type: 'food', amount: 30 } },
-      { id: 'apple-banana', name: 'Apple Bananas', price: 0, desc: "From Aunty Lehua's yard in Honokaʻa.", food: 20, effect: { type: 'food', amount: 20 } }
+      { id: 'apple-banana', name: 'Apple Bananas', price: 0, desc: "From Aunty Lehua's yard in Honokaʻa.", food: 20, effect: { type: 'food', amount: 20 } },
+      { id: 'uala', name: 'ʻUala (sweet potato)', price: 0, desc: 'Grown in your crack garden on the new lava by Kaimū, and roasted.', food: 22, effect: { type: 'food', amount: 22 } }
     ],
     crops: [
       { id: 'kalo', name: 'Kalo', hours: 18, yield: 4, why: 'Taro, the staple. Its leaves, lūʻau, wrap the laulau.' },
@@ -1918,6 +1919,48 @@ window.KHPA_STORY = {
         { label: 'USGS Digital Data Series 80', url: 'https://pubs.usgs.gov/dds/dds-80/DDS-80.pdf' },
         { label: 'Wikipedia: Kaimū, Hawaii', url: 'https://en.wikipedia.org/wiki/Kaim%C5%AB,_Hawaii' },
         { label: 'To-Hawaii.com: New Kaimū Black Sand Beach', url: 'https://www.to-hawaii.com/big-island/beaches/newkaimublacksandbeach.php' }
+      ]
+    },
+    /* v4.5 the new lava and the crack gardens (Kaimū) */
+    crackGardens: {
+      title: 'Gardens in the cracks of new lava', sub: 'Kaimū · the Crack Gardens',
+      paras: [
+        'Pāhoehoe lava flows have smooth, billowy or ropy surfaces, and their fronts usually advance as small lobes or toes that break out of the cooled crust. The name probably relates to hoe, to paddle: the ropy swirls look like the eddies a paddle makes in water.',
+        'Some of the pāhoehoe that reached Kalapana in 1990 looks bluish, with a dense, glassy crust: blue-glass pāhoehoe, first recognized there.',
+        'Ferns are among the first plants on new lava. ʻAe often sprouts from cracks and cavities in recent flows, and ʻamaʻu, a fern found only in Hawaiʻi, is a pioneer of new lava flows. Young ʻamaʻu fronds are red before they turn a glossy green, and ʻamaʻu fronds were used as ground cover or mulch.',
+        'People gardening on young pāhoehoe often clear it by hand and plant in the larger cracks and holes. What you build on a young flow is not soil but a growing medium, from compost and organic matter; mulch of rotted leaves and clippings helps hold moisture and keeps weeds down.',
+        'In the game the crack gardens are on community land. In real life, ask the landowner before you break or plant on any lava, and leave the lava, sand and plants in parks and on beaches as they are.'
+      ],
+      sources: [
+        { label: 'NPS: Lava Flow Forms', url: 'https://www.nps.gov/articles/000/lava-flow-forms.htm' },
+        { label: 'USGS: Blue-glass pāhoehoe', url: 'https://www.usgs.gov/media/images/blue-glass-pahoehoe' },
+        { label: 'NPS Hawaiʻi Volcanoes: Ferns', url: 'https://home.nps.gov/havo/learn/nature/ferns.htm' },
+        { label: 'UH Native Plants: ʻAmaʻu (Sadleria cyatheoides)', url: 'https://nativeplants.hawaii.edu/plants/sadleria-cyatheoides/' },
+        { label: 'UH CTAHR: ʻAmaʻu, Common Forest Trees of Hawaii', url: 'https://www.ctahr.hawaii.edu/gsp/doc/Forestry/Little_Skolmen_CFT/CFT_Sadleria_cyatheoides.pdf' },
+        { label: 'Hawaii Tribune-Herald: Composting and mulching to build healthy soils from scratch', url: 'https://hawaiitribune-herald.com/2018/07/01/features/tropical-gardening-composting-and-mulching-to-build-healthy-soils-from-scratch/' },
+        { label: 'Punaweb Forum: Narrow long cracks in pahoehoe', url: 'https://punaweb.org/forum/printthread.php?tid=15367' }
+      ]
+    },
+    /* v4.4 Ras Randy's African Kung Fu (Pāhoa) */
+    capoeira: {
+      title: 'Capoeira: the game in the roda', sub: "Pāhoa · Ras Randy's African Kung Fu",
+      paras: [
+        'Capoeira is an Afro-Brazilian martial art that combines elements of dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance.',
+        'It is played in a circle, the roda. The players, traditionally dressed in white, take turns playing the instruments, singing and playing the game. The main instrument is the berimbau, a single-stringed, bow-shaped instrument, and the music sets the rhythm of the game. A game begins and ends with a handshake.',
+        'Every move grows out of the ginga, the dance-like rocking step. The moves in the game are real capoeira moves: martelo (a kick), rasteira (a sweep), armada (a quick 360° spin kick), meia lua de compasso (a spinning kick done with the heel, counted among the art\'s most efficient), aú (a cartwheel), vôo do morcego (a flying attack) and esquiva (a dodge).',
+        'On 26 November 2014, UNESCO gave capoeira protected status as intangible cultural heritage.',
+        'In Rastafari, Babylon is the name for a system of oppression, and Rastas speak of deliverance from Babylon through a return to Zion. The Babylon in Ras Randy\'s African Kung Fu is made up: its guards and bosses wear chains too, and every one Ras Randy beats goes free.'
+      ],
+      sources: [
+        { label: 'Duke University: About Capoeira', url: 'https://sites.duke.edu/capoeiraworkshop/capoeira-history-and-culture/' },
+        { label: 'PBS Wide Angle: Handbook: Capoeira', url: 'https://www.pbs.org/wnet/wideangle/uncategorized/brazil-in-black-and-white-handbook-capoeira/2108/' },
+        { label: 'Smithsonian Folklife: Capoeira', url: 'https://festival.si.edu/blog/capoeira-from-occult-martial-art-to-international-dance' },
+        { label: 'Wikipedia: Capoeira', url: 'https://en.wikipedia.org/wiki/Capoeira' },
+        { label: 'Wikipedia: Armada (capoeira)', url: 'https://en.wikipedia.org/wiki/Armada_(capoeira)' },
+        { label: 'Wikipedia: Meia lua de compasso', url: 'https://en.wikipedia.org/wiki/Meia_lua_de_compasso' },
+        { label: 'University of Bristol Capoeira Society: moves', url: 'https://bristol.ac.uk/depts/union/capoeira/moves.html' },
+        { label: 'Portal São Francisco: Movimentos da capoeira', url: 'https://www.portalsaofrancisco.com.br/movimentos-da-capoeira/' },
+        { label: 'RE:ONLINE: Rastafari', url: 'https://www.reonline.org.uk/worldviews-religions/rastafari/' }
       ]
     },
     /* v4.0 Chapter 7 · the Zero-Waste Center's boards */
