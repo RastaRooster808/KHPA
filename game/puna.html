@@ -533,6 +533,14 @@
   body.chopping #touch, body.chopping #prompt, body.chopping #hud-right, body.chopping #help, body.chopping #help-toggle, body.chopping #back, body.chopping #fb, body.chopping #shaka { display:none !important; }
   @media (max-height:500px) { #chop-ui .cu-help { display:none; } #cu-btn { min-height:56px; } }
   #clock { font-size:13px; color:#ffd34d; font-weight:600; }   /* v1.7 time of day */
+  #clock { display:block; background:none; border:0; padding:4px 0; min-height:30px; text-align:left; cursor:pointer; font-family:inherit; }   /* v4.4 the watch: tap for the calendar */
+  #clock:hover { text-decoration:underline; } #clock:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  .cal-week { list-style:none; padding:0; margin:10px 0; display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal-day { border:1px solid rgba(212,175,55,.45); border-radius:10px; padding:8px 4px; text-align:center; display:flex; flex-direction:column; gap:2px; min-height:74px; }
+  .cal-day b { color:#f2c14e; } .cal-day .cal-n { font-size:12px; color:#d9cfb8; } .cal-day .cal-ev { font-size:12px; color:#9fe870; }
+  .cal-note { font-size:13px; opacity:.85; line-height:1.45; }
+  .cal-day.sun { background:rgba(47,138,74,.25); } .cal-day.today { border:2px solid #ffd34d; background:rgba(212,175,55,.22); }
+  @media (max-width:560px) { .cal-week { gap:3px; } .cal-day { padding:6px 1px; font-size:12px; } .cal-day .cal-ev { font-size:10px; } }
   #wp-line { margin-top:4px; font-size:13px; color:#ffd34d; font-weight:600; }
   /* v1.6: mana meter, Palm Guard mana pulse, and the shaka offer after conversations */
   /* v3.0 ʻAi (food) */
@@ -626,7 +634,7 @@
   <div class="panel">
     <div id="coins" aria-live="polite">0 KC</div>
     <div id="loc">Puna (prototype region)</div>
-    <div id="clock" title="Time of day in the game"></div>
+    <button id="clock" type="button" aria-haspopup="dialog" title="The game's day and time: tap for the calendar"></button>
     <div id="carry">Seedlings carried: 0 / 5</div>
     <div id="clip" hidden></div>
     <div id="buffs" aria-live="polite" hidden></div>
@@ -709,7 +717,7 @@
   Hold <b>E</b> (or F) to interact or talk (press E or F to swat beetles) &middot; <b>H</b> hint from Rooster &middot; <b>N</b> or click the minimap for the map &middot; <b>V</b> Binoculars &middot; <b>M</b> at the Emporium for the Kula Mele &middot; <b>B</b> Bag &middot; <b>K</b> Crew HQ &middot; <b>G</b> shaka after a talk &middot; <b>Q</b> mana pulse at Palm Guard &middot; <b>A / D</b> or arrows to step in a hula &middot; <b>Esc</b> closes windows and skips scenes
 <br>Gamepads work too (Xbox, PlayStation or Switch Pro): left stick move, right stick look, Ⓐ act, Ⓧ jump, Ⓨ Bag, Ⓑ back. A second gamepad can join as Player 2 (Bag › Play together).</div>
 <a id="back" class="btn panel" href="../explore.html">Back to Explore the ʻĀina</a>
-<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.3">Feedback</a>
+<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.6">Feedback</a>
 <div id="toasts" aria-live="polite"></div>
 <!-- Rooster's hints (H or the Hint button) -->
 <!-- Zippin' Up: shown while riding the zipline -->
@@ -776,13 +784,24 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.3. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.6. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
 </div>
 
 <!-- History marker: a decree or event from this area, with sources (history-markers.js) -->
+<!-- v4.4 the watch's calendar: the game's own week -->
+<div id="calendar" class="overlay" role="dialog" aria-modal="true" aria-labelledby="cal-h">
+  <div class="box panel">
+    <h2 id="cal-h">Calendar</h2>
+    <p id="cal-now"></p>
+    <ol id="cal-week" class="cal-week" aria-label="This week in the game"></ol>
+    <p id="cal-note" class="cal-note"></p>
+    <div class="actions"><button id="cal-close" class="btn" type="button">Close</button></div>
+  </div>
+</div>
+
 <div id="modal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="m-h">
   <div class="box panel doc">
     <div id="m-body"><h2 id="m-h">History Marker</h2></div>
@@ -1061,7 +1080,7 @@
     <p class="qfb-note">Under 13? Ask a grown-up to send it. No names or emails, please.</p>
     <p id="qfb-msg" class="qfb-msg" role="status"></p>
     <div class="actions"><button id="qfb-send" class="btn" type="button">Send</button><button id="qfb-later" class="btn alt" type="button">Later</button><button id="qfb-never" class="btn alt" type="button">No thanks</button></div>
-    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.3">Want to say more? Take the full survey</a></p>
+    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.6">Want to say more? Take the full survey</a></p>
   </div>
 </div>
 
@@ -1276,7 +1295,7 @@
     <h2 id="d-h">Puna Vertical Slice Complete</h2>
     <p>You completed one task from each pillar: Mālama ʻĀina, ʻOhana and Kuleana. Mahalo for your care.</p>
     <div class="actions">
-      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.3">Take the Playtest Survey</a>
+      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.6">Take the Playtest Survey</a>
       <button id="d-close" class="btn">Keep Exploring</button>
       <a class="btn" href="../explore.html">Back to Explore the ʻĀina</a>
       <a class="btn" href="../government-documents.html">Government Documents</a>
@@ -1289,7 +1308,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '4.3';
+    var REL = '4.6';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }
@@ -1298,7 +1317,8 @@
     function hist() { add('history-markers.js', go, go); }
     function go() { add('story.js', lab, lab); }
     function lab() { add('crew-lab.js', net, net); }
-    function net() { add('crew-net.js', km, km); }   // v2.3: crew rooms (online play with your crew)   // v2.1: applies the Keiki Crew Lab settings before the game reads story.js
+    function net() { add('crew-net.js', tkit, tkit); }
+    function tkit() { add('touch-kit.js', km, km); }   // v4.6: TouchKit, the minigames' thumbstick and round buttons   // v2.3: crew rooms (online play with your crew)   // v2.1: applies the Keiki Crew Lab settings before the game reads story.js
     function km() { add('kula-mele.js', surf, surf); }
     function surf() { add('honolii-surf.js', coop, coop); }
     function coop() { add('chicken-run.js', frog, frog); }
@@ -1309,7 +1329,8 @@
     function moa() { add('moa-battle.js', kona, kona); }   // v2.5: Moa Battles (Hilo Moa Gym, crew battles)
     function kona() { add('kona-fun.js', fight, fight); }   // v3.1: Kona kayaking, sailing, go-karts and fishing
     function fight() { add('moa-fight.js', lele, lele); }
-    function lele() { add('lele-moa.js', art, art); }   // v4.1: Lele Moa · Rooster vs Mongoose at Kīlauea   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
+    function lele() { add('lele-moa.js', akf, akf); }   // v4.1: Lele Moa · Rooster vs Mongoose at Kīlauea   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
+    function akf() { add('african-kung-fu.js', art, art); }   // v4.4: Ras Randy's African Kung Fu in Pāhoa
     function art() { add('art.js', run, run); }   // v2.7: KHPA artwork (coat of arms, seal, island-chain map, Golden Shot labels)
     function run() { add('puna.js'); }   // v3.7: built from game/src/ by tools/assemble.py (core, world, player, story, ui and systems modules)
     add('vendor/three.min.js', game, function () {

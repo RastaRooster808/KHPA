@@ -564,18 +564,14 @@
     '#mf .mf-btn{min-height:48px;min-width:48px;padding:0 18px;border-radius:10px;border:2px solid #d4af37;background:#14233a;color:#f6efdc;font:600 16px system-ui,sans-serif;cursor:pointer}' +
     '#mf .mf-btn.alt{background:#d4af37;color:#14233a}#mf .mf-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
     '#mf #mf-pause{position:absolute;top:8px;right:10px;min-height:52px}' +
-    '#mf .mf-stick{position:absolute;left:18px;bottom:96px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.1);border:3px solid rgba(212,175,55,.6);touch-action:none}' +
-    '#mf .mf-knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(212,175,55,.85)}' +
-    '#mf .mf-pad{position:absolute;right:16px;bottom:92px;width:230px;height:200px}' +
-    '#mf .mf-pad .mf-btn{position:absolute;border-radius:50%;font-weight:800;padding:0;border-width:3px;touch-action:none}' +
-    '#mf .mf-pad .on{background:#d4af37;color:#14233a}' +
     '#mf .mf-panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,18,32,.86);padding:16px;overflow:auto}' +
     '#mf .mf-box{max-width:640px;text-align:center}#mf h2{font-family:Georgia,serif;color:#d4af37;margin:0 0 6px;font-size:30px}' +
     '#mf .mf-box p{line-height:1.5;margin:6px 0}#mf .mf-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}' +
     '#mf .mf-pick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}#mf .mf-pick .mf-btn{min-height:64px;text-align:left}#mf .mf-pick .mf-btn[aria-pressed=true]{background:#d4af37;color:#14233a}' +
     '#mf .mf-live{position:absolute;left:-9999px}#mf [hidden]{display:none!important}' +
     '#mf .mf-keys{font-size:13px;opacity:.8}' +
-    '@media (max-width:700px){#mf .mf-card{min-width:118px}#mf .mf-pct{font-size:26px}#mf .mf-stick{width:128px;height:128px}#mf .mf-pad{transform:scale(.88);transform-origin:right bottom}}' +
+    '@media (max-width:700px){#mf .mf-card{min-width:118px}#mf .mf-pct{font-size:26px}}' +
+    '#mf .mf-touch{position:absolute;inset:0;z-index:0;pointer-events:none}#mf .mf-touch .tk-area,#mf .mf-touch .tk-btn{pointer-events:auto}' +
     '@media (hover:hover) and (pointer:fine){#mf .mf-touch{display:none}}';
   function build() {
     if (root) return; var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -585,30 +581,23 @@
       '<button class="mf-btn" id="mf-pause" type="button">Pause</button>' +
       '<div class="mf-hud"><div class="mf-card" id="mf-c0"><b></b><span class="mf-pct">0%</span> <span class="mf-feath"></span><div class="mf-meter"><i></i></div></div>' +
       '<div class="mf-card" id="mf-c1"><b></b><span class="mf-pct">0%</span> <span class="mf-feath"></span><div class="mf-meter"><i></i></div></div></div>' +
-      '<div class="mf-touch"><div class="mf-stick" id="mf-stick" aria-hidden="true"><div class="mf-knob" id="mf-knob"></div></div>' +
-      '<div class="mf-pad"><button class="mf-btn" data-k="atk" style="right:0;bottom:40px;width:96px;height:96px;font-size:20px" aria-label="Attack">Attack</button>' +
-      '<button class="mf-btn" data-k="spc" style="right:104px;bottom:0;width:80px;height:80px;font-size:16px" aria-label="Special">Special</button>' +
-      '<button class="mf-btn" data-k="jump" style="right:24px;bottom:144px;width:76px;height:76px;font-size:16px" aria-label="Jump">Jump</button>' +
-      '<button class="mf-btn" data-k="block" style="right:118px;bottom:92px;width:68px;height:68px;font-size:15px" aria-label="Block">Block</button></div></div>' +
+      '<div class="mf-touch" id="mf-touch"></div>' +
       '<div class="mf-panel" id="mf-panel"><div class="mf-box" id="mf-box"></div></div>' +
       '<p class="mf-live" id="mf-live" aria-live="polite"></p>';
     document.body.appendChild(root);
     $('mf-pause').addEventListener('click', function () { setPause(!paused); });
-    // the stick
-    var stick = $('mf-stick');
-    stick.addEventListener('pointerdown', function (e) { e.preventDefault(); touch.sid = e.pointerId; var r = stick.getBoundingClientRect(); touch.ox = r.left + r.width / 2; touch.oy = r.top + r.height / 2; try { stick.setPointerCapture(e.pointerId); } catch (x) {} moveStick(e); });
-    stick.addEventListener('pointermove', function (e) { if (e.pointerId === touch.sid) moveStick(e); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { stick.addEventListener(t, function (e) { if (e.pointerId !== touch.sid) return; touch.sid = null; touch.x = touch.y = 0; $('mf-knob').style.transform = ''; }); });
-    [].forEach.call(root.querySelectorAll('.mf-pad .mf-btn'), function (b) {
-      var k = b.getAttribute('data-k');
-      b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (k === 'block') touch.block = true; else touch[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { b.addEventListener(t, function () { if (k === 'block') touch.block = false; b.classList.remove('on'); }); });
-    });
+    // v4.6 touch: the TouchKit thumbstick (push up to jump) and round Attack, Special, Jump and Block buttons
+    var TK = window.TouchKit, host = $('mf-touch');
+    if (TK) {
+      TK.stick(host, { area: { x0: 0, x1: 0.45, y0: 0.3, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▲ jump', onMove: function (x, y) { if (y > 0.75 && touch.y <= 0.75) touch.tapJump = true; touch.x = x; touch.y = y; } });
+      [['atk', 'Attack', 100, 16, 56], ['spc', 'Special', 84, 128, 14], ['jump', 'Jump', 80, 34, 168], ['block', 'Block', 74, 142, 112]].forEach(function (q) {
+        var k = q[0]; TK.button(host, { label: q[1], aria: q[1], size: q[2], right: q[3], bottom: q[4], onDown: function () { if (k === 'block') touch.block = true; else touch[k] = true; }, onUp: function () { if (k === 'block') touch.block = false; } });
+      });
+    }
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true); window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', function () { if (document.hidden && phase === 'fight') setPause(true); });
     window.addEventListener('blur', function () { keys = {}; });
   }
-  function moveStick(e) { var dx = e.clientX - touch.ox, dy = e.clientY - touch.oy, r = 60, l = Math.hypot(dx, dy), k = l > r ? r / l : 1; dx *= k; dy *= k; var ny = -dy / r; if (ny > 0.75 && touch.y <= 0.75) touch.tapJump = true; touch.x = dx / r; touch.y = ny; $('mf-knob').style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
   var KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'jump', KeyJ: 'atk', KeyZ: 'atk', KeyK: 'spc', KeyX: 'spc', KeyL: 'block', KeyC: 'block', ShiftLeft: 'block', ShiftRight: 'block' };
   function onKey(e) {
     if (!isOpen()) return; var k = KEY[e.code];

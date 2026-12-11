@@ -17,7 +17,7 @@
  * 10th brings the Big Manakuke. A checkpoint every 10 levels.
  * Skins: Rooster, Dreadlock Rooster, Hen, Iziah riding a dragon (and Mongoose for player 2 in Rivals).
  * Controls: Player 1 A / D and W (or Space); Player 2 ← / → and ↑ (or Enter); a gamepad each (stick or d-pad, A to flap); on a
- * tablet, two button sets, one in each bottom corner. Esc or P pauses.
+ * tablet (v4.6), a TouchKit thumbstick and a round Flap button for each player (one player: steer on the left, flap on the right). Esc or P pauses.
  */
 (function () {
   'use strict';
@@ -433,8 +433,6 @@
       '#lelemoa .lm-row{display:flex;flex-wrap:wrap;gap:8px}#lelemoa button{min-height:48px;min-width:48px;padding:0 14px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #d4af37;background:#14233a;color:#f6efdc;cursor:pointer;font-family:inherit}' +
       '#lelemoa button[aria-pressed=true]{background:#d4af37;color:#14233a}#lelemoa button.go{background:#2f6b3a}#lelemoa button:focus-visible{outline:3px solid #fff;outline-offset:2px}#lelemoa .lm-how{font-size:14px;color:#d9cfb8;line-height:1.45}' +
       '#lelemoa .lm-pause{position:absolute;top:8px;left:50%;transform:translateX(-50%) translateY(28px);opacity:.85}' +
-      '#lelemoa .lm-pad{position:absolute;bottom:10px;display:flex;gap:10px;align-items:flex-end}#lelemoa .lm-pad.p1{left:10px}#lelemoa .lm-pad.p2{right:10px}' +
-      '#lelemoa .lm-pad button{width:78px;height:78px;border-radius:50%;font-size:26px;background:rgba(20,35,58,.55);touch-action:none}#lelemoa .lm-pad button.flap{width:96px;height:96px;font-size:17px;background:rgba(47,107,58,.7)}#lelemoa .lm-pad.p2 button{border-color:#7fd8ff}#lelemoa .lm-pad button.on{background:#d4af37;color:#14233a}' +
       '#lelemoa .lm-sr{position:absolute;left:-9999px}';
     document.head.appendChild(st);
   }
@@ -444,14 +442,13 @@
     cv = el('canvas', { width: W, height: H, 'aria-hidden': 'true' }); root.appendChild(cv); g = cv.getContext('2d');
     ann = el('p', { class: 'lm-sr', 'aria-live': 'polite' }); root.appendChild(ann);
     var pb = el('button', { class: 'lm-pause', type: 'button', 'aria-label': 'Pause' }, 'Ⅱ Pause'); pb.addEventListener('click', togglePause); root.appendChild(pb); ui.pause = pb;
-    [0, 1].forEach(function (i) {
-      var pad = el('div', { class: 'lm-pad p' + (i + 1), role: 'group', 'aria-label': 'Player ' + (i + 1) + ' controls' });
-      (i ? [['f', 'Flap', 'flap'], ['l', '◀', 'left'], ['r', '▶', 'right']] : [['l', '◀', 'left'], ['r', '▶', 'right'], ['f', 'Flap', 'flap']]).forEach(function (b) {   // player 2: Flap inside, then ◀ ▶
-        var bt = el('button', { type: 'button', class: b[0] === 'f' ? 'flap' : '', 'aria-label': 'Player ' + (i + 1) + ' ' + b[2] }, b[1]); pad.appendChild(bt);
-        var dn = function (e) { e.preventDefault(); tdown[i + b[0]] = (tdown[i + b[0]] || 0) + 1; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (x) { } }, up = function () { tdown[i + b[0]] = 0; bt.classList.remove('on'); };
-        bt.addEventListener('pointerdown', dn); bt.addEventListener('pointerup', up); bt.addEventListener('pointercancel', up); bt.addEventListener('lostpointercapture', up);
-      });
-      root.appendChild(pad); ui['pad' + i] = pad;
+    // v4.6 touch: each player gets a TouchKit thumbstick to steer and a round Flap button (one player: steer left, flap right)
+    var TK = window.TouchKit; ui.st = []; ui.fl = [];
+    if (TK) [0, 1].forEach(function (i) {
+      ui.st[i] = TK.stick(root, { area: i ? { x0: 0.7, x1: 1, y0: 0.35, y1: 1 } : { x0: 0, x1: 0.3, y0: 0.35, y1: 1 }, size: 132, label: 'Player ' + (i + 1) + ' steer', hint: 'P' + (i + 1) + ' steer', restX: i ? 0.6 : 0.4,
+        onMove: function (x) { tdown[i + 'l'] = x < -0.3 ? 1 : 0; tdown[i + 'r'] = x > 0.3 ? 1 : 0; } });
+      var o = { label: 'Flap', aria: 'Player ' + (i + 1) + ' flap', size: 108, bottom: 22, onDown: function () { tdown[i + 'f'] = 1; }, onUp: function () { tdown[i + 'f'] = 0; } };
+      o[i ? 'right' : 'left'] = 'calc(30% + 12px)'; ui.fl[i] = TK.button(root, o);
     });
     ui.panel = el('div', { class: 'lm-panel' }); root.appendChild(ui.panel);
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', fit);
@@ -490,7 +487,12 @@
     }
     setTimeout(function () { var f = p.querySelector(focusSel || 'button.go') || p.querySelector('button'); if (f) f.focus(); }, 20);
   }
-  function showPads(on) { var touch = opts.touch || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches); [0, 1].forEach(function (i) { ui['pad' + i].style.display = on && touch && S && S.players[i] ? 'flex' : 'none'; }); }
+  function showPads(on) {
+    var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), solo = !!(S && S.players.length === 1);
+    [0, 1].forEach(function (i) { var v = !!(on && touch && S && S.players[i]); if (!ui.st[i]) return;
+      if (i === 0) { ui.st[0].el.style.width = (solo ? 46 : 30) + '%'; var f = ui.fl[0].el; f.style.left = solo ? 'auto' : 'calc(30% + 12px)'; f.style.right = solo ? '24px' : 'auto'; }
+      ui.st[i].show(v); ui.fl[i].show(v); });
+  }
   function togglePause() { if (!S || S.phase === 'over') return; S.paused = !S.paused; keys = {}; tdown = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
   function say(t) { if (ann) ann.textContent = t; }
   function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) { } }

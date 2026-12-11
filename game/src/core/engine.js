@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.3)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.6)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -320,7 +320,7 @@ function buildTerrain(A, colour) {
 buildTerrain(AREAS.puna, function (x, z, h, c, n) {
   if (h < 0.8) c.setRGB(0.55, 0.5, 0.35);
   else if (h < 2.8 && nearKaimu(x, z, 110)) c.setRGB(0.07 + n, 0.07 + n, 0.08 + n);   // Kaimū black sand
-  else if (punaLava(x, z)) c.setRGB(0.16 + n, 0.14 + n, 0.15 + n);
+  else if (punaLava(x, z)) { var lb = Math.sin(x * 0.23 + Math.sin(z * 0.17) * 2.2) * Math.cos(z * 0.21 + Math.sin(x * 0.11) * 2.0) * 0.05; c.setRGB(0.17 + n + lb, 0.18 + n + lb, 0.22 + n + lb * 1.3); }   // v4.5: pāhoehoe, blue-grey with a glassy sheen in lobes
   else if (h < 2.5) c.setRGB(0.86, 0.79, 0.56);
   else c.setRGB(0.18 + n, 0.42 + Math.min(0.12, h * 0.002) + n * 2, 0.2 + n);
 });
