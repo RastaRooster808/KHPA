@@ -336,6 +336,18 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.7: the iPad zoom bug ("the view sticks and freezes")
+
+Solo's screen recording of Palm Guard on khpa.io showed what was really happening: Safari had zoomed the page in (about 1.7×) and
+slid it right. The joystick and the left panel were off the screen, the right-hand buttons covered the task list, and the game
+looked stuck. On an iPad, Safari can still pinch-zoom (two thumbs moving at once, the stick and Act) or double-tap-zoom a page,
+whatever the page's touch settings say. A small script at the top of `puna.html` now:
+- holds the viewport at 1× (`maximum-scale=1`) and blocks Safari's pinch gesture and two-finger zoom moves;
+- treats a quick second tap on the picture (not on a button or a field) as a tap, not a zoom; buttons still take fast taps;
+- if the page ends up zoomed anyway (for example by Safari's accessibility zoom), snaps it back to 1×.
+Only the game page; the KHPA.io site pages still zoom normally. Pointer events (the stick, look-drag, buttons) are untouched.
+Test `t89` (including a forced 2× zoom that snaps back).
+
 ### v4.6: TouchKit: one thumbstick and round buttons for every minigame on a tablet
 
 The minigames' touch controls were a real problem on the iPad (small arrow buttons, thumbs sliding off them). Following Solo's

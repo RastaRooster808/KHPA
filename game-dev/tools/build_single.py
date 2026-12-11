@@ -7,9 +7,11 @@ G = next(os.path.join(HERE, d, 'game') + os.sep for d in ('..', os.path.join('..
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(G.rstrip(os.sep)), 'dist', 'puna-prototype.html')   # default: dist/ beside game/
 ORDER = ['iziah-data.js', 'iziah.js', 'archive-links.js', 'history-markers.js', 'story.js', 'crew-lab.js', 'crew-net.js', 'touch-kit.js', 'kula-mele.js', 'honolii-surf.js', 'chicken-run.js', 'coqui-patrol.js', 'kins-lei.js', 'area-music.js', 'reef-snorkel.js', 'moa-battle.js', 'kona-fun.js', 'moa-fight.js', 'lele-moa.js', 'african-kung-fu.js', 'art.js', 'puna.js']
 h = open(G + 'puna.html', encoding='utf-8').read()
+zoom = re.search(r'<script>\n/\* v4\.7: keep the game at 1x[\s\S]*?</script>\n', h)   # v4.7: the iPad zoom guard lives in the head; keep it
+assert zoom, 'zoom guard missing'
 h = h[:h.find('<script>\n  /* Load the self-hosted')]
 h = h[h.find('<style>'):]   # drop doctype/head metas; the publisher adds its own skeleton
-h = '<title>Puna Prototype</title>\n' + h
+h = '<title>Puna Prototype</title>\n' + zoom.group(0) + h
 def rep(o, n):
     global h
     assert h.count(o) == 1, o[:60]
