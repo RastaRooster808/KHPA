@@ -55,6 +55,8 @@
     '#hs .hs-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,18,32,.8);border-radius:12px}' +
     '#hs .hs-pause[hidden],#hs [hidden]{display:none}' +   /* the pause panel must stay hidden while you surf */
     '#hs .hs-stage{position:relative;display:inline-block}' +
+    '#hs .hs-tk{position:absolute;inset:0;z-index:0;pointer-events:none}#hs .hs-tk .tk-area,#hs .hs-tk .tk-btn{pointer-events:auto}' +
+    '#hs.tk-on .hs-ctl .grp,#hs.tk-on #hs-trick{display:none}' +
     '#hs .hs-live{position:absolute;left:-9999px}' +
     '#hs .hs-res p{margin:4px 0}' +
     '@media (max-height:500px){#hs h2{font-size:22px}#hs .hs-ctl .hs-btn{min-height:72px;min-width:96px;font-size:19px}#hs .hs-ctl #hs-trick{min-width:120px}#hs canvas,#hs .hs-ctl{width:min(960px,calc(100vw - 24px),calc((100vh - 150px) * 1.7778))}}' +
@@ -89,6 +91,9 @@
     hold($('hs-up'), 'up'); hold($('hs-down'), 'down');
     $('hs-trick').addEventListener('pointerdown', function (e) { e.preventDefault(); trick(); });
     $('hs-trick').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); trick(); } });
+    var tk = tkMount('.hs-stage', 'hs-pausebox');   // v4.6 touch: the thumbstick moves you up and down the wave; a round Trick button
+    if (tk) { tk.TK.stick(tk.w, { area: { x0: 0, x1: 0.42, y0: 0.2, y1: 1 }, size: 140, label: 'Up and down the wave', hint: '▲ up · ▼ down', onMove: function (x, y) { held.up = y > 0.3; held.down = y < -0.3; } });
+      tk.TK.button(tk.w, { label: 'Trick', aria: 'Trick', size: 100, right: 18, bottom: 18, onDown: function () { trick(); } }); }
     // Touch the top or bottom half of the wave to move up or down
     cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var r = cv.getBoundingClientRect(); pointerZone = (e.clientY - r.top) / r.height < 0.5 ? -1 : 1; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
     cv.addEventListener('pointermove', function (e) { if (!pointerZone) return; var r = cv.getBoundingClientRect(); pointerZone = (e.clientY - r.top) / r.height < 0.5 ? -1 : 1; });
@@ -96,6 +101,10 @@
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
     document.addEventListener('visibilitychange', function () { if (document.hidden && view === 'play' && st && !st.paused) pause(); });
     window.addEventListener('blur', function () { keys.up = keys.down = false; });
+  }
+function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the picture (touch devices only), under the pause box
+    var TK = window.TouchKit; if (!TK || !TK.isTouch()) return null; var stage = root.querySelector(stageSel), pb = $(pauseId), w = document.createElement('div'); w.className = stageSel.slice(1).replace('-stage', '-tk');
+    if (pb && pb.parentNode === stage) stage.insertBefore(w, pb); else stage.appendChild(w); root.classList.add('tk-on'); return { TK: TK, w: w };
   }
   function hold(b, k) {
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); held[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -398,7 +407,7 @@
   function close() { stopLoop(); st = null; if (root) root.style.display = 'none'; view = 'menu'; if (opts.onClose) opts.onClose(); }
   window.HonoliiSurf = {
     open: open, close: close, isOpen: isOpen, isPlaying: function () { return isOpen() && view === 'play' && !!st && !st.paused; },
-    _debug: { state: function () { return st; }, rivalScore: function () { return st ? rivalScore() : 0; }, view: function () { return view; }, start: start, trick: trick, step: function (dt) { if (st && !st.over) step(dt); }, held: held, keys: keys,
+    _debug: { held: held, state: function () { return st; }, rivalScore: function () { return st ? rivalScore() : 0; }, view: function () { return view; }, start: start, trick: trick, step: function (dt) { if (st && !st.over) step(dt); }, held: held, keys: keys,
               setDiff: function (d) { diffId = d; } }
   };
 })();

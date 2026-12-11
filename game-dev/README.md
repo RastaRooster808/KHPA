@@ -336,6 +336,26 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.6: TouchKit: one thumbstick and round buttons for every minigame on a tablet
+
+The minigames' touch controls were a real problem on the iPad (small arrow buttons, thumbs sliding off them). Following Solo's
+reference (a thin light ring with a dark see-through knob, and the iPad's own round on-screen button), `touch-kit.js` gives every
+minigame the same controls:
+- **A floating thumbstick:** put your thumb down anywhere in the left part of the picture and the stick centres there; drag to
+  move; let go and it waits, faint, low on the left. A dead zone keeps small wobbles from moving you.
+- **Round action buttons** on the right: a dark disc with a ring and a light centre that turns gold while held. A thumb that
+  slides off still holds the button until it lifts.
+- Where it's used:
+  - **African Kung Fu:** stick to walk, down to crouch, flick up for the aú; Kick, Spin, Aú, and Axé (when full).
+  - **Lele Moa:** a stick and a Flap button for each player (one player: steer on the left, Flap on the right).
+  - **Moa Fight:** stick (up to jump); Attack, Special, Jump, Block.
+  - **Coquí Patrol:** hold the stick toward where you want to hop.
+  - **Honoliʻi Surf:** stick up and down the wave; Trick.
+  - **Kins Lei:** stick to lean; Go!
+  - **Kona Fun:** stick to steer; Go and Brake (held).
+- Only on touch screens: with a mouse and keyboard the minigames look as before, and on a tablet the old arrow and action
+  buttons in the bars are hidden (Pause stays). Keys and gamepads work as before. Test `t88`.
+
 ### v4.5: the new lava in Puna, crack gardens, and African Kung Fu's sixth stage on the new land
 
 From Solo's videos of the Kalapana flow (pāhoehoe with a glassy blue-grey sheen, cracks with young ferns, a rainbow, the sun low

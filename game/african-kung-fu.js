@@ -17,7 +17,8 @@
  * free. The berimbau sets the rhythm: hits on the beat score double and fill the Axé meter; full Axé opens the roda, which
  * frees every guard on screen. The ending: Zion, a roda where everyone freed plays. Then round 2, harder.
  * Controls: ← → (or A D) move, ↓ (S) crouch, ↑ (W) aú, J or Z kick, K or X spin, Space axé, Esc or P pause. Gamepad: stick or
- * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet: a d-pad on the left, Kick and Spin on the right.
+ * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet (v4.6): the TouchKit thumbstick on the left (down to
+ * crouch, flick up for the aú) and round Kick, Spin, Aú and Axé buttons on the right.
  */
 (function () {
   'use strict';
@@ -572,27 +573,24 @@
       '#akf .akf-row{display:flex;flex-wrap:wrap;gap:8px}#akf button{min-height:48px;min-width:48px;padding:0 14px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #d4af37;background:#14233a;color:#f6efdc;cursor:pointer;font-family:inherit}' +
       '#akf button[aria-pressed=true]{background:#d4af37;color:#14233a}#akf button.go{background:#2f6b3a}#akf button:focus-visible{outline:3px solid #fff;outline-offset:2px}#akf .akf-how{font-size:14px;color:#d9cfb8;line-height:1.45}#akf details{margin:6px 0;font-size:14px;line-height:1.45;color:#e6dcc4}#akf summary{cursor:pointer;color:#f2c14e;font-weight:700;min-height:32px}' +
       '#akf .akf-pause{position:absolute;top:8px;right:10px;opacity:.85}' +
-      '#akf .akf-pad{position:absolute;bottom:10px;display:none;gap:8px;align-items:flex-end}#akf .akf-pad.l{left:10px;display:none;grid-template-columns:72px 72px 72px;grid-template-rows:72px 72px}#akf .akf-pad.r{right:10px}' +
-      '#akf .akf-pad button{width:72px;height:72px;border-radius:50%;font-size:24px;background:rgba(20,35,58,.55);touch-action:none;padding:0}#akf .akf-pad button.on{background:rgba(212,175,55,.75);color:#14233a}' +
-      '#akf .akf-pad.r button{width:92px;height:92px;font-size:17px}#akf .akf-pad.r button.k{background:rgba(47,107,58,.7)}#akf .akf-pad.r button.s{background:rgba(160,50,40,.7)}#akf .akf-pad.r button.x{width:70px;height:70px;font-size:15px;background:rgba(212,175,55,.85);color:#14233a;display:none}' +
       '#akf .akf-sr{position:absolute;left:-9999px}';
     document.head.appendChild(st);
   }
   function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
-  function padBtn(parent, a, label, aria, cls, area) {
-    var bt = el('button', { type: 'button', class: cls || '', 'aria-label': aria, 'data-akf': a }, label); if (area) bt.style.gridArea = area; parent.appendChild(bt);
-    var dn = function (e) { e.preventDefault(); tdown[a] = 1; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (x) { } }, up = function () { tdown[a] = 0; bt.classList.remove('on'); };
-    bt.addEventListener('pointerdown', dn); bt.addEventListener('pointerup', up); bt.addEventListener('pointercancel', up); bt.addEventListener('lostpointercapture', up); return bt;
-  }
   function build() {
     css(); root = el('div', { id: 'akf', role: 'dialog', 'aria-modal': 'true', 'aria-label': "Ras Randy's African Kung Fu" }); document.body.appendChild(root);
     cv = el('canvas', { width: W, height: H, 'aria-hidden': 'true' }); root.appendChild(cv); g = cv.getContext('2d');
     ann = el('p', { class: 'akf-sr', 'aria-live': 'polite' }); root.appendChild(ann);
     var pb = el('button', { class: 'akf-pause', type: 'button', 'aria-label': 'Pause' }, 'Ⅱ Pause'); pb.addEventListener('click', togglePause); root.appendChild(pb); ui.pause = pb;
-    var L = el('div', { class: 'akf-pad l', role: 'group', 'aria-label': 'Move' }); root.appendChild(L); ui.padL = L;
-    padBtn(L, 'u', 'Aú', 'Cartwheel (aú)', '', '1 / 2'); padBtn(L, 'l', '◀', 'Left', '', '2 / 1'); padBtn(L, 'd', '▼', 'Crouch', '', '2 / 2'); padBtn(L, 'r', '▶', 'Right', '', '2 / 3');
-    var R = el('div', { class: 'akf-pad r', role: 'group', 'aria-label': 'Moves' }); root.appendChild(R); ui.padR = R;
-    ui.axe = padBtn(R, 'x', 'Axé', 'Axé: open the roda', 'x'); padBtn(R, 's', 'Spin', 'Spin kick (armada; crouching: meia lua de compasso)', 's'); padBtn(R, 'k', 'Kick', 'Kick (martelo; crouching: rasteira; in the air: vôo do morcego)', 'k');
+    // v4.6 touch: the TouchKit thumbstick on the left (push down to crouch, flick up for the aú) and round buttons on the right
+    var TK = window.TouchKit; ui.tk = [];
+    if (TK) {
+      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ crouch · ▲ aú',
+        onMove: function (x, y) { tdown.l = x < -0.35 ? 1 : 0; tdown.r = x > 0.35 ? 1 : 0; tdown.d = y < -0.5 ? 1 : 0; tdown.u = y > 0.62 ? 1 : 0; } });
+      var bt = function (k, label, aria, size, right, bottom) { var b = TK.button(root, { label: label, aria: aria, size: size, right: right, bottom: bottom, onDown: function () { tdown[k] = 1; }, onUp: function () { tdown[k] = 0; } }); ui.tk.push(b); return b; };
+      bt('k', 'Kick', 'Kick (martelo; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada; crouching: meia lua de compasso)', 88, 132, 14);
+      bt('u', 'Aú', 'Cartwheel (aú)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: open the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
+    }
     ui.panel = el('div', { class: 'akf-panel' }); root.appendChild(ui.panel);
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', fit);
   }
@@ -632,7 +630,7 @@
     }
     setTimeout(function () { var f = p.querySelector(focusSel || 'button.go') || p.querySelector('button'); if (f) f.focus(); }, 20);
   }
-  function showPads(on) { var touch = opts.touch || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches), v = on && touch && S; ui.padL.style.display = v ? 'grid' : 'none'; ui.padR.style.display = v ? 'flex' : 'none'; }
+  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), v = !!(on && touch && S); if (ui.stick) ui.stick.show(v); (ui.tk || []).forEach(function (b) { if (b.el !== ui.axe) b.show(v); }); if (!v && ui.axe) ui.axe.style.display = 'none'; }
   function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion') return; S.paused = !S.paused; keys = {}; tdown = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
   function say(t) { if (ann) ann.textContent = t; }
   function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) { } }
@@ -648,7 +646,7 @@
   function loop(now) {
     raf = requestAnimationFrame(loop); var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     if (S && !panel) { var n = dt > 0.034 ? 2 : 1; for (var i = 0; i < n; i++) update(dt / n); } else if (S && S.phase === 'zion') update(dt);
-    if (ui.axe) ui.axe.style.display = S && S.axe >= 100 && !panel ? '' : 'none';
+    if (ui.axe) { var tch = opts.touch || (window.TouchKit && window.TouchKit.isTouch()); ui.axe.style.display = tch && S && S.axe >= 100 && !panel ? '' : 'none'; }
     if (S) draw(); else drawIdle(now / 1000);
   }
   function drawIdle(t) {   // behind the menu: the Gate at dusk, Ras Randy in the ginga
