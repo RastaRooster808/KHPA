@@ -1920,6 +1920,28 @@ window.KHPA_STORY = {
         { label: 'To-Hawaii.com: New Kaimū Black Sand Beach', url: 'https://www.to-hawaii.com/big-island/beaches/newkaimublacksandbeach.php' }
       ]
     },
+    /* v4.4 Ras Randy's African Kung Fu (Pāhoa) */
+    capoeira: {
+      title: 'Capoeira: the game in the roda', sub: "Pāhoa · Ras Randy's African Kung Fu",
+      paras: [
+        'Capoeira is an Afro-Brazilian martial art that combines elements of dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance.',
+        'It is played in a circle, the roda. The players, traditionally dressed in white, take turns playing the instruments, singing and playing the game. The main instrument is the berimbau, a single-stringed, bow-shaped instrument, and the music sets the rhythm of the game. A game begins and ends with a handshake.',
+        'Every move grows out of the ginga, the dance-like rocking step. The moves in the game are real capoeira moves: martelo (a kick), rasteira (a sweep), armada (a quick 360° spin kick), meia lua de compasso (a spinning kick done with the heel, counted among the art\'s most efficient), aú (a cartwheel), vôo do morcego (a flying attack) and esquiva (a dodge).',
+        'On 26 November 2014, UNESCO gave capoeira protected status as intangible cultural heritage.',
+        'In Rastafari, Babylon is the name for a system of oppression, and Rastas speak of deliverance from Babylon through a return to Zion. The Babylon in Ras Randy\'s African Kung Fu is made up: its guards and bosses wear chains too, and every one Ras Randy beats goes free.'
+      ],
+      sources: [
+        { label: 'Duke University: About Capoeira', url: 'https://sites.duke.edu/capoeiraworkshop/capoeira-history-and-culture/' },
+        { label: 'PBS Wide Angle: Handbook: Capoeira', url: 'https://www.pbs.org/wnet/wideangle/uncategorized/brazil-in-black-and-white-handbook-capoeira/2108/' },
+        { label: 'Smithsonian Folklife: Capoeira', url: 'https://festival.si.edu/blog/capoeira-from-occult-martial-art-to-international-dance' },
+        { label: 'Wikipedia: Capoeira', url: 'https://en.wikipedia.org/wiki/Capoeira' },
+        { label: 'Wikipedia: Armada (capoeira)', url: 'https://en.wikipedia.org/wiki/Armada_(capoeira)' },
+        { label: 'Wikipedia: Meia lua de compasso', url: 'https://en.wikipedia.org/wiki/Meia_lua_de_compasso' },
+        { label: 'University of Bristol Capoeira Society: moves', url: 'https://bristol.ac.uk/depts/union/capoeira/moves.html' },
+        { label: 'Portal São Francisco: Movimentos da capoeira', url: 'https://www.portalsaofrancisco.com.br/movimentos-da-capoeira/' },
+        { label: 'RE:ONLINE: Rastafari', url: 'https://www.reonline.org.uk/worldviews-religions/rastafari/' }
+      ]
+    },
     /* v4.0 Chapter 7 · the Zero-Waste Center's boards */
     zwIntro: {
       title: 'Zero waste: what it means', sub: 'Zero-Waste Center · the board by the door',

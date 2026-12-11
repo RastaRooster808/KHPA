@@ -336,6 +336,37 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.4: Ras Randy's African Kung Fu in Pāhoa, and a watch with a calendar
+
+**Ras Randy's African Kung Fu** (`african-kung-fu.js`, its own Canvas 2D module like Lele Moa). A roda hall on the west side of
+Puna St, the Pāhoa end of town: an open front, a roda ring on the floor, a berimbau rack, a mural of chains breaking and an arcade
+cabinet (hold F to play). Ras Randy stands at the door; he okayed his name and likeness, and he is the hero. Meeting him the first
+time opens a field note on capoeira (sourced). Our own game in the side-scrolling martial-arts genre: the art, names, stages,
+enemies and bosses are original.
+- **Five stages through Babylon**, alternating right and left: Babylon Gate (the Chainmaster), the Iron Works (the Iron
+  Overseer), the Cane Road (the Twin Wardens), Babylon Jail (the Jailer: every hit opens a cell) and the Tower of Babylon (the
+  Babylon Baron). Then the ending, Zion: a roda on green land where everyone freed plays, and round 2, faster with tougher bosses.
+- **Babylon is made up, and nobody gets hurt.** Its guards and bosses are bound in chains and drained grey; every one Ras Randy
+  beats is set free: the chains break, their colour comes back and they dance off. Foes: guards (they grab: shake ◀ ▶ to get
+  free), chain throwers (bolas high or low), lookouts (low and quick), falling shackles and rolling iron wheels.
+- **Capoeira moves:** the ginga when standing, Martelo (kick), Rasteira (crouch + kick, low), Armada (spin: the 360° kick, hits
+  both sides), Meia lua de compasso (crouch + spin, the strongest), Aú (a cartwheel over low attacks), Vôo do morcego (kick in the
+  air), and the esquiva crouch under high throws. The berimbau and caxixi play the rhythm: hits on the beat score double and fill
+  the Axé meter; full Axé opens the roda, which frees everyone around Ras Randy and stuns the boss.
+- Easy, Normal and Hard; three lives and a timer per stage; continue from the stage you reached. Touch: a d-pad (with Aú) on the
+  left, Kick and Spin on the right; keys: arrows or WASD, J/K or Z/X, Space; a gamepad works too.
+- Rewards: 10 KC the first time each stage is cleared, 40 KC the first time Babylon falls (20 for each later round). Save key
+  `v44`. Field note `capoeira` (Duke University, PBS, Smithsonian Folklife, Wikipedia, the University of Bristol capoeira society,
+  Portal São Francisco, RE:ONLINE).
+
+**The watch and the calendar.** The HUD clock is now a watch: it shows the game's weekday and time (⌚ Sun · ☀ 9:40 AM). Tap it
+for the calendar: the game's week, today marked, Sunday marked with the drum circle, and how many days to Sunday. The game keeps
+its own week, not the real calendar: a new day starts at each sunrise, a game day lasts about 15 minutes of play, and every 7th day
+is Sunday (the whole Sea View drum circle and the Kaimū market's drums).
+
+Test `t86` (the fighter's moves, grabs, throws, the roda, every boss, rewards paid once, lives and continue, a bot clearing stage 1,
+the hall, the note, the watch and calendar, the save).
+
 ### v4.3: Palm Guard camera: look up at the beetles without the camera jamming in
 
 - **Looking up no longer drives the camera into the sand.** Before, dragging the view up (to find beetles overhead) swung the
