@@ -69,6 +69,8 @@
     '#kl .kl-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}' +
     '#kl canvas#kl-cv{display:block;width:min(960px,calc(100vw - 24px),calc((100vh - 150px) * 1.7778));height:auto;aspect-ratio:16/9;border-radius:12px;background:#f6e9d6;touch-action:none}' +
     '#kl .kl-stage{position:relative;display:inline-block}' +
+    '#kl .kl-tk{position:absolute;inset:0;z-index:0;pointer-events:none}#kl .kl-tk .tk-area,#kl .kl-tk .tk-btn{pointer-events:auto}' +
+    '#kl.tk-on #kl-lr,#kl.tk-on #kl-go{display:none}' +
     '#kl .kl-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,20,40,.86);border-radius:12px}' +
     '#kl [hidden]{display:none !important}' +
     '#kl .kl-ctl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px auto 0;width:min(960px,calc(100vw - 24px),calc((100vh - 150px) * 1.7778))}' +
@@ -105,8 +107,15 @@
       var b = $(q[0]); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held[q[1]] = true; });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, function () { held[q[1]] = false; }); });
     });
+    var tk = tkMount('.kl-stage', 'kl-pausebox');   // v4.6 touch: the thumbstick leans left and right; a round Go! button
+    if (tk) { tk.TK.stick(tk.w, { area: { x0: 0, x1: 0.42, y0: 0.25, y1: 1 }, size: 140, label: 'Lean', hint: '◀ lean ▶', onMove: function (x) { held.l = x < -0.3; held.r = x > 0.3; } });
+      tk.TK.button(tk.w, { label: 'Go!', aria: 'Go', size: 104, right: 18, bottom: 18, onDown: function () { go(); } }); }
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
     document.addEventListener('visibilitychange', function () { if (document.hidden && view === 'play' && st && !st.paused) pause(); });
+  }
+  function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the picture (touch devices only), under the pause box
+    var TK = window.TouchKit; if (!TK || !TK.isTouch()) return null; var stage = root.querySelector(stageSel), pb = $(pauseId), w = document.createElement('div'); w.className = stageSel.slice(1).replace('-stage', '-tk');
+    if (pb && pb.parentNode === stage) stage.insertBefore(w, pb); else stage.appendChild(w); root.classList.add('tk-on'); return { TK: TK, w: w };
   }
   function onKey(e) {
     if (!isOpen()) return; var c = e.code;

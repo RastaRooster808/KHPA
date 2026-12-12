@@ -62,6 +62,8 @@
     '#cq .cq-wrap{display:flex;align-items:center;justify-content:center;gap:10px}' +
     '#cq canvas#cq-cv{display:block;width:min(960px,calc(100vw - 24px),calc((100vh - 110px) * 1.7778));height:auto;aspect-ratio:16/9;border-radius:12px;background:#0b1530;touch-action:none}' +
     '#cq .cq-stage{position:relative;display:inline-block}' +
+    '#cq .cq-tk{position:absolute;inset:0;z-index:0;pointer-events:none}#cq .cq-tk .tk-area,#cq .cq-tk .tk-btn{pointer-events:auto}' +
+    '#cq.tk-on .cq-pad{display:none}' +
     '#cq .cq-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,16,30,.85);border-radius:12px}' +
     '#cq [hidden]{display:none !important}' +
     '#cq .cq-ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px auto 0;width:min(960px,calc(100vw - 24px),calc((100vh - 110px) * 1.7778))}' +
@@ -94,6 +96,8 @@
     $('cq-pause').addEventListener('click', pause); $('cq-resume').addEventListener('click', resume);
     $('cq-quit').addEventListener('click', function () { stopLoop(); showMenu(); });
     [].forEach.call(root.querySelectorAll('[data-hop]'), function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); hop(b.getAttribute('data-hop')); }); });
+    var tk = tkMount('.cq-stage', 'cq-pausebox');   // v4.6 touch: hold the thumbstick toward where you want to hop
+    if (tk) tk.TK.stick(tk.w, { area: { x0: 0, x1: 0.42, y0: 0.25, y1: 1 }, size: 140, label: 'Hop', hint: 'Hop', onHold: function (x, y, m) { if (m < 0.5) return; hop(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'u' : 'd')); } });
     var sw = null;   // swipe (or tap = hop up) on the board
     cv.addEventListener('pointerdown', function (e) { e.preventDefault(); sw = { x: e.clientX, y: e.clientY }; });
     cv.addEventListener('pointerup', function (e) {
@@ -179,6 +183,10 @@
     st.lives--; st.flash = 1.1; badSnd(); setMsg(line(why));
     if (st.lives <= 0) { st.over = true; st.why = 'lives'; setTimeout(function () { showResult(false); }, 700); return; }
     respawn();
+  }
+function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the picture (touch devices only), under the pause box
+    var TK = window.TouchKit; if (!TK || !TK.isTouch()) return null; var stage = root.querySelector(stageSel), pb = $(pauseId), w = document.createElement('div'); w.className = stageSel.slice(1).replace('-stage', '-tk');
+    if (pb && pb.parentNode === stage) stage.insertBefore(w, pb); else stage.appendChild(w); root.classList.add('tk-on'); return { TK: TK, w: w };
   }
   function hop(d) {
     if (!st || st.over || st.paused || view !== 'play' || st.hopT > 0 || st.flash > 0.6) return;
