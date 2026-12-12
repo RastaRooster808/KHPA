@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.9)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v5.0)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -3607,7 +3607,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              biz: { cert: false, name: '', day: 0, jobs: 0, earned: 0, taxes: 0, tickets: 0, warned: false, sales: 0, pick: 0, taxDay: -1, taxToday: 0, aloha: 0, back: 0 }, merch: {}, day: 0, music: true,
              v26: { c: {}, done: false },   // v2.6 Nā Kauhale
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
-             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {} }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
+             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {}, arena: 'island' }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
              lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
@@ -8463,17 +8463,20 @@ function mfMenu(list) {
   $('menu-layer').textContent = 'Banyan Drive · Hilo'; $('menu-h').textContent = 'Hilo Moa Gym'; $('menu-sub').textContent = 'Friendly moa battles: nobody gets hurt';
   $('menu-foot').textContent = 'Moa Fight: ' + f.wins + ' win' + (f.wins === 1 ? '' : 's') + (f.best ? ' · best: beat Big Moku at level ' + f.best : '') + ' · Classic: ' + (save.moa.wins | 0) + ' win' + ((save.moa.wins | 0) === 1 ? '' : 's');
   list.appendChild(menuRow('Moa Fight · Coach Kimo\'s Big Moku', 'New! Real-time: run, jump, attack and block on a floating island above Hilo Bay. Knock Big Moku off the stage three times. Nobody gets hurt: a moa knocked off floats back on a cloud.', 'Level ' + L + ' of 9', 'Fight', false, function () { mfStart('gym'); }, 'data-mf', 'gym'));
-  list.appendChild(menuRow('Moa Fight · practice', 'Pick any moa you have and practise against the CPU. No rewards, no pressure.', mfRoster().length + ' moa', 'Practice', false, function () { mfStart('practice'); }, 'data-mf', 'practice'));
+  list.appendChild(menuRow('Moa Fight · practice', 'Pick any moa you have and practise against the CPU. No rewards, no pressure.', mfRoster().length + ' moa', 'Practice', false, function () { mfStart('practice', 'island'); }, 'data-mf', 'practice'));
+  list.appendChild(menuRow('Moa Fight · the Quarry', 'New! Energy battles in an old rock quarry: Spark Shots you can send back, Sunrise Beams, beam clashes, rock pillars that crumble and craters everywhere. Against the CPU, no rewards.', 'Energy arena', 'Fight', false, function () { mfStart('practice', 'quarry'); }, 'data-mf', 'quarry'));   // v5.0
   if (L > 1) list.appendChild(menuRow('Make Big Moku easier', 'Coach Kimo turns Big Moku down a level (to ' + (L - 1) + '). Beat it to go back up.', '', 'Easier', false, function () { f.lvl = Math.max(1, f.lvl - 1); persist(); renderMenu(); focusMenu('[data-mf="easier"]'); }, 'data-mf', 'easier'));
   list.appendChild(menuRow('Classic Moa Smash', 'The turn-based battles: Attack, Block or Super each turn, the four trainers and the KC power-up stand.', save.moa.badge ? 'Hilo Feather ✓' : '', 'Play Classic', false, function () { closeOverlay('menu'); menuKind = null; _openGymClassic(); }, 'data-mf', 'classic'));
   return true;
 }
 var _v26RenderMenu32 = v26RenderMenu; v26RenderMenu = function (list) { if (menuKind === 'moaPick') return mfMenu(list); return _v26RenderMenu32(list); };
-function mfStart(mode) {
+function mfStart(mode, arena) {   // (v5.0 arena: 'island' or 'quarry'; remembered for practice and for asking crew mates)
   closeOverlay('menu'); menuKind = null; keys = {}; if (document.exitPointerLock) document.exitPointerLock();
   var R = mfRoster(), me = mode === 'gym' ? 'rooster' : (R.indexOf(save.moa.pick) >= 0 ? save.moa.pick : 'rooster');
   MoaFight.open({ cfg: MFC, sounds: save.sounds !== false, mode: mode, me: me, foe: 'bigMoku', cpuLevel: mode === 'gym' ? save.mf.lvl : (MFC.practiceLvl || 3), foeTrainer: mode === 'gym' ? 'Coach Kimo · level ' + save.mf.lvl : 'practice', roster: R,
-    title: mode === 'gym' ? 'Moa Fight · Hilo Moa Gym' : 'Moa Fight · practice', onResult: mfResult, onClose: function () { keys = {}; persist(); refreshHUD(); } });
+    title: mode === 'gym' ? 'Moa Fight · Hilo Moa Gym' : arena === 'quarry' ? 'Moa Fight · the Quarry' : 'Moa Fight · practice', arena: mode === 'gym' ? 'island' : (arena || save.mf.arena || 'island'),
+    onArena: function (id) { save.mf.arena = id; persist(); }, onResult: mfResult, onClose: function () { keys = {}; persist(); refreshHUD(); } });
+  if (mode !== 'gym' && arena) { save.mf.arena = arena; persist(); }
 }
 function mfResult(r) {
   var f = save.mf, lines = [], kc = 0, L = r.cpuLevel | 0, day = save.day | 0, pays = MFC.firstKC || [0, 8, 10, 12, 15, 18, 22, 26, 32, 40];
@@ -8506,25 +8509,25 @@ function mfBtn(m) {
 }
 function mfAsk(id) {
   if (!room.on || !room.peers[id] || !window.MoaFight) return; var t = performance.now(); if (mfNet.ask && t - mfNet.ask.t < 8000) { toast('Waiting for an answer…'); return; }
-  var bid = Math.random().toString(36).slice(2, 10), moa = mfPick(); mfNet.ask = { to: id, bid: bid, t: t, moa: moa };
-  roomSend('mf', { k: 'ask', to: id, bid: bid, moa: moa, ver: mfVer() }); toast('You asked ' + room.peers[id].nick + ' for a Moa Fight');
+  var bid = Math.random().toString(36).slice(2, 10), moa = mfPick(), ar = save.mf.arena === 'quarry' ? 'quarry' : 'island'; mfNet.ask = { to: id, bid: bid, t: t, moa: moa, arena: ar };
+  roomSend('mf', { k: 'ask', to: id, bid: bid, moa: moa, ver: mfVer(), arena: ar }); toast('You asked ' + room.peers[id].nick + ' for a Moa Fight' + (ar === 'quarry' ? ' in the Quarry' : ''));   // v5.0 your last arena
 }
 function mfInvite(q, p) {
   var el = $('moa-invite'), busy = !el || mfOpen() || (window.MoaBattle && MoaBattle.isOpen()) || !el.hidden || !window.MoaFight;
   if (busy || p.ver !== mfVer()) { roomSend('mf', { k: 'no', to: p.id, bid: p.bid, why: !busy ? 'ver' : 'busy' }); return; }
-  invKind = 'mf'; mfNet.inv = { from: p.id, bid: p.bid, moa: String(p.moa || ''), t: performance.now() };
-  $('moa-inv-t').textContent = q.nick + ' wants a Moa Fight (real-time)!'; el.hidden = false; setTimeout(function () { $('moa-inv-yes').focus(); }, 30);
+  invKind = 'mf'; mfNet.inv = { from: p.id, bid: p.bid, moa: String(p.moa || ''), t: performance.now(), arena: p.arena === 'quarry' ? 'quarry' : 'island' };
+  $('moa-inv-t').textContent = q.nick + ' wants a Moa Fight (real-time)' + (mfNet.inv.arena === 'quarry' ? ' in the Quarry' : '') + '!'; el.hidden = false; setTimeout(function () { $('moa-inv-yes').focus(); }, 30);
   clearTimeout(mfNet.invT); mfNet.invT = setTimeout(function () { if (mfNet.inv && mfNet.inv.bid === p.bid) mfAnswer(false); }, 20000);
 }
 function mfAnswer(yes) {
   var I = mfNet.inv; $('moa-invite').hidden = true; mfNet.inv = null; invKind = 'moa'; if (!I || !room.on) return;
   if (!yes) { roomSend('mf', { k: 'no', to: I.from, bid: I.bid }); return; }
   var me = mfPick(); roomSend('mf', { k: 'yes', to: I.from, bid: I.bid, moa: me, ver: mfVer() });
-  mfStartNet(I.from, I.bid, 1, [I.moa, me]);
+  mfStartNet(I.from, I.bid, 1, [I.moa, me], I.arena);
 }
 var _moaInvite33 = moaInvite; moaInvite = function (q, p) { if (mfNet.inv) { roomSend('moa', { k: 'no', to: p.id, bid: p.bid }); return; } invKind = 'moa'; _moaInvite33(q, p); };
 var _moaAnswer33 = moaAnswer; moaAnswer = function (yes) { if (invKind === 'mf') return mfAnswer(yes); return _moaAnswer33(yes); };
-function mfStartNet(foeId, bid, side, picks) {
+function mfStartNet(foeId, bid, side, picks, arena) {
   var q = room.peers[foeId], N = roomNet(); if (!q || !window.MoaFight || !N) return;
   picks = picks.map(function (id) { return MoaFight.FIGHTERS[id] ? id : 'rooster'; });
   mfNet.bid = bid; mfNet.foe = foeId; mfNet.side = side; keys = {}; if (document.exitPointerLock) document.exitPointerLock();
@@ -8534,13 +8537,13 @@ function mfStartNet(foeId, bid, side, picks) {
     onMessage: function (ev, p) { if (ev === 'mf' && p && p.bid === mfNet.bid && p.id === mfNet.foe && window.MoaFight) MoaFight.netMsg(p); } })
     .then(function (conn) { if (mfNet.bid !== bid) { conn.leave(); return; } mfNet.conn = conn; }, function () {});
   MoaFight.open({ cfg: MFC, sounds: save.sounds !== false, mode: 'net', backLabel: 'Back to the crew room',
-    net: { side: side, fighters: picks, nicks: nicks, send: function (msg) { if (!mfNet.conn || mfNet.bid !== bid) return; msg.to = foeId; msg.bid = bid; msg.id = room.id; try { var r = mfNet.conn.send('mf', msg); if (r && r.catch) r.catch(function () {}); } catch (e) {} } },
+    net: { side: side, fighters: picks, nicks: nicks, arena: arena === 'quarry' ? 'quarry' : 'island', send: function (msg) { if (!mfNet.conn || mfNet.bid !== bid) return; msg.to = foeId; msg.bid = bid; msg.id = room.id; try { var r = mfNet.conn.send('mf', msg); if (r && r.catch) r.catch(function () {}); } catch (e) {} } },
     onResult: mfResult, onClose: function () { var c = mfNet.conn; setTimeout(function () { if (c) c.leave(); }, 600); mfNet.conn = null; mfNet.bid = ''; mfNet.foe = ''; keys = {}; persist(); refreshHUD(); } });
 }
 function mfMessage(q, p) {
   if (p.to !== room.id || typeof p.bid !== 'string' || p.bid.length > 12) return;
   if (p.k === 'ask') mfInvite(q, p);
-  else if (p.k === 'yes' && mfNet.ask && mfNet.ask.bid === p.bid && mfNet.ask.to === p.id) { var A = mfNet.ask; mfNet.ask = null; if (p.ver !== mfVer()) { toast(q.nick + ' has a different version of the game. Both reload, then try again.'); return; } mfStartNet(p.id, p.bid, 0, [A.moa, String(p.moa || '')]); }
+  else if (p.k === 'yes' && mfNet.ask && mfNet.ask.bid === p.bid && mfNet.ask.to === p.id) { var A = mfNet.ask; mfNet.ask = null; if (p.ver !== mfVer()) { toast(q.nick + ' has a different version of the game. Both reload, then try again.'); return; } mfStartNet(p.id, p.bid, 0, [A.moa, String(p.moa || '')], A.arena); }
   else if (p.k === 'no' && mfNet.ask && mfNet.ask.bid === p.bid) { mfNet.ask = null; toast(p.why === 'ver' ? q.nick + ' has a different version of the game. Both reload, then try again.' : q.nick + ' says no thanks, maybe later'); }
 }
 var _roomMessage33 = roomMessage; roomMessage = function (ev, p) {

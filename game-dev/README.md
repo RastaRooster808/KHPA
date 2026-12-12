@@ -336,6 +336,36 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v5.0: the Quarry, Moa Fight's energy arena (sparks, beams, beam clashes, rock that breaks)
+
+Solo's brief: a big destructible battle arena where energy attacks have the most visual and physical scale: deflect rapid-fire
+volleys, carve craters, full-screen beam clashes. He chose a new arena mode inside the side-view fighter, so the v4.9 frame data,
+the CPU and online play all carry over. Set in an old rock quarry near the gym (fictional, so nobody blasts a real mountain).
+Everything new is in `game/moa-fight.js`'s fixed-step simulation, saved and loaded for rollback; `MoaFight.VERSION` is `mf3`.
+- **Arenas**: `STAGES.island` (unchanged) and `STAGES.quarry` (wider floor, rock ledges, two rock pillars, quarry walls, a pit).
+  Each match keeps its own copy (`Match.stage`).
+- **Spark Shot** (side + Special, only in the Quarry): a glowing shot, 3%; tap again for a volley of up to 5. A blue Spark gauge
+  pays for each (20 of 100) and refills on its own. From the air it angles down. A spark that hits freezes only its target.
+- **Sending sparks back**: block in the first 10 frames as one arrives (a held block just blocks), or hit it with an attack (a swat).
+  Two sparks cancel; a beam swallows them; a rock pillar soaks them up.
+- **Sunrise Beam** (down + Special): half the gold meter (a full meter: a bigger beam, all of it). Charges 26 frames, then reaches
+  out 1.5 m a frame; small hits that hold the target in it, then a big launching hit. It holds you in the air, breaks pillars
+  outright, and craters the quarry wall it reaches.
+- **Beam clash**: two beams meeting at the same height lock (both moa freeze, the camera closes in, a full-screen overlay with a
+  tug bar). Each Special or Attack press pushes; holding Block pushes slower; a full-meter beam leans a little. The clash point
+  reaching a moa overwhelms them (16%); after 6 s whoever is ahead wins; dead even throws both back (6% each). Touch screens get a
+  big Push! button.
+- **Rock pillars**: solid (you stand on top), cracked by attacks, sparks and moa knocked into them (who bounce off); broken, they
+  crumble (whoever stood there drops) and rise again 15 s later once nobody stands in the way.
+- **Craters**: sparks, beams, hard landings, broken pillars and clashes leave them in the floor (the floor's top dents and darkens:
+  looks only, you still stand on it flat) and in the quarry walls; the newest 24 stay.
+- **CPU**: zones with sparks and volleys, sends sparks back with timed blocks, answers a charging beam with its own (a clash), mashes
+  in clashes (faster at higher levels), hops over pillars.
+- **Menus**: a Quarry row in the Moa Gym menu; an arena picker in Moa Fight's practice menu (remembered as `save.mf.arena`); the
+  Coach Kimo ladder stays on the island. Asking a crew mate for an online fight uses your last arena, and the invite says so.
+- The box viewer shows pillars and sparks; the readout adds the spark gauge.
+- Test `t92`.
+
 ### v4.9: Moa Fight frame data (hitboxes, hurtboxes, hit-stop, the Wing Grab, a box viewer)
 
 Solo's brief for the Hilo Moa Gym: the arcade (CPS-1) way of fighting games. Boxes per frame instead of pixel checks; startup,

@@ -125,7 +125,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
       for (let i = 0; i < 600; i++) { M.step(Object.assign(MF._debug.noInput(), { block: true }), c.input(M.f[1], M.f[0])); grabs += M.events.filter(e => e.type === 'grab').length; dz += M.events.filter(e => e.type === 'dizzy').length; M.events.length = 0; } }
     R.turtle = { grabs, dizzy: dz }; return R; });
   check(dt.same && dt.rollback === true, 'the same inputs give the same fight; loading a save taken mid-freeze or mid-throw replays it exactly (rollback stays in step)', { same: dt.same, rollback: dt.rollback, savedIn: dt.savedIn });
-  check(dt.cpu.over0 && dt.cpu.over1 && dt.cpu.over2 && dt.cpu.hit > 40 && dt.cpu.cancel > 0 && dt.cpu.ko > 0 && dt.ver === 'mf2', 'CPU fights run to the end and use cancels; the online version is mf2 (old and new games won\'t be paired)', dt.cpu);
+  check(dt.cpu.over0 && dt.cpu.over1 && dt.cpu.over2 && dt.cpu.hit > 40 && dt.cpu.cancel > 0 && dt.cpu.ko > 0 && dt.ver === 'mf3', 'CPU fights run to the end and use cancels; the online version is mf3 (old and new games won\'t be paired)', dt.cpu);
   check(dt.turtle.grabs >= 2 && dt.turtle.grabs + dt.turtle.dizzy >= 5, 'a strong CPU beats a player who just keeps blocking: it walks in and grabs, or breaks the shield', dt.turtle);
 
   /* ---- the box viewer ---- */
