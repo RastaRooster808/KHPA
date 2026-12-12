@@ -29,4 +29,5 @@ story/lele-moa-stand.js    # v4.1 Lele Moa at Kīlauea: the arcade pavilion (the
 story/pahoa-kung-fu.js     # v4.4 Ras Randy's African Kung Fu: the roda hall in Pāhoa (the game is african-kung-fu.js)
 story/lava-crack-gardens.js # v4.5 the new lava in Puna (lobes, cracks, ferns) and the crack gardens by Kaimū
 ui/watch-calendar.js       # v4.4 the watch (weekday and time) and the calendar card
+systems/camera-director.js # v4.8 the camera director: spline glides, cloud travel, the arrival flight, wide looks, danger framing, push-ins, goal pans
 core/input-loop.js         # input, interaction, the frame loop, debug hooks (closes the closure)

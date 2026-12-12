@@ -336,6 +336,35 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.8: the camera director (spline glides, cloud travel, the arrival flight)
+
+Solo's brief: no hard cuts or black screens that remind you it's software; a dropship-style arrival that shows you the map;
+wide shots for wonder and tight ones for danger; story scenes that blend in and out of play; and camera pans that show the next
+goal without a pop-up. "Increase camera spline lerping." New module `game/src/systems/camera-director.js`; the spring arm in
+`engine.js` takes its adjustments (`CAMMOD`) and glides back along a curve. Every move is a Catmull-Rom spline with chord-length
+knots (`crPath`; even speed through each point) walked with a smootherstep (`ease5`).
+- **Story scenes:** the camera glides from where it is onto each shot (up to 110 m; up to 280 m for a crane to or from an aerial
+  view), swinging round the subject instead of through it, and each shot's own move bends up a little. If the curve would pass
+  through a building or the ground, it cuts as before. A line with no camera of its own now holds the move (it used to jump back
+  to the start of the last one). When a scene ends, the camera glides back in behind Iziah's shoulders (1.15 s, was 0.55 s straight).
+- **Rides:** a bus or ride's fade to black is now a crane up into the clouds; a stylised map of Hawaiʻi Island draws the route
+  ("Hilo → Puna"); the camera drops out of the clouds onto the arrival shot. Chapter 1's opening drops in from the sky too.
+- **Begin on a saved game:** a 6 to 9 second flight over the area (its length follows the route, so it never rushes) with the nearest landmarks named, down onto Iziah. Tap, any key, the
+  stick or **Skip flight** ends it with a quick drop (about 1 to 2 s). The place it lands counts as seen.
+- **First time in a place** (each zone name, once, at most every 40 s): the boom eases out and up with a slightly wider lens for
+  about 4 s, and the place name shows. You keep control.
+- **Danger** (the eruption run, close to fountaining lava, a mission storm): closer, over the right shoulder, a slightly narrower
+  lens, a faint sway, and the music and nature sounds muffled (a low-pass; `AreaMusic.muffle`). **Palm Guard is not touched.**
+- **Doors and game cabinets:** the camera pushes in before the KHPA Office fade or a minigame opens (anything whose action word
+  is Play or Surf), and glides back out after.
+- **A new goal:** a 2-second pan toward it with a tall gold flare there, then back. Moving or looking around cancels it at once.
+- **Bag → Camera moves: Full · Gentle · Off.** Gentle (the default when the device asks for reduced motion) keeps short glides and
+  the flare, with no flight, pans, lens changes or sway. Off is v4.7 exactly. Saved as `save.v48.cam`; seen places in `save.v48.zones`.
+- No battle royale mode exists, so the "drop" is the arrival flight and the cloud ride. Nothing is streamed: the island is already
+  in memory, so these hide nothing but the cut itself.
+- Automated test runs (`navigator.webdriver`) keep only the glides unless a test picks a mode (`?cam=full|gentle|off` or
+  `__puna.camMode()`), so older tests keep their timing. Test `t90`.
+
 ### v4.7: the iPad zoom bug ("the view sticks and freezes")
 
 Solo's screen recording of Palm Guard on khpa.io showed what was really happening: Safari had zoomed the page in (about 1.7×) and

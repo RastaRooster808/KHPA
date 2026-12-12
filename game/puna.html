@@ -441,6 +441,31 @@
   #cs-dlg .hint { font-size:12px; opacity:.6; margin-top:6px; }
   body.cutscene #touch, body.cutscene #hud-left, body.cutscene #hud-right, body.cutscene #prompt, body.cutscene #prog, body.cutscene #help, body.cutscene #back, body.cutscene #fb { display:none !important; }
   @media (prefers-reduced-motion: reduce) { #cs .bar, #cs-fade, #cs-title, #cs-dlg { transition:none; } }
+  /* v4.8 camera director: the clouds and route card on a ride, the arrival flight, the name of a new place */
+  #cs-sky { position:absolute; inset:0; opacity:0; transition:opacity 1.2s ease; pointer-events:none;
+    background:radial-gradient(60% 45% at 28% 32%, rgba(255,255,255,.96), rgba(255,255,255,0) 70%), radial-gradient(55% 42% at 74% 64%, rgba(250,252,255,.95), rgba(255,255,255,0) 70%),
+               radial-gradient(45% 35% at 60% 22%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%), radial-gradient(80% 70% at 50% 50%, #eef5fb, #c9ddee 85%); }
+  #cs-sky.on { opacity:1; transition:opacity .8s ease-out; }   /* in quickly (opaque before the ride moves you), out slowly */
+  #cd-route { position:absolute; left:50%; top:calc(34% + clamp(96px, 13vw, 132px)); transform:translateX(-50%); margin:0; padding:10px 14px 8px; border-radius:12px; background:rgba(20,35,58,.86); border:2px solid rgba(212,175,55,.7); text-align:center; color:var(--cream); }
+  #cd-route svg { display:block; width:auto; height:min(26vh, 190px); margin:0 auto; }
+  #cd-isle { fill:#3d6b4a; stroke:#e9dfc4; stroke-width:1.2; }
+  #cd-line { fill:none; stroke:#ffd34d; stroke-width:3; stroke-linecap:round; stroke-dasharray:400; stroke-dashoffset:400; }
+  #cd-route.go #cd-line { stroke-dashoffset:0; transition:stroke-dashoffset 1.3s ease-in-out; }
+  #cd-dot-a, #cd-dot-b { fill:#ffd34d; stroke:#14233a; stroke-width:1.5; }
+  #cd-route figcaption { font:600 15px system-ui, sans-serif; margin-top:6px; }
+  #cd-route figcaption small { display:block; font-weight:400; font-size:12px; opacity:.8; }
+  #cd-fly { position:fixed; inset:0; z-index:7; cursor:pointer; touch-action:manipulation; }
+  #cd-fly .cap { position:absolute; left:0; right:0; top:max(12vh, 60px); text-align:center; color:var(--cream); text-shadow:0 2px 14px rgba(0,0,0,.85); pointer-events:none; }
+  #cd-fly .cap .t { display:block; font-family:Georgia,serif; font-size:clamp(30px, 5vw, 54px); }
+  #cd-fly .cap .s { display:block; font-size:clamp(15px, 2.2vw, 22px); color:var(--gold); letter-spacing:.06em; margin-top:4px; min-height:1.2em; }
+  #cd-skip { position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:max(16px, env(safe-area-inset-bottom)); min-height:44px; padding:0 18px; border-radius:8px; border:2px solid rgba(212,175,55,.8); background:rgba(20,35,58,.7); color:var(--cream); font:600 16px system-ui, sans-serif; cursor:pointer; }
+  #cd-skip:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  body.cd-fly #touch, body.cd-fly #hud-left, body.cd-fly #hud-right, body.cd-fly #prompt, body.cd-fly #prog, body.cd-fly #help, body.cd-fly #back, body.cd-fly #fb, body.cd-fly .iprompt, body.cd-fly #help-toggle { display:none !important; }
+  #cd-zone { position:fixed; left:0; right:0; top:max(15vh, 84px); z-index:6; text-align:center; pointer-events:none; opacity:0; transition:opacity .8s; color:var(--cream); text-shadow:0 2px 12px rgba(0,0,0,.9); }
+  #cd-zone.show { opacity:1; }
+  #cd-zone .t { font-family:Georgia,serif; font-size:clamp(26px, 4.2vw, 44px); }
+  #cd-zone .s { font-size:clamp(13px, 1.8vw, 18px); color:var(--gold); letter-spacing:.1em; text-transform:uppercase; }
+  @media (prefers-reduced-motion: reduce) { #cs-sky, #cd-zone, #cd-route.go #cd-line { transition:none; } }
   /* ===== Touch controls (iPad / tablets / phones) ===== */
   .overlay { touch-action:pan-y; }
   #touch { display:none; }
@@ -811,7 +836,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.7. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.8. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -937,7 +962,7 @@
       <div id="ctl-touch" class="actions" style="justify-content:flex-start"><button id="ctl-big" class="btn alt" type="button" aria-pressed="false">Large buttons: Off</button><button id="ctl-lefty" class="btn alt" type="button" aria-pressed="false">Left-handed: Off</button><button id="ctl-buzz" class="btn alt" type="button" aria-pressed="true">Vibrate: On</button></div></div>
     <div id="bag-items" class="shop-items"></div>
     <div id="bag-notes" hidden></div>
-    <div class="actions"><button id="bag-selfie" class="btn" type="button" hidden>View your waterfall selfie</button><button id="bag-crew" class="btn" type="button">Crew HQ</button><button id="bag-hint" class="btn alt" type="button">Ask Rooster for a hint</button><button id="bag-rooster" class="btn" type="button" aria-pressed="true">Rooster tips: On</button><button id="bag-rstyle" class="btn" type="button" aria-pressed="true">Rooster talks: Island style</button><button id="bag-sounds" class="btn" type="button" aria-pressed="true">Sounds: On</button><button id="bag-voices" class="btn" type="button" aria-pressed="true">Voices: On</button><button id="bag-wardrobe" class="btn" type="button">Wardrobe</button><button id="bag-film" class="btn alt" type="button" aria-pressed="true">Film look: On</button><button id="bag-glow" class="btn alt" type="button" aria-pressed="true">Glow: On</button><button id="bag-beats" class="btn alt" type="button" aria-pressed="true">Mission scenes: On</button><button id="bag-close" class="btn alt">Close</button></div>
+    <div class="actions"><button id="bag-selfie" class="btn" type="button" hidden>View your waterfall selfie</button><button id="bag-crew" class="btn" type="button">Crew HQ</button><button id="bag-hint" class="btn alt" type="button">Ask Rooster for a hint</button><button id="bag-rooster" class="btn" type="button" aria-pressed="true">Rooster tips: On</button><button id="bag-rstyle" class="btn" type="button" aria-pressed="true">Rooster talks: Island style</button><button id="bag-sounds" class="btn" type="button" aria-pressed="true">Sounds: On</button><button id="bag-voices" class="btn" type="button" aria-pressed="true">Voices: On</button><button id="bag-wardrobe" class="btn" type="button">Wardrobe</button><button id="bag-film" class="btn alt" type="button" aria-pressed="true">Film look: On</button><button id="bag-glow" class="btn alt" type="button" aria-pressed="true">Glow: On</button><button id="bag-beats" class="btn alt" type="button" aria-pressed="true">Mission scenes: On</button><button id="bag-cam" class="btn alt" type="button">Camera moves: Full</button><button id="bag-close" class="btn alt">Close</button></div>
   </div>
 </div>
 
@@ -1310,11 +1335,16 @@
 <!-- Cutscenes (story.js): letterbox, title card, dialogue -->
 <div id="cs" aria-live="polite">
   <div id="cs-fade"></div>
+  <div id="cs-sky"><figure id="cd-route"><svg id="cd-route-svg" viewBox="0 0 200 225" role="img" aria-label="Stylised map of Hawaiʻi Island"><path id="cd-isle" d=""/><path id="cd-line" d=""/><circle id="cd-dot-a" r="5" cx="0" cy="0"/><circle id="cd-dot-b" r="5" cx="0" cy="0"/></svg><figcaption><span id="cd-route-cap"></span><small>Stylised map, not to scale</small></figcaption></figure></div>
   <div class="bar top"><span class="tag">Iziah's story · fiction</span><button id="cs-skip" type="button">Skip scene ▸▸</button></div>
   <div class="bar bot"></div>
   <div id="cs-title"><div class="t"></div><div class="s"></div></div>
   <div id="cs-dlg"><div class="who"></div><div class="txt"></div><div class="row2"><div class="hint">Tap, click or press Space to continue · ← goes back</div><button id="cs-back" type="button" hidden>◀ Back a line</button></div></div>
 </div>
+
+<!-- v4.8 the arrival flight (Begin on a saved game) and the name card for a new place -->
+<div id="cd-fly" hidden><div class="cap"><span class="t"></span><span class="s"></span></div><button id="cd-skip" type="button">Skip flight ▸</button></div>
+<div id="cd-zone" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
 
 <!-- Slice complete -->
 <div id="done" class="overlay" role="dialog" aria-modal="true" aria-labelledby="d-h">
@@ -1335,7 +1365,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '4.7';
+    var REL = '4.8';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }
