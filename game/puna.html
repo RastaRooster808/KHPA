@@ -446,8 +446,10 @@
     background:radial-gradient(60% 45% at 28% 32%, rgba(255,255,255,.96), rgba(255,255,255,0) 70%), radial-gradient(55% 42% at 74% 64%, rgba(250,252,255,.95), rgba(255,255,255,0) 70%),
                radial-gradient(45% 35% at 60% 22%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%), radial-gradient(80% 70% at 50% 50%, #eef5fb, #c9ddee 85%); }
   #cs-sky.on { opacity:1; transition:opacity .8s ease-out; }   /* in quickly (opaque before the ride moves you), out slowly */
-  #cd-route { position:absolute; left:50%; top:calc(34% + clamp(96px, 13vw, 132px)); transform:translateX(-50%); margin:0; padding:10px 14px 8px; border-radius:12px; background:rgba(20,35,58,.86); border:2px solid rgba(212,175,55,.7); text-align:center; color:var(--cream); }
-  #cd-route svg { display:block; width:auto; height:min(26vh, 190px); margin:0 auto; }
+  #cd-route { position:absolute; left:50%; bottom:calc(max(21vh, 160px) + 10px); transform:translateX(-50%); margin:0; padding:10px 14px 8px; border-radius:12px; background:rgba(20,35,58,.86); border:2px solid rgba(212,175,55,.7); text-align:center; color:var(--cream); }
+  #cd-route svg { display:block; width:auto; height:min(20vh, 160px); margin:0 auto; }
+  @media (max-height: 600px) { #cd-route svg { height:15vh; } #cd-route figcaption small { display:none; } }
+  @media (max-height: 470px) { #cd-route { display:none; } }   /* a phone on its side: the title card alone */
   #cd-isle { fill:#3d6b4a; stroke:#e9dfc4; stroke-width:1.2; }
   #cd-line { fill:none; stroke:#ffd34d; stroke-width:3; stroke-linecap:round; stroke-dasharray:400; stroke-dashoffset:400; }
   #cd-route.go #cd-line { stroke-dashoffset:0; transition:stroke-dashoffset 1.3s ease-in-out; }

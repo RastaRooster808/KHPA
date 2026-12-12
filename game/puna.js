@@ -10815,7 +10815,8 @@ function cdRoute(from, to) {
   if (B) {
     dotB.setAttribute('cx', B.x.toFixed(1)); dotB.setAttribute('cy', B.y.toFixed(1));
     var mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, nx = -(B.y - A.y), ny = B.x - A.x, nl = Math.hypot(nx, ny) || 1, bend = Math.min(30, nl * 0.22), cx = mx + nx / nl * bend, cy = my + ny / nl * bend;
-    if (cx < 100 && mx > 100) { cx = mx - nx / nl * bend; cy = my - ny / nl * bend; }   // bow out over the sea, not inland
+    var C = isleXY([-155.5, 19.6]);   // about the middle of the island: bow away from it, out over the sea
+    if (Math.hypot(cx - C.x, cy - C.y) < Math.hypot(mx - C.x, my - C.y)) { cx = mx - nx / nl * bend; cy = my - ny / nl * bend; }
     line.setAttribute('d', 'M' + A.x.toFixed(1) + ' ' + A.y.toFixed(1) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + B.x.toFixed(1) + ' ' + B.y.toFixed(1));
     setTimeout(function () { var r = $('cd-route'); if (r) r.classList.add('go'); }, 30);
     cap.textContent = nm(from) + ' → ' + nm(to); svg.setAttribute('aria-label', 'Route from ' + nm(from) + ' to ' + nm(to) + ' on a stylised map of Hawaiʻi Island');
@@ -10954,7 +10955,7 @@ function cdTensionNow() {
   return k;
 }
 function cdMuffle(k) {   // a low-pass on the area music and the nature sounds
-  if (Math.abs(k - CD.muffle) < 0.03) return; CD.muffle = k;
+  if (k < 0.01) k = 0; if (Math.abs(k - CD.muffle) < 0.03 && !(k === 0 && CD.muffle !== 0)) return; CD.muffle = k;   // (back to fully open once danger has passed)
   if (window.AreaMusic && AreaMusic.muffle) AreaMusic.muffle(k);
   var a = gAudio; if (!a || !ambience.nodes) return;
   try { if (!CD.lpA) { CD.lpA = a.createBiquadFilter(); CD.lpA.type = 'lowpass'; CD.lpA.frequency.value = 18000; ambience.nodes.master.disconnect(); ambience.nodes.master.connect(CD.lpA); CD.lpA.connect(a.destination); }

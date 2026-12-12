@@ -124,7 +124,7 @@ const withCam = (m) => BASE + (BASE.indexOf('?') >= 0 ? '&' : '?') + 'cam=' + m;
     await P(() => __puna.cdTension(1)); await until(p, () => __puna.cdState().tension > 0.95, null, 12000);
     const tn = await P(() => __puna.cdState());
     check(tn.tension > 0.9 && tn.len < 0.8 && tn.side > 0.45 && tn.fov < 61 && tn.muffle > 0.6, 'danger: the camera comes in over the shoulder, a narrower lens, sounds muffled', tn);
-    await P(() => __puna.cdTension(null)); await until(p, () => __puna.cdState().tension < 0.03, null, 12000); const tn2 = await P(() => __puna.cdState()); check(tn2.tension < 0.05 && Math.abs(tn2.len - 1) < 0.03 && tn2.muffle < 0.05, 'and eases back when it passes', tn2);
+    await P(() => __puna.cdTension(null)); await until(p, () => __puna.cdState().tension < 0.01, null, 15000); await p.waitForTimeout(100); const tn2 = await P(() => __puna.cdState()); check(tn2.tension < 0.05 && Math.abs(tn2.len - 1) < 0.03 && tn2.muffle < 0.05, 'and eases back when it passes', tn2);
     const src = await P(() => { const s = __puna.save, was = s.erupt.run, R = {}; s.erupt.run = 'active'; R.run = __puna.cdTensionNow(); __puna.crb.on = true; R.palm = __puna.cdTensionNow(); __puna.crb.on = false; s.erupt.run = was; return R; });
     check(src.run === 1 && src.palm === 0, 'the eruption run counts as danger; Palm Guard keeps its own camera', src);
 
