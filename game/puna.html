@@ -2,7 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<script>
+/* v4.7: keep the game at 1x on the iPad. Safari can still pinch-zoom (two thumbs moving, say the stick and Act) or double-tap-zoom
+   the page; zoomed in, the stick and the left panel slide off the screen and the game looks stuck. This blocks Safari's pinch
+   gesture and a double tap on the picture, and if the page ever ends up zoomed anyway it snaps back to 1x. Only this game page. */
+(function () {
+  var meta = document.querySelector('meta[name=viewport]'), base = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover';
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'viewport'; (document.head || document.documentElement).appendChild(meta); } meta.setAttribute('content', base);   // (the single-file build has the host's own meta)
+  function stop(e) { if (e.cancelable) e.preventDefault(); }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, stop, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if ((e.touches && e.touches.length > 1) || (e.scale && e.scale !== 1)) stop(e); }, { passive: false });
+  var lastT = 0, lastX = 0, lastY = 0;
+  document.addEventListener('touchend', function (e) {   // a quick second tap on the picture (not on a button or a field) is not a zoom
+    var t = e.changedTouches && e.changedTouches[0], now = Date.now(); if (!t) return;
+    var near = Math.abs(t.clientX - lastX) < 40 && Math.abs(t.clientY - lastY) < 40, el = e.target && e.target.closest ? e.target.closest('button,a,input,select,textarea,label,[role=button],[contenteditable]') : null;
+    if (now - lastT < 350 && near && !el) stop(e); lastT = now; lastX = t.clientX; lastY = t.clientY;
+  }, { passive: false });
+  window.__zoomResets = 0;
+  function snap() {   // zoomed anyway (Safari's own accessibility zoom can override the page): put it back to 1x
+    var vv = window.visualViewport; if (!vv || vv.scale < 1.03) return; window.__zoomResets++;
+    meta.setAttribute('content', base + ', user-scalable=no'); setTimeout(function () { meta.setAttribute('content', base); }, 400);
+    try { window.scrollTo(0, 0); } catch (x) { }
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', snap); window.visualViewport.addEventListener('scroll', snap); }
+  window.addEventListener('orientationchange', function () { setTimeout(snap, 300); });
+  window.__snapZoom = snap;
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Explore the ʻĀina: Puna, Hilo, Honokaʻa and Kīlauea | Ko Hawaiʻi Pae ʻĀina</title>
 <style>
@@ -414,6 +441,33 @@
   #cs-dlg .hint { font-size:12px; opacity:.6; margin-top:6px; }
   body.cutscene #touch, body.cutscene #hud-left, body.cutscene #hud-right, body.cutscene #prompt, body.cutscene #prog, body.cutscene #help, body.cutscene #back, body.cutscene #fb { display:none !important; }
   @media (prefers-reduced-motion: reduce) { #cs .bar, #cs-fade, #cs-title, #cs-dlg { transition:none; } }
+  /* v4.8 camera director: the clouds and route card on a ride, the arrival flight, the name of a new place */
+  #cs-sky { position:absolute; inset:0; opacity:0; transition:opacity 1.2s ease; pointer-events:none;
+    background:radial-gradient(60% 45% at 28% 32%, rgba(255,255,255,.96), rgba(255,255,255,0) 70%), radial-gradient(55% 42% at 74% 64%, rgba(250,252,255,.95), rgba(255,255,255,0) 70%),
+               radial-gradient(45% 35% at 60% 22%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%), radial-gradient(80% 70% at 50% 50%, #eef5fb, #c9ddee 85%); }
+  #cs-sky.on { opacity:1; transition:opacity .8s ease-out; }   /* in quickly (opaque before the ride moves you), out slowly */
+  #cd-route { position:absolute; left:50%; bottom:calc(max(21vh, 160px) + 10px); transform:translateX(-50%); margin:0; padding:10px 14px 8px; border-radius:12px; background:rgba(20,35,58,.86); border:2px solid rgba(212,175,55,.7); text-align:center; color:var(--cream); }
+  #cd-route svg { display:block; width:auto; height:min(20vh, 160px); margin:0 auto; }
+  @media (max-height: 600px) { #cd-route svg { height:15vh; } #cd-route figcaption small { display:none; } }
+  @media (max-height: 470px) { #cd-route { display:none; } }   /* a phone on its side: the title card alone */
+  #cd-isle { fill:#3d6b4a; stroke:#e9dfc4; stroke-width:1.2; }
+  #cd-line { fill:none; stroke:#ffd34d; stroke-width:3; stroke-linecap:round; stroke-dasharray:400; stroke-dashoffset:400; }
+  #cd-route.go #cd-line { stroke-dashoffset:0; transition:stroke-dashoffset 1.3s ease-in-out; }
+  #cd-dot-a, #cd-dot-b { fill:#ffd34d; stroke:#14233a; stroke-width:1.5; }
+  #cd-route figcaption { font:600 15px system-ui, sans-serif; margin-top:6px; }
+  #cd-route figcaption small { display:block; font-weight:400; font-size:12px; opacity:.8; }
+  #cd-fly { position:fixed; inset:0; z-index:7; cursor:pointer; touch-action:manipulation; }
+  #cd-fly .cap { position:absolute; left:0; right:0; top:max(12vh, 60px); text-align:center; color:var(--cream); text-shadow:0 2px 14px rgba(0,0,0,.85); pointer-events:none; }
+  #cd-fly .cap .t { display:block; font-family:Georgia,serif; font-size:clamp(30px, 5vw, 54px); }
+  #cd-fly .cap .s { display:block; font-size:clamp(15px, 2.2vw, 22px); color:var(--gold); letter-spacing:.06em; margin-top:4px; min-height:1.2em; }
+  #cd-skip { position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:max(16px, env(safe-area-inset-bottom)); min-height:44px; padding:0 18px; border-radius:8px; border:2px solid rgba(212,175,55,.8); background:rgba(20,35,58,.7); color:var(--cream); font:600 16px system-ui, sans-serif; cursor:pointer; }
+  #cd-skip:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  body.cd-fly #touch, body.cd-fly #hud-left, body.cd-fly #hud-right, body.cd-fly #prompt, body.cd-fly #prog, body.cd-fly #help, body.cd-fly #back, body.cd-fly #fb, body.cd-fly .iprompt, body.cd-fly #help-toggle { display:none !important; }
+  #cd-zone { position:fixed; left:0; right:0; top:max(15vh, 84px); z-index:6; text-align:center; pointer-events:none; opacity:0; transition:opacity .8s; color:var(--cream); text-shadow:0 2px 12px rgba(0,0,0,.9); }
+  #cd-zone.show { opacity:1; }
+  #cd-zone .t { font-family:Georgia,serif; font-size:clamp(26px, 4.2vw, 44px); }
+  #cd-zone .s { font-size:clamp(13px, 1.8vw, 18px); color:var(--gold); letter-spacing:.1em; text-transform:uppercase; }
+  @media (prefers-reduced-motion: reduce) { #cs-sky, #cd-zone, #cd-route.go #cd-line { transition:none; } }
   /* ===== Touch controls (iPad / tablets / phones) ===== */
   .overlay { touch-action:pan-y; }
   #touch { display:none; }
@@ -533,6 +587,14 @@
   body.chopping #touch, body.chopping #prompt, body.chopping #hud-right, body.chopping #help, body.chopping #help-toggle, body.chopping #back, body.chopping #fb, body.chopping #shaka { display:none !important; }
   @media (max-height:500px) { #chop-ui .cu-help { display:none; } #cu-btn { min-height:56px; } }
   #clock { font-size:13px; color:#ffd34d; font-weight:600; }   /* v1.7 time of day */
+  #clock { display:block; background:none; border:0; padding:4px 0; min-height:30px; text-align:left; cursor:pointer; font-family:inherit; }   /* v4.4 the watch: tap for the calendar */
+  #clock:hover { text-decoration:underline; } #clock:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  .cal-week { list-style:none; padding:0; margin:10px 0; display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal-day { border:1px solid rgba(212,175,55,.45); border-radius:10px; padding:8px 4px; text-align:center; display:flex; flex-direction:column; gap:2px; min-height:74px; }
+  .cal-day b { color:#f2c14e; } .cal-day .cal-n { font-size:12px; color:#d9cfb8; } .cal-day .cal-ev { font-size:12px; color:#9fe870; }
+  .cal-note { font-size:13px; opacity:.85; line-height:1.45; }
+  .cal-day.sun { background:rgba(47,138,74,.25); } .cal-day.today { border:2px solid #ffd34d; background:rgba(212,175,55,.22); }
+  @media (max-width:560px) { .cal-week { gap:3px; } .cal-day { padding:6px 1px; font-size:12px; } .cal-day .cal-ev { font-size:10px; } }
   #wp-line { margin-top:4px; font-size:13px; color:#ffd34d; font-weight:600; }
   /* v1.6: mana meter, Palm Guard mana pulse, and the shaka offer after conversations */
   /* v3.0 ʻAi (food) */
@@ -626,7 +688,7 @@
   <div class="panel">
     <div id="coins" aria-live="polite">0 KC</div>
     <div id="loc">Puna (prototype region)</div>
-    <div id="clock" title="Time of day in the game"></div>
+    <button id="clock" type="button" aria-haspopup="dialog" title="The game's day and time: tap for the calendar"></button>
     <div id="carry">Seedlings carried: 0 / 5</div>
     <div id="clip" hidden></div>
     <div id="buffs" aria-live="polite" hidden></div>
@@ -709,7 +771,7 @@
   Hold <b>E</b> (or F) to interact or talk (press E or F to swat beetles) &middot; <b>H</b> hint from Rooster &middot; <b>N</b> or click the minimap for the map &middot; <b>V</b> Binoculars &middot; <b>M</b> at the Emporium for the Kula Mele &middot; <b>B</b> Bag &middot; <b>K</b> Crew HQ &middot; <b>G</b> shaka after a talk &middot; <b>Q</b> mana pulse at Palm Guard &middot; <b>A / D</b> or arrows to step in a hula &middot; <b>Esc</b> closes windows and skips scenes
 <br>Gamepads work too (Xbox, PlayStation or Switch Pro): left stick move, right stick look, Ⓐ act, Ⓧ jump, Ⓨ Bag, Ⓑ back. A second gamepad can join as Player 2 (Bag › Play together).</div>
 <a id="back" class="btn panel" href="../explore.html">Back to Explore the ʻĀina</a>
-<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.3">Feedback</a>
+<a id="fb" class="btn panel" href="../survey.html?v=Puna%20Prototype%20v4.7">Feedback</a>
 <div id="toasts" aria-live="polite"></div>
 <!-- Rooster's hints (H or the Hint button) -->
 <!-- Zippin' Up: shown while riding the zipline -->
@@ -776,13 +838,24 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.3. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.9. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
 </div>
 
 <!-- History marker: a decree or event from this area, with sources (history-markers.js) -->
+<!-- v4.4 the watch's calendar: the game's own week -->
+<div id="calendar" class="overlay" role="dialog" aria-modal="true" aria-labelledby="cal-h">
+  <div class="box panel">
+    <h2 id="cal-h">Calendar</h2>
+    <p id="cal-now"></p>
+    <ol id="cal-week" class="cal-week" aria-label="This week in the game"></ol>
+    <p id="cal-note" class="cal-note"></p>
+    <div class="actions"><button id="cal-close" class="btn" type="button">Close</button></div>
+  </div>
+</div>
+
 <div id="modal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="m-h">
   <div class="box panel doc">
     <div id="m-body"><h2 id="m-h">History Marker</h2></div>
@@ -891,7 +964,7 @@
       <div id="ctl-touch" class="actions" style="justify-content:flex-start"><button id="ctl-big" class="btn alt" type="button" aria-pressed="false">Large buttons: Off</button><button id="ctl-lefty" class="btn alt" type="button" aria-pressed="false">Left-handed: Off</button><button id="ctl-buzz" class="btn alt" type="button" aria-pressed="true">Vibrate: On</button></div></div>
     <div id="bag-items" class="shop-items"></div>
     <div id="bag-notes" hidden></div>
-    <div class="actions"><button id="bag-selfie" class="btn" type="button" hidden>View your waterfall selfie</button><button id="bag-crew" class="btn" type="button">Crew HQ</button><button id="bag-hint" class="btn alt" type="button">Ask Rooster for a hint</button><button id="bag-rooster" class="btn" type="button" aria-pressed="true">Rooster tips: On</button><button id="bag-rstyle" class="btn" type="button" aria-pressed="true">Rooster talks: Island style</button><button id="bag-sounds" class="btn" type="button" aria-pressed="true">Sounds: On</button><button id="bag-voices" class="btn" type="button" aria-pressed="true">Voices: On</button><button id="bag-wardrobe" class="btn" type="button">Wardrobe</button><button id="bag-film" class="btn alt" type="button" aria-pressed="true">Film look: On</button><button id="bag-glow" class="btn alt" type="button" aria-pressed="true">Glow: On</button><button id="bag-beats" class="btn alt" type="button" aria-pressed="true">Mission scenes: On</button><button id="bag-close" class="btn alt">Close</button></div>
+    <div class="actions"><button id="bag-selfie" class="btn" type="button" hidden>View your waterfall selfie</button><button id="bag-crew" class="btn" type="button">Crew HQ</button><button id="bag-hint" class="btn alt" type="button">Ask Rooster for a hint</button><button id="bag-rooster" class="btn" type="button" aria-pressed="true">Rooster tips: On</button><button id="bag-rstyle" class="btn" type="button" aria-pressed="true">Rooster talks: Island style</button><button id="bag-sounds" class="btn" type="button" aria-pressed="true">Sounds: On</button><button id="bag-voices" class="btn" type="button" aria-pressed="true">Voices: On</button><button id="bag-wardrobe" class="btn" type="button">Wardrobe</button><button id="bag-film" class="btn alt" type="button" aria-pressed="true">Film look: On</button><button id="bag-glow" class="btn alt" type="button" aria-pressed="true">Glow: On</button><button id="bag-beats" class="btn alt" type="button" aria-pressed="true">Mission scenes: On</button><button id="bag-cam" class="btn alt" type="button">Camera moves: Full</button><button id="bag-close" class="btn alt">Close</button></div>
   </div>
 </div>
 
@@ -1061,7 +1134,7 @@
     <p class="qfb-note">Under 13? Ask a grown-up to send it. No names or emails, please.</p>
     <p id="qfb-msg" class="qfb-msg" role="status"></p>
     <div class="actions"><button id="qfb-send" class="btn" type="button">Send</button><button id="qfb-later" class="btn alt" type="button">Later</button><button id="qfb-never" class="btn alt" type="button">No thanks</button></div>
-    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.3">Want to say more? Take the full survey</a></p>
+    <p class="qfb-more"><a id="qfb-survey" href="../survey.html?v=Puna%20Prototype%20v4.7">Want to say more? Take the full survey</a></p>
   </div>
 </div>
 
@@ -1264,11 +1337,16 @@
 <!-- Cutscenes (story.js): letterbox, title card, dialogue -->
 <div id="cs" aria-live="polite">
   <div id="cs-fade"></div>
+  <div id="cs-sky"><figure id="cd-route"><svg id="cd-route-svg" viewBox="0 0 200 225" role="img" aria-label="Stylised map of Hawaiʻi Island"><path id="cd-isle" d=""/><path id="cd-line" d=""/><circle id="cd-dot-a" r="5" cx="0" cy="0"/><circle id="cd-dot-b" r="5" cx="0" cy="0"/></svg><figcaption><span id="cd-route-cap"></span><small>Stylised map, not to scale</small></figcaption></figure></div>
   <div class="bar top"><span class="tag">Iziah's story · fiction</span><button id="cs-skip" type="button">Skip scene ▸▸</button></div>
   <div class="bar bot"></div>
   <div id="cs-title"><div class="t"></div><div class="s"></div></div>
   <div id="cs-dlg"><div class="who"></div><div class="txt"></div><div class="row2"><div class="hint">Tap, click or press Space to continue · ← goes back</div><button id="cs-back" type="button" hidden>◀ Back a line</button></div></div>
 </div>
+
+<!-- v4.8 the arrival flight (Begin on a saved game) and the name card for a new place -->
+<div id="cd-fly" hidden><div class="cap"><span class="t"></span><span class="s"></span></div><button id="cd-skip" type="button">Skip flight ▸</button></div>
+<div id="cd-zone" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
 
 <!-- Slice complete -->
 <div id="done" class="overlay" role="dialog" aria-modal="true" aria-labelledby="d-h">
@@ -1276,7 +1354,7 @@
     <h2 id="d-h">Puna Vertical Slice Complete</h2>
     <p>You completed one task from each pillar: Mālama ʻĀina, ʻOhana and Kuleana. Mahalo for your care.</p>
     <div class="actions">
-      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.3">Take the Playtest Survey</a>
+      <a class="btn alt" href="../survey.html?v=Puna%20Prototype%20v4.7">Take the Playtest Survey</a>
       <button id="d-close" class="btn">Keep Exploring</button>
       <a class="btn" href="../explore.html">Back to Explore the ʻĀina</a>
       <a class="btn" href="../government-documents.html">Government Documents</a>
@@ -1289,7 +1367,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '4.3';
+    var REL = '4.9';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }
@@ -1298,7 +1376,8 @@
     function hist() { add('history-markers.js', go, go); }
     function go() { add('story.js', lab, lab); }
     function lab() { add('crew-lab.js', net, net); }
-    function net() { add('crew-net.js', km, km); }   // v2.3: crew rooms (online play with your crew)   // v2.1: applies the Keiki Crew Lab settings before the game reads story.js
+    function net() { add('crew-net.js', tkit, tkit); }
+    function tkit() { add('touch-kit.js', km, km); }   // v4.6: TouchKit, the minigames' thumbstick and round buttons   // v2.3: crew rooms (online play with your crew)   // v2.1: applies the Keiki Crew Lab settings before the game reads story.js
     function km() { add('kula-mele.js', surf, surf); }
     function surf() { add('honolii-surf.js', coop, coop); }
     function coop() { add('chicken-run.js', frog, frog); }
@@ -1309,7 +1388,8 @@
     function moa() { add('moa-battle.js', kona, kona); }   // v2.5: Moa Battles (Hilo Moa Gym, crew battles)
     function kona() { add('kona-fun.js', fight, fight); }   // v3.1: Kona kayaking, sailing, go-karts and fishing
     function fight() { add('moa-fight.js', lele, lele); }
-    function lele() { add('lele-moa.js', art, art); }   // v4.1: Lele Moa · Rooster vs Mongoose at Kīlauea   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
+    function lele() { add('lele-moa.js', akf, akf); }   // v4.1: Lele Moa · Rooster vs Mongoose at Kīlauea   // v3.2: Moa Fight, the real-time fighter at the Hilo Moa Gym
+    function akf() { add('african-kung-fu.js', art, art); }   // v4.4: Ras Randy's African Kung Fu in Pāhoa
     function art() { add('art.js', run, run); }   // v2.7: KHPA artwork (coat of arms, seal, island-chain map, Golden Shot labels)
     function run() { add('puna.js'); }   // v3.7: built from game/src/ by tools/assemble.py (core, world, player, story, ui and systems modules)
     add('vendor/three.min.js', game, function () {

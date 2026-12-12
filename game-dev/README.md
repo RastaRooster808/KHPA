@@ -336,6 +336,152 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.9: Moa Fight frame data (hitboxes, hurtboxes, hit-stop, the Wing Grab, a box viewer)
+
+Solo's brief for the Hilo Moa Gym: the arcade (CPS-1) way of fighting games. Boxes per frame instead of pixel checks; startup,
+active and recovery; invulnerability windows; pushboxes and throw boxes; hit-stop that freezes both fighters on contact with a
+spark and a sound, while still reading inputs. All of it lives in `game/moa-fight.js`'s fixed-step simulation (plain numbers, a
+seeded random), so online crew fights stay in step and rollback still replays exactly. `MoaFight.VERSION` is now `mf2`, so an
+old and a new game won't be paired online.
+- **Hurtboxes** (body, head, legs; one box when tumbling) plus the **limb a move sticks out**, which moves with the animation:
+  out through startup, full while active, back in recovery. Whiff a Peck and the other moa can hit your stuck-out head; swing
+  too early yourself and your own head runs into their active Peck.
+- **Hitboxes** only on active frames (the old hit circles, now rectangles). Peck Rush and Spur Kick hit harder on their first
+  active frames than late.
+- **Pushboxes**: moa can't walk through each other (you can still jump over); a moa at the edge isn't pushed off.
+- **The Wing Grab** (Block + Attack; L + J; a shoulder + X): a throw box on frames 6–7. It beats a block, a quicker attack beats
+  it, two at once bounce apart (a tech), no grabbing a moa in the air, a miss leaves you open for 31 frames. Held for 18 frames,
+  then the Wing Toss (8%); hold away to toss behind you.
+- **Invulnerability windows**: Wing Boost's first 5 frames have no hurtboxes (it goes clean through a jump-in), Wing Flip has no
+  upper body on frames 3–8 (an anti-air), and a Super's first 6 frames are invulnerable.
+- **Hit-stop** by strength: light 8, medium 11, heavy 14, special 16 frames (multi-hit spins 4 each); blocked hits 4 less (at
+  least 5). The moa that was hit shakes; the spark, an impact ring and a thump scale with the hit.
+- **Input buffer**: presses during hit-stop are kept until it ends (6 frames otherwise), with the stick direction held at the press.
+  A ground normal that hits or is blocked can be **cancelled into a Special** up to 6 frames after its active frames, with a short
+  step in so it reaches: Peck → Spur Spin combos up close.
+- A move's recovery now ends on its last frame (it used to waste one more), so the frame data shown is exact.
+- **Box viewer**: V (or Show boxes in the pause menu). Hurtboxes blue, hitboxes red (they hold still through hit-stop), throw
+  boxes purple, pushboxes yellow, switched-off (invulnerable) hurtboxes white. A readout shows each moa's move, its startup /
+  active / recovery, the current frame and phase, hit-stop and invulnerability. Practice adds slow-mo: 1×, ½×, ¼×.
+- The CPU cancels connected normals into its Special, walks in on a moa that keeps blocking and grabs it, and meets a jump-in
+  with Wing Boost.
+- Test `t91`.
+
+### v4.8: the camera director (spline glides, cloud travel, the arrival flight)
+
+Solo's brief: no hard cuts or black screens that remind you it's software; a dropship-style arrival that shows you the map;
+wide shots for wonder and tight ones for danger; story scenes that blend in and out of play; and camera pans that show the next
+goal without a pop-up. "Increase camera spline lerping." New module `game/src/systems/camera-director.js`; the spring arm in
+`engine.js` takes its adjustments (`CAMMOD`) and glides back along a curve. Every move is a Catmull-Rom spline with chord-length
+knots (`crPath`; even speed through each point) walked with a smootherstep (`ease5`).
+- **Story scenes:** the camera glides from where it is onto each shot (up to 110 m; up to 280 m for a crane to or from an aerial
+  view), swinging round the subject instead of through it, and each shot's own move bends up a little. If the curve would pass
+  through a building or the ground, it cuts as before. A line with no camera of its own now holds the move (it used to jump back
+  to the start of the last one). When a scene ends, the camera glides back in behind Iziah's shoulders (1.15 s, was 0.55 s straight).
+- **Rides:** a bus or ride's fade to black is now a crane up into the clouds; a stylised map of Hawaiʻi Island draws the route
+  ("Hilo → Puna"); the camera drops out of the clouds onto the arrival shot. Chapter 1's opening drops in from the sky too.
+- **Begin on a saved game:** a 6 to 9 second flight over the area (its length follows the route, so it never rushes) with the nearest landmarks named, down onto Iziah. Tap, any key, the
+  stick or **Skip flight** ends it with a quick drop (about 1 to 2 s). The place it lands counts as seen.
+- **First time in a place** (each zone name, once, at most every 40 s): the boom eases out and up with a slightly wider lens for
+  about 4 s, and the place name shows. You keep control.
+- **Danger** (the eruption run, close to fountaining lava, a mission storm): closer, over the right shoulder, a slightly narrower
+  lens, a faint sway, and the music and nature sounds muffled (a low-pass; `AreaMusic.muffle`). **Palm Guard is not touched.**
+- **Doors and game cabinets:** the camera pushes in before the KHPA Office fade or a minigame opens (anything whose action word
+  is Play or Surf), and glides back out after.
+- **A new goal:** a 2-second pan toward it with a tall gold flare there, then back. Moving or looking around cancels it at once.
+- **Bag → Camera moves: Full · Gentle · Off.** Gentle (the default when the device asks for reduced motion) keeps short glides and
+  the flare, with no flight, pans, lens changes or sway. Off is v4.7 exactly. Saved as `save.v48.cam`; seen places in `save.v48.zones`.
+- No battle royale mode exists, so the "drop" is the arrival flight and the cloud ride. Nothing is streamed: the island is already
+  in memory, so these hide nothing but the cut itself.
+- Automated test runs (`navigator.webdriver`) keep only the glides unless a test picks a mode (`?cam=full|gentle|off` or
+  `__puna.camMode()`), so older tests keep their timing. Test `t90`.
+
+### v4.7: the iPad zoom bug ("the view sticks and freezes")
+
+Solo's screen recording of Palm Guard on khpa.io showed what was really happening: Safari had zoomed the page in (about 1.7×) and
+slid it right. The joystick and the left panel were off the screen, the right-hand buttons covered the task list, and the game
+looked stuck. On an iPad, Safari can still pinch-zoom (two thumbs moving at once, the stick and Act) or double-tap-zoom a page,
+whatever the page's touch settings say. A small script at the top of `puna.html` now:
+- holds the viewport at 1× (`maximum-scale=1`) and blocks Safari's pinch gesture and two-finger zoom moves;
+- treats a quick second tap on the picture (not on a button or a field) as a tap, not a zoom; buttons still take fast taps;
+- if the page ends up zoomed anyway (for example by Safari's accessibility zoom), snaps it back to 1×.
+Only the game page; the KHPA.io site pages still zoom normally. Pointer events (the stick, look-drag, buttons) are untouched.
+Test `t89` (including a forced 2× zoom that snaps back).
+
+### v4.6: TouchKit: one thumbstick and round buttons for every minigame on a tablet
+
+The minigames' touch controls were a real problem on the iPad (small arrow buttons, thumbs sliding off them). Following Solo's
+reference (a thin light ring with a dark see-through knob, and the iPad's own round on-screen button), `touch-kit.js` gives every
+minigame the same controls:
+- **A floating thumbstick:** put your thumb down anywhere in the left part of the picture and the stick centres there; drag to
+  move; let go and it waits, faint, low on the left. A dead zone keeps small wobbles from moving you.
+- **Round action buttons** on the right: a dark disc with a ring and a light centre that turns gold while held. A thumb that
+  slides off still holds the button until it lifts.
+- Where it's used:
+  - **African Kung Fu:** stick to walk, down to crouch, flick up for the aú; Kick, Spin, Aú, and Axé (when full).
+  - **Lele Moa:** a stick and a Flap button for each player (one player: steer on the left, Flap on the right).
+  - **Moa Fight:** stick (up to jump); Attack, Special, Jump, Block.
+  - **Coquí Patrol:** hold the stick toward where you want to hop.
+  - **Honoliʻi Surf:** stick up and down the wave; Trick.
+  - **Kins Lei:** stick to lean; Go!
+  - **Kona Fun:** stick to steer; Go and Brake (held).
+- Only on touch screens: with a mouse and keyboard the minigames look as before, and on a tablet the old arrow and action
+  buttons in the bars are hidden (Pause stays). Keys and gamepads work as before. Test `t88`.
+
+### v4.5: the new lava in Puna, crack gardens, and African Kung Fu's sixth stage on the new land
+
+From Solo's videos of the Kalapana flow (pāhoehoe with a glassy blue-grey sheen, cracks with young ferns, a rainbow, the sun low
+over the lava) and his note: "new lava has cracks; bust down the cracks, add mulch and dirt, and you have an easy garden bed."
+- **Puna's lava fields** (`story/lava-crack-gardens.js`, colour in `core/engine.js`): the lava is blue-grey with a sheen that
+  shifts across lobes; about 380 pāhoehoe lobes and toes (low glassy domes), 170 cracks (one merged mesh) and about 700 young
+  ferns in and around them, some with the red young fronds of ʻamaʻu. All instanced or merged (5 draw calls), and only drawn while
+  you're in Puna.
+- **The Crack Gardens** on the new lava inland from Kaimū: eight cracks in a ring round a garden table. At each crack: hold F to
+  bust it open (the rubble comes out), add mulch, add soil (now it's a bed), plant ʻuala slips. The ʻuala is ready in a game day
+  (about 15 minutes of play); each harvest puts two ʻuala in your Bag (food: Eat fills ʻAi) and pays 2 KC, and the bed stays for
+  the next planting. The table fills you up with mulch, soil and slips (3 each); your own mulch bags work too. The first crack
+  you bust brings up the field note `crackGardens` (NPS lava flow forms and ferns, USGS blue-glass pāhoehoe, UH Native Plants and
+  CTAHR on ʻamaʻu, the Hawaii Tribune-Herald on growing media and mulch, the Punaweb forum), which also says to ask the landowner
+  first in real life. Missions list, zone name ("Kaimū · Crack Gardens"), a Rooster hint, save key `v45`.
+- **African Kung Fu, stage 6: The New Land.** After the Tower, Ras Randy heads home across the lava at sunset (lobes with a glassy
+  sheen, ropy folds, cracks with ferns, crack-garden beds, a rainbow, the long slope of the mountain), where Babylon wants to fence
+  in the new land. The boss: the Chain Fencer, who throws fence posts, slides chain-link fences along the ground (aú over them, or
+  break them low) and swings his chain. Freed, he drops the fence. Zion, the ending, is now home on the new land at sunset: the
+  roda on the lava with the gardens and young niu. 10 KC for the first clear of stage 6, as for the others.
+- Test `t87` (the lava decor built and shown only in Puna, every garden step, mulch bags, growing and harvest, eating ʻuala, the
+  note, the save, stage 6 and its boss); `t86` now covers six stages.
+
+### v4.4: Ras Randy's African Kung Fu in Pāhoa, and a watch with a calendar
+
+**Ras Randy's African Kung Fu** (`african-kung-fu.js`, its own Canvas 2D module like Lele Moa). A roda hall on the west side of
+Puna St, the Pāhoa end of town: an open front, a roda ring on the floor, a berimbau rack, a mural of chains breaking and an arcade
+cabinet (hold F to play). Ras Randy stands at the door; he okayed his name and likeness, and he is the hero. Meeting him the first
+time opens a field note on capoeira (sourced). Our own game in the side-scrolling martial-arts genre: the art, names, stages,
+enemies and bosses are original.
+- **Five stages through Babylon**, alternating right and left: Babylon Gate (the Chainmaster), the Iron Works (the Iron
+  Overseer), the Cane Road (the Twin Wardens), Babylon Jail (the Jailer: every hit opens a cell) and the Tower of Babylon (the
+  Babylon Baron). Then the ending, Zion: a roda on green land where everyone freed plays, and round 2, faster with tougher bosses.
+- **Babylon is made up, and nobody gets hurt.** Its guards and bosses are bound in chains and drained grey; every one Ras Randy
+  beats is set free: the chains break, their colour comes back and they dance off. Foes: guards (they grab: shake ◀ ▶ to get
+  free), chain throwers (bolas high or low), lookouts (low and quick), falling shackles and rolling iron wheels.
+- **Capoeira moves:** the ginga when standing, Martelo (kick), Rasteira (crouch + kick, low), Armada (spin: the 360° kick, hits
+  both sides), Meia lua de compasso (crouch + spin, the strongest), Aú (a cartwheel over low attacks), Vôo do morcego (kick in the
+  air), and the esquiva crouch under high throws. The berimbau and caxixi play the rhythm: hits on the beat score double and fill
+  the Axé meter; full Axé opens the roda, which frees everyone around Ras Randy and stuns the boss.
+- Easy, Normal and Hard; three lives and a timer per stage; continue from the stage you reached. Touch: a d-pad (with Aú) on the
+  left, Kick and Spin on the right; keys: arrows or WASD, J/K or Z/X, Space; a gamepad works too.
+- Rewards: 10 KC the first time each stage is cleared, 40 KC the first time Babylon falls (20 for each later round). Save key
+  `v44`. Field note `capoeira` (Duke University, PBS, Smithsonian Folklife, Wikipedia, the University of Bristol capoeira society,
+  Portal São Francisco, RE:ONLINE).
+
+**The watch and the calendar.** The HUD clock is now a watch: it shows the game's weekday and time (⌚ Sun · ☀ 9:40 AM). Tap it
+for the calendar: the game's week, today marked, Sunday marked with the drum circle, and how many days to Sunday. The game keeps
+its own week, not the real calendar: a new day starts at each sunrise, a game day lasts about 15 minutes of play, and every 7th day
+is Sunday (the whole Sea View drum circle and the Kaimū market's drums).
+
+Test `t86` (the fighter's moves, grabs, throws, the roda, every boss, rewards paid once, lives and continue, a bot clearing stage 1,
+the hall, the note, the watch and calendar, the save).
+
 ### v4.3: Palm Guard camera: look up at the beetles without the camera jamming in
 
 - **Looking up no longer drives the camera into the sand.** Before, dragging the view up (to find beetles overhead) swung the
