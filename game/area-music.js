@@ -15,7 +15,7 @@
  * API: AreaMusic.start(ctx) · track(id) · layer(id, volume) · volume(v) · duck(k) · current() · names */
 (function () {
   'use strict';
-  var A = null, master = null, noise = null, timer = null, vol = 0.5, duckK = 1;
+  var A = null, master = null, lp = null, noise = null, timer = null, vol = 0.5, duckK = 1;
   var cur = null, old = [], layers = {};
   function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -170,7 +170,8 @@
       if (A || !ctx) return !!A; A = ctx;
       try {
         var comp = A.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4; comp.connect(A.destination);
-        master = A.createGain(); master.gain.value = level(); master.connect(comp);
+        lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 18000; lp.connect(comp);   // v4.8: muffled near danger (see muffle)
+        master = A.createGain(); master.gain.value = level(); master.connect(lp);
         var n = A.sampleRate * 2; noise = A.createBuffer(1, n, A.sampleRate); var dd = noise.getChannelData(0); for (var i = 0; i < n; i++) dd[i] = Math.random() * 2 - 1;
         timer = setInterval(tick, 60);
       } catch (e) { A = null; return false; }
@@ -187,6 +188,7 @@
       v = Math.max(0, Math.min(1, v || 0)); if (Math.abs(v - L.want) < 0.02) return; L.want = v; fade(L.p.g, v, 0.6); L.cur = v;
     },
     volume: function (v) { vol = Math.max(0, Math.min(1, v)); if (master) fade(master, level(), 0.3); },
+    muffle: function (k) { if (!lp) return; k = Math.max(0, Math.min(1, k || 0)); try { lp.frequency.setTargetAtTime(18000 * Math.pow(900 / 18000, k), A.currentTime, 0.2); } catch (e) {} },   // v4.8: 0 open, 1 as if through a wall
     duck: function (k) { k = Math.max(0, Math.min(1, k)); if (Math.abs(k - duckK) < 0.01) return; duckK = k; if (master) fade(master, level(), 0.4); },
     current: function () { return cur ? cur.id : null; },
     layers: function () { var o = {}; Object.keys(layers).forEach(function (k) { o[k] = layers[k].want; }); return o; },
