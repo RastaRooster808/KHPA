@@ -336,6 +336,37 @@ The game now runs on energy (biogas) and time (game hours), for Iziah and for th
 
 - A small **community biogas digester with a mulch bin and a methane tank rack** near Tūtū Malia's yard (Puna) and Aunty Lehua's yard (Honokaʻa), so the kupuna mulch and methane jobs don't need the bus to Ka Lae. Clippings go into your stored biogas (the same store as Ka Lae's); 30 clippings make a bag of mulch; a methane tank takes 20 biogas (after the Ka Lae stove is lit, like at Ka Lae). Ka Lae's own digester still drives the Chapter 4 story. Before you have the mower the digesters just say what goes in them. Test `t72`.
 
+### v4.9: Moa Fight frame data (hitboxes, hurtboxes, hit-stop, the Wing Grab, a box viewer)
+
+Solo's brief for the Hilo Moa Gym: the arcade (CPS-1) way of fighting games. Boxes per frame instead of pixel checks; startup,
+active and recovery; invulnerability windows; pushboxes and throw boxes; hit-stop that freezes both fighters on contact with a
+spark and a sound, while still reading inputs. All of it lives in `game/moa-fight.js`'s fixed-step simulation (plain numbers, a
+seeded random), so online crew fights stay in step and rollback still replays exactly. `MoaFight.VERSION` is now `mf2`, so an
+old and a new game won't be paired online.
+- **Hurtboxes** (body, head, legs; one box when tumbling) plus the **limb a move sticks out**, which moves with the animation:
+  out through startup, full while active, back in recovery. Whiff a Peck and the other moa can hit your stuck-out head; swing
+  too early yourself and your own head runs into their active Peck.
+- **Hitboxes** only on active frames (the old hit circles, now rectangles). Peck Rush and Spur Kick hit harder on their first
+  active frames than late.
+- **Pushboxes**: moa can't walk through each other (you can still jump over); a moa at the edge isn't pushed off.
+- **The Wing Grab** (Block + Attack; L + J; a shoulder + X): a throw box on frames 6–7. It beats a block, a quicker attack beats
+  it, two at once bounce apart (a tech), no grabbing a moa in the air, a miss leaves you open for 31 frames. Held for 18 frames,
+  then the Wing Toss (8%); hold away to toss behind you.
+- **Invulnerability windows**: Wing Boost's first 5 frames have no hurtboxes (it goes clean through a jump-in), Wing Flip has no
+  upper body on frames 3–8 (an anti-air), and a Super's first 6 frames are invulnerable.
+- **Hit-stop** by strength: light 8, medium 11, heavy 14, special 16 frames (multi-hit spins 4 each); blocked hits 4 less (at
+  least 5). The moa that was hit shakes; the spark, an impact ring and a thump scale with the hit.
+- **Input buffer**: presses during hit-stop are kept until it ends (6 frames otherwise), with the stick direction held at the press.
+  A ground normal that hits or is blocked can be **cancelled into a Special** up to 6 frames after its active frames, with a short
+  step in so it reaches: Peck → Spur Spin combos up close.
+- A move's recovery now ends on its last frame (it used to waste one more), so the frame data shown is exact.
+- **Box viewer**: V (or Show boxes in the pause menu). Hurtboxes blue, hitboxes red (they hold still through hit-stop), throw
+  boxes purple, pushboxes yellow, switched-off (invulnerable) hurtboxes white. A readout shows each moa's move, its startup /
+  active / recovery, the current frame and phase, hit-stop and invulnerability. Practice adds slow-mo: 1×, ½×, ¼×.
+- The CPU cancels connected normals into its Special, walks in on a moa that keeps blocking and grabs it, and meets a jump-in
+  with Wing Boost.
+- Test `t91`.
+
 ### v4.8: the camera director (spline glides, cloud travel, the arrival flight)
 
 Solo's brief: no hard cuts or black screens that remind you it's software; a dropship-style arrival that shows you the map;

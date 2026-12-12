@@ -12,6 +12,17 @@
  *               ├─ Animation (a state machine driving procedural poses: no skeletal assets)
  *               └─ Mesh (a moa built from spheres, cones and cylinders in its own colours)
  *   Fighter configs: rooster (red), bigMoku (blue), plus kalakoa and lava for later. Override any number from story.js (`fight`).
+ * v4.9 frame data, the arcade way (CPS-1 style): every frame each moa has rectangles, not pixel checks.
+ *   · Hurtboxes (vulnerable): body, head and legs, plus the limb a move sticks out. A peck pushes the head box forward with the
+ *     animation (out in startup, full while active, back in recovery), so whiffing a move can get you hit.
+ *   · Hitboxes (attack): only on a move's active frames; some moves hit harder on their first active frames (clean) than late.
+ *   · Pushboxes stop moa walking through each other (you can still jump over); throw boxes decide the Wing Grab (Block + Attack):
+ *     a grab beats a block, a quicker attack beats a grab, and two grabs at once bounce apart (a tech).
+ *   · Invulnerability windows: Wing Boost's startup has no hurtboxes at all (it goes clean through a jump-in), Wing Flip's has no
+ *     upper body (an anti-air), and a Super's startup is invulnerable too.
+ *   · Hit-stop: on contact both moa freeze for 8 (light), 11 (medium), 14 (heavy) or 16 (special) frames, shorter when blocked,
+ *     with a spark and a thump. Presses during the freeze are kept, so a ground normal that hits or is blocked can be cancelled
+ *     straight into a Special.
  * The simulation runs at a fixed 60 steps a second on plain numbers, with a seeded random, so a match can be replayed from the
  * inputs alone (the base for online crew battles later). Rendering reads the simulation; it never feeds back into it.
  *
@@ -28,22 +39,35 @@
   var STAGE = { half: 7, depth: 2.2, plats: [{ x0: -5.6, x1: -2.4, y: 2.8 }, { x0: 2.4, x1: 5.6, y: 2.8 }], blast: { x: 17, top: 13, bottom: -8 }, spawn: [{ x: -3.5, y: 0 }, { x: 3.5, y: 0 }] };
   // frames: [startup, active, recovery] at 60 a second. box: hit circle (x forward, y up, r) in moa units. ang: launch angle in
   // degrees from forward (90 = straight up, negative = down). base / grow: knockback at 0% and how it grows with %.
+  // v4.9: box (the hit circle above) becomes a hitbox rectangle 2r wide and 1.7r tall. limb: the hurtbox the move sticks out at full
+  // extension (x, y, w, h). late: from that active frame on (0 = the first), the weaker late hit. inv: [from, to, 'full' | 'upper'] in
+  // the move's frames. cancel: a ground normal that hits or is blocked can be cancelled into a Special. lvl: hit-stop strength.
   var MOVES = {
-    jab: { name: 'Peck', f: [4, 3, 10], dmg: 4, base: 2.6, grow: 0.05, ang: 35, box: [0.85, 0.75, 0.55] },
-    side: { name: 'Peck Rush', f: [8, 4, 16], dmg: 9, base: 4.4, grow: 0.11, ang: 38, box: [1.05, 0.7, 0.65], lunge: 6 },
-    up: { name: 'Wing Flip', f: [6, 5, 14], dmg: 7, base: 4.0, grow: 0.1, ang: 84, box: [0.25, 1.55, 0.75] },
-    down: { name: 'Tail Sweep', f: [7, 4, 15], dmg: 7, base: 3.6, grow: 0.09, ang: 28, box: [0.95, 0.2, 0.6], both: true },
-    nair: { name: 'Feather Twirl', f: [4, 8, 10], dmg: 6, base: 3.0, grow: 0.07, ang: 45, box: [0, 0.65, 0.95], both: true },
-    fair: { name: 'Spur Kick', f: [6, 4, 14], dmg: 8, base: 3.8, grow: 0.1, ang: 40, box: [0.95, 0.6, 0.62] },
-    uair: { name: 'Sky Peck', f: [5, 5, 12], dmg: 7, base: 3.6, grow: 0.09, ang: 80, box: [0.2, 1.6, 0.7] },
-    dair: { name: 'Drop Peck', f: [8, 5, 16], dmg: 9, base: 3.2, grow: 0.08, ang: -65, box: [0.1, -0.15, 0.65] },
-    boost: { name: 'Wing Boost', f: [3, 10, 18], dmg: 5, base: 3.4, grow: 0.06, ang: 80, box: [0.2, 1.3, 0.75], rise: 13 }
+    jab: { name: 'Peck', f: [4, 3, 10], dmg: 4, base: 2.6, grow: 0.05, ang: 35, box: [0.85, 0.75, 0.55], limb: [0.8, 1.15, 0.5, 0.45], cancel: true },
+    side: { name: 'Peck Rush', f: [8, 4, 16], dmg: 9, base: 4.4, grow: 0.11, ang: 38, box: [1.05, 0.7, 0.65], lunge: 6, limb: [1.0, 1.05, 0.6, 0.45], cancel: true,
+      late: { from: 2, dmg: 6, base: 3.4, grow: 0.08 } },
+    up: { name: 'Wing Flip', f: [6, 5, 14], dmg: 7, base: 4.0, grow: 0.1, ang: 84, box: [0.25, 1.55, 0.75], limb: [0.1, 1.8, 0.95, 0.45], inv: [3, 8, 'upper'], cancel: true },
+    down: { name: 'Tail Sweep', f: [7, 4, 15], dmg: 7, base: 3.6, grow: 0.09, ang: 28, box: [0.95, 0.2, 0.6], both: true, limb: [-0.85, 0.3, 0.7, 0.35], cancel: true },
+    nair: { name: 'Feather Twirl', f: [4, 8, 10], dmg: 6, base: 3.0, grow: 0.07, ang: 45, box: [0, 0.65, 0.95], both: true, limb: [0, 0.75, 1.7, 0.4] },
+    fair: { name: 'Spur Kick', f: [6, 4, 14], dmg: 8, base: 3.8, grow: 0.1, ang: 40, box: [0.95, 0.6, 0.62], limb: [0.8, 0.5, 0.55, 0.35], late: { from: 2, dmg: 6, base: 3.2, grow: 0.08 } },
+    uair: { name: 'Sky Peck', f: [5, 5, 12], dmg: 7, base: 3.6, grow: 0.09, ang: 80, box: [0.2, 1.6, 0.7], limb: [0.15, 1.8, 0.8, 0.45] },
+    dair: { name: 'Drop Peck', f: [8, 5, 16], dmg: 9, base: 3.2, grow: 0.08, ang: -65, box: [0.1, -0.15, 0.65], limb: [0.35, 0.05, 0.55, 0.4] },
+    boost: { name: 'Wing Boost', f: [3, 10, 18], dmg: 5, base: 3.4, grow: 0.06, ang: 80, box: [0.2, 1.3, 0.75], rise: 13, limb: [0.1, 1.65, 0.85, 0.55], inv: [1, 5, 'full'] },
+    grab: { name: 'Wing Grab', f: [5, 2, 24], throwBox: [0.75, 0.75, 0.6, 0.75], limb: [0.65, 0.8, 0.5, 0.45], hold: 18,
+      toss: { name: 'Wing Toss', dmg: 8, base: 4.2, grow: 0.11, ang: 40, lvl: 'medium' } }
   };
   var SPECIALS = {
-    spin: { name: 'Spur Spin', f: [6, 18, 14], dmg: 2, multi: 6, base: 1.8, grow: 0, ang: 60, box: [0, 0.65, 1.05], both: true,
+    spin: { name: 'Spur Spin', f: [6, 18, 14], dmg: 2, multi: 6, base: 1.8, grow: 0, ang: 60, box: [0, 0.65, 1.05], both: true, limb: [0, 0.75, 1.8, 0.4], lvl: 'special',
       last: { dmg: 5, base: 4.8, grow: 0.12, ang: 48 }, airLift: 4, drift: 3.5 },
-    pound: { name: 'Moku Wave', f: [14, 6, 22], dmg: 12, base: 5.2, grow: 0.12, ang: 62, box: [0, 0.25, 1.5], both: true, wave: 2.6, airDrop: 18 }
+    pound: { name: 'Moku Wave', f: [14, 6, 22], dmg: 12, base: 5.2, grow: 0.12, ang: 62, box: [0, 0.25, 1.5], both: true, wave: 2.6, airDrop: 18, lvl: 'special' }
   };
+  // the moa's own boxes (x, y, w, h; x forward, y up from the feet; times the moa's scale), from the mesh in MoaMesh
+  var BODY = { body: [0.05, 0.72, 1.15, 0.85], head: [0.4, 1.35, 0.55, 0.6], legs: [0.05, 0.2, 0.45, 0.4], tuck: [0.05, 0.42, 0.55, 0.42], tumble: [0, 0.8, 1.1, 1.25], push: [0, 0.65, 0.8, 1.3] };
+  var HITSTOP = { light: 8, medium: 11, heavy: 14, special: 16, multi: 4 }, BUF = 6, CANCEL = 6;   // frames: the freeze by strength; how long a press waits; the cancel window after active
+  function strength(mv, use, multiHit) { if (multiHit) return 'multi'; if (use.lvl || mv.lvl) return use.lvl || mv.lvl; var d = use.dmg; return d <= 5 ? 'light' : d <= 8 ? 'medium' : 'heavy'; }
+  function rect(M, s, b, flip) { var f = flip ? -M.face : M.face; return { x: M.x + f * b[0] * s, y: M.y + b[1] * s, w: b[2] * s, h: b[3] * s }; }
+  function circRect(M, s, b, flip) { var f = flip ? -M.face : M.face; return { x: M.x + f * b[0] * s, y: M.y + b[1] * s, w: 2 * b[2] * s, h: 1.7 * b[2] * s }; }
+  function overlap(a, b) { return Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h; }
   var FIGHTERS = {
     rooster: { name: 'Rooster', team: 'red', teamColor: '#d2402f', style: 'All-rounder: quick pecks and the Spur Spin', body: '#8a2b1a', wing: '#d4af37', tail: ['#2f6b3a', '#d4af37', '#b3262b'], comb: '#d2232a',
       scale: 1, weight: 1, power: 1, speed: 1, jump: 1, air: 1, special: 'spin', superName: 'Golden Spur Spin' },
@@ -165,22 +189,51 @@
   };
 
   /* ---- Combat component: moves, hitboxes, hitstun, block ---- */
-  function Combat(F) { this.F = F; this.state = 'idle'; this.t = 0; this.move = null; this.mid = ''; this.hit = {}; this.stun = 0; this.stop = 0; this.shield = 60; this.dizzy = 0; this.sup = false; this.buf = { atk: 0, spc: 0, jump: 0 }; this.lastHit = 0; }
-  Combat.prototype.reset = function () { this.state = 'idle'; this.t = 0; this.move = null; this.stun = 0; this.dizzy = 0; this.sup = false; };
+  function Combat(F) { this.F = F; this.state = 'idle'; this.t = 0; this.move = null; this.mid = ''; this.hit = {}; this.stun = 0; this.stop = 0; this.shield = 60; this.dizzy = 0; this.sup = false;
+    this.buf = { atk: 0, spc: 0, jump: 0 }; this.bd = { atk: [0, 0], spc: [0, 0] }; this.lastHit = 0; this.contact = false; this.hitStop = false; this.held = -1; this.heldBy = -1; this.tossDir = 0; }
+  Combat.prototype.reset = function () { this.state = 'idle'; this.t = 0; this.move = null; this.stun = 0; this.dizzy = 0; this.sup = false; this.contact = false; this.held = -1; this.heldBy = -1; this.tossDir = 0; };
   Combat.prototype.free = function () { return this.state === 'idle' || this.state === 'run' || this.state === 'air'; };
-  Combat.prototype.start = function (id, mv) { this.state = 'attack'; this.t = 0; this.move = mv; this.mid = id; this.hit = {}; this.lastHit = 0; this.F.ev('swing', id); };
+  Combat.prototype.start = function (id, mv) { this.state = 'attack'; this.t = 0; this.move = mv; this.mid = id; this.hit = {}; this.lastHit = 0; this.contact = false; this.F.ev('swing', id); };
+  Combat.prototype.dirOf = function (k, inp) {   // the stick direction for a press: now, or (stick back at rest) the one held when it was pressed
+    return Math.abs(inp.x) < 0.4 && Math.abs(inp.y) < 0.4 && this.bd[k] ? this.bd[k] : [inp.x, inp.y];
+  };
   Combat.prototype.choose = function (inp) {   // the move for an attack press, from direction and ground / air
-    var M = this.F.move, up = inp.y > 0.6, dn = inp.y < -0.6, fw = Math.abs(inp.x) > 0.5;
+    var M = this.F.move, d = this.dirOf('atk', inp), up = d[1] > 0.6, dn = d[1] < -0.6, fw = Math.abs(d[0]) > 0.5;
     if (M.ground) return up ? 'up' : dn ? 'down' : fw ? 'side' : 'jab';
-    if (up) return 'uair'; if (dn) return 'dair'; if (fw && sign(inp.x) === M.face) return 'fair'; return 'nair';
+    if (up) return 'uair'; if (dn) return 'dair'; if (fw && sign(d[0]) === M.face) return 'fair'; return 'nair';
+  };
+  Combat.prototype.special = function (inp) {   // start a Special (or Wing Boost) for a press
+    var F = this.F, M = F.move, d = this.dirOf('spc', inp), sid = F.ability.pick({ x: d[0], y: d[1] });
+    if (sid === 'boost') { this.sup = false; this.start('boost', MOVES.boost); return; }
+    var S = SPECIALS[sid]; this.sup = false; if (F.ability.ready()) { this.sup = true; F.ability.meter = 0; F.ev('super'); } M.spinLift = M.ground ? false : M.spinLift;
+    if (Math.abs(d[0]) > 0.4) M.face = sign(d[0]); this.start(sid, S);
   };
   Combat.prototype.frames = function () { var f = this.move.f; return f[0] + f[1] + f[2]; };
   Combat.prototype.active = function () { var f = this.move.f; return this.t >= f[0] && this.t < f[0] + f[1]; };
+  // v4.9 frame numbers: the frame a move starts is frame 1 (t = 0). Startup is frames 1..f0, active f0+1..f0+f1, then recovery.
+  Combat.prototype.frameNo = function () { return this.t + 1; };
+  Combat.prototype.phase = function () { if (this.state !== 'attack' || !this.move) return ''; var f = this.move.f, n = this.t + 1; return n <= f[0] ? 'startup' : n <= f[0] + f[1] ? 'active' : 'recovery'; };
+  Combat.prototype.ext = function () {   // how far the move is stuck out (0..1): rises through startup, full while active, back in recovery (the pose uses it too)
+    if (this.state !== 'attack' || !this.move) return 0; var f = this.move.f, t = this.t;
+    return t < f[0] ? t / f[0] : t < f[0] + f[1] ? 1 : Math.max(0, 1 - (t - f[0] - f[1]) / f[2]);
+  };
+  Combat.prototype.invNow = function () {   // 'full' (no hurtboxes), 'upper' (no head or raised limb) or ''
+    if (this.state !== 'attack' || !this.move) return ''; var w = this.move.inv, n = this.t + 1;
+    if (w && n >= w[0] && n <= w[1]) return w[2];
+    if (this.sup && n <= 6) return 'full';   // a Super's startup
+    return '';
+  };
   Combat.prototype.step = function (inp) {
     var F = this.F, M = F.move, D = F.def;
-    if (this.stop > 0) { this.stop--; return 'stop'; }
-    ['atk', 'spc', 'jump'].forEach(function (k) { if (inp[k]) this.buf[k] = 6; else if (this.buf[k] > 0) this.buf[k]--; }, this);
+    // presses are read even during hit-stop: one made during the freeze waits until it ends (the input buffer)
+    ['atk', 'spc', 'jump'].forEach(function (k) {
+      if (inp[k]) { this.buf[k] = BUF + Math.max(0, this.stop); if (this.bd[k]) this.bd[k] = [inp.x, inp.y]; }
+      else if (this.buf[k] > 0 && this.stop <= 0) this.buf[k]--;
+    }, this);
+    if (this.stop > 0) { this.stop--; if (this.stop === 0) this.hitStop = false; return 'stop'; }
     if (F.health.ko !== 0 || F.health.cloud > 0) return 'out';
+    if (this.state === 'held') return 'held';   // the other moa moves you (Match.throwTick)
+    if (this.state === 'throw') return 'throw';
     if (this.stun > 0) { this.stun--; this.state = 'hitstun'; if (this.stun === 0) this.state = M.ground ? 'idle' : 'air'; return 'stun'; }
     if (this.dizzy > 0) { this.dizzy--; this.state = 'dizzy'; if (this.dizzy === 0) { this.state = 'idle'; this.shield = 30; } return 'stun'; }
     if (M.ledge > 0) { this.state = 'ledge'; return 'ledge'; }
@@ -191,35 +244,51 @@
       if (this.mid === 'spin' && this.t === mv.f[0] && !M.ground && !M.spinLift) { M.vy = Math.max(M.vy, mv.airLift); M.spinLift = true; }
       if (this.mid === 'spin') M.vx += clamp(inp.x * mv.drift - M.vx, -20 * DT, 20 * DT);
       if (this.mid === 'pound' && this.t === 1 && !M.ground) M.vy = -mv.airDrop;
+      if (mv.cancel && this.contact && this.buf.spc > 0 && this.t <= mv.f[0] + mv.f[1] + CANCEL) { this.buf.spc = 0; F.ev('cancel', this.mid); this.special(inp); if (M.ground && this.mid !== 'boost') M.vx = M.face * 5.5 * D.speed; return 'attack'; }   // it connected: a Special cuts the recovery short (with a step in, so it can reach)
       if (M.ground && (this.mid === 'nair' || this.mid === 'fair' || this.mid === 'uair' || this.mid === 'dair')) { this.state = 'land'; this.t = 0; this.move = null; return 'land'; }   // landing cancels an air move (short landing lag)
-      if (this.t >= this.frames()) { this.state = M.ground ? 'idle' : 'air'; this.move = null; this.sup = false; }
-      return 'attack';
+      if (this.t < this.frames()) return 'attack';
+      this.state = M.ground ? 'idle' : 'air'; this.move = null; this.sup = false;   // v4.9: recovery over, free to act on this very frame (it used to waste one)
     }
-    if (this.state === 'land') { this.t++; if (this.t >= 5) this.state = 'idle'; return 'land'; }
+    if (this.state === 'land' || this.state === 'tossEnd') { this.t++; if (this.t >= (this.state === 'land' ? 5 : 10)) this.state = 'idle'; return 'land'; }
+    // the Wing Grab: Block + Attack on the ground (straight out of a block, too)
+    if (this.buf.atk > 0 && inp.block && M.ground) { this.buf.atk = 0; var dg = this.dirOf('atk', inp); if (Math.abs(dg[0]) > 0.4) M.face = sign(dg[0]); this.start('grab', MOVES.grab); return 'attack'; }   // (faces the way the stick points, like any attack)
     // blocking (on the ground)
     if (inp.block && M.ground) { this.state = 'shield'; this.shield = Math.max(0, this.shield - 0.12); M.vx *= 0.8; if (this.shield <= 0) { this.dizzy = 80; F.ev('dizzy'); } return 'shield'; }
     if (this.state === 'shield') this.state = 'idle';
     this.shield = Math.min(60, this.shield + 0.25);
     // start a move
-    if (this.buf.spc > 0) {
-      this.buf.spc = 0; var sid = F.ability.pick(inp);
-      if (sid === 'boost') { this.start('boost', MOVES.boost); return 'attack'; }
-      var S = SPECIALS[sid]; if (F.ability.ready()) { this.sup = true; F.ability.meter = 0; F.ev('super'); } M.spinLift = M.ground ? false : M.spinLift;
-      if (Math.abs(inp.x) > 0.4) M.face = sign(inp.x); this.start(sid, S); return 'attack';
-    }
-    if (this.buf.atk > 0) { this.buf.atk = 0; var id = this.choose(inp); if (M.ground && Math.abs(inp.x) > 0.4) M.face = sign(inp.x); this.start(id, MOVES[id]); return 'attack'; }
+    if (this.buf.spc > 0) { this.buf.spc = 0; this.special(inp); return 'attack'; }
+    if (this.buf.atk > 0) { this.buf.atk = 0; var id = this.choose(inp), d = this.dirOf('atk', inp); if (M.ground && Math.abs(d[0]) > 0.4) M.face = sign(d[0]); this.start(id, MOVES[id]); return 'attack'; }
     this.state = M.ground ? (Math.abs(M.vx) > 0.6 ? 'run' : 'idle') : 'air';
     return 'free';
   };
-  // the hit circles of the active move, in world space
-  Combat.prototype.boxes = function () {
-    if (this.state !== 'attack' || !this.active()) return null; var mv = this.move, M = this.F.move, s = this.F.def.scale * (this.sup ? 1.25 : 1), b = mv.box, out = [];
-    out.push({ x: M.x + M.face * b[0] * s, y: M.y + b[1] * s, r: b[2] * s });
-    if (mv.both && b[0] > 0.05) out.push({ x: M.x - M.face * b[0] * s, y: M.y + b[1] * s, r: b[2] * s });
-    if (mv.wave && M.ground) { out.push({ x: M.x + mv.wave * s, y: M.y + 0.3, r: 0.8 * s }); out.push({ x: M.x - mv.wave * s, y: M.y + 0.3, r: 0.8 * s }); }
+  // v4.9 the boxes for this frame, in world space: {x, y, w, h} centred on (x, y)
+  Combat.prototype.boxes = function () {   // hitboxes: only on active frames
+    if (this.state !== 'attack' || !this.move || !this.move.box || !this.active()) return null; var mv = this.move, M = this.F.move, s = this.F.def.scale * (this.sup ? 1.25 : 1), b = mv.box, out = [circRect(M, s, b)];
+    if (mv.both && b[0] > 0.05) out.push(circRect(M, s, b, true));
+    if (mv.wave && M.ground) { out.push({ x: M.x + mv.wave * s, y: M.y + 0.3, w: 1.6 * s, h: 1.36 * s }); out.push({ x: M.x - mv.wave * s, y: M.y + 0.3, w: 1.6 * s, h: 1.36 * s }); }
     return out;
   };
-  Combat.prototype.hurt = function () { var M = this.F.move, s = this.F.def.scale; return [{ x: M.x, y: M.y + 0.55 * s, r: 0.55 * s }, { x: M.x + M.face * 0.25 * s, y: M.y + 1.2 * s, r: 0.38 * s }]; };
+  Combat.prototype.hurtBoxes = function (all) {   // hurtboxes (all: also the ones an invulnerability window has switched off, for the viewer)
+    var F = this.F, M = F.move, H = F.health, s = F.def.scale, st = this.state;
+    if (H.ko !== 0 || H.cloud > 0) return [];
+    var inv = all ? '' : H.inv > 0 ? 'full' : this.invNow(); if (inv === 'full') return [];
+    if (st === 'hitstun' || st === 'held') return [rect(M, s, BODY.tumble)];
+    var out = [rect(M, s, BODY.body), rect(M, s, M.ground ? BODY.legs : BODY.tuck)];
+    if (inv !== 'upper') out.push(rect(M, s, BODY.head));
+    var mv = this.move, k = this.ext();
+    if (st === 'attack' && mv && mv.limb && k > 0.25) {   // the limb the move sticks out, moving with the animation
+      var L = mv.limb, b = [0.25 + (L[0] - 0.25) * k, 0.9 + (L[1] - 0.9) * k, L[2], L[3]];
+      if (!(inv === 'upper' && b[1] > 1.0)) { out.push(rect(M, s, b)); if (mv.both && Math.abs(b[0]) > 0.05) out.push(rect(M, s, b, true)); }
+    }
+    return out;
+  };
+  Combat.prototype.hurt = function () { return this.hurtBoxes(); };
+  Combat.prototype.throwBox = function () { return this.state === 'attack' && this.mid === 'grab' && this.move && this.active() ? rect(this.F.move, this.F.def.scale, this.move.throwBox) : null; };
+  Combat.prototype.pushBox = function () { var H = this.F.health; return H.ko !== 0 || H.cloud > 0 || this.state === 'held' || this.state === 'throw' ? null : rect(this.F.move, this.F.def.scale, BODY.push); };
+  Combat.prototype.throwable = function () {   // grabs need you on the ground and not already hit, held, invulnerable or hanging on the ledge
+    var F = this.F, H = F.health, st = this.state; return F.move.ground && H.ko === 0 && H.cloud === 0 && H.inv <= 0 && F.move.ledge <= 0 && st !== 'hitstun' && st !== 'held' && st !== 'throw' && this.invNow() !== 'full';
+  };
 
   /* ---- Animation component: the state machine that poses the mesh (read-only on the simulation) ---- */
   function Animation(F) { this.F = F; this.flap = 0; this.squash = 0; this.spin = 0; this.walk = 0; this.blink = 0; }
@@ -230,14 +299,18 @@
     else if (st === 'idle' || st === 'land') { p.bob = Math.sin(t * 3.4) * 0.025; p.wingL = p.wingR = 0.12 + Math.sin(t * 1.7) * 0.03; }
     else if (st === 'air' || st === 'ledge') { p.tuck = 0.6; p.wingUp = this.flap > 0 ? Math.sin(this.flap * 0.9) * 0.9 : M.vy > 0 ? 0.35 : 0.6; p.wingL = p.wingR = 0.5; }
     if (st === 'attack') {
-      var mv = C.move, f = mv.f, k = C.t < f[0] ? C.t / f[0] : C.t < f[0] + f[1] ? 1 : 1 - (C.t - f[0] - f[1]) / f[2], id = C.mid;
+      var mv = C.move, f = mv.f, k = C.ext(), id = C.mid;   // (the same reach the limb hurtbox uses)
       if (id === 'jab' || id === 'side' || id === 'fair') { p.lean = 0.45 * k; p.head = 0.35 * k; p.open = k; if (id === 'fair') { p.legA = 1.2 * k; p.tuck = 0.3; } }
       else if (id === 'up' || id === 'uair' || id === 'boost') { p.wingUp = 1.3 * k; p.wingL = p.wingR = 0.9 * k; p.lean = -0.25 * k; p.head = -0.2 * k; }
       else if (id === 'down') { p.lean = 0.3 * k; p.spin = Math.PI * 2 * clamp(C.t / (f[0] + f[1]), 0, 1); }
       else if (id === 'nair' || id === 'spin') { p.spin = (C.t / (id === 'spin' ? 4 : 6)) * Math.PI * (k > 0.05 ? 1 : 0); p.wingL = p.wingR = 0.9 * k; }
       else if (id === 'dair') { p.lean = 1.1 * k; p.head = 0.4 * k; p.tuck = 0.8; }
       else if (id === 'pound') { p.sy = 1 - 0.25 * k; p.wingUp = 1.2 * (1 - k); p.wingL = p.wingR = 1.1 * k; }
+      else if (id === 'grab') { p.lean = 0.35 * k; p.wingL = p.wingR = 1.2 * k; p.wingUp = 0.3 * k; p.head = 0.15 * k; }
     }
+    if (st === 'throw') { p.lean = 0.2; p.wingL = p.wingR = 1.2; p.wingUp = 0.5 + Math.sin(C.t * 0.7) * 0.2; }   // holding on, then the toss
+    if (st === 'held') { p.tumble = 0.25; p.wingUp = Math.sin(t * 18) * 0.8; p.wingL = p.wingR = 0.8; }
+    if (st === 'tossEnd') { p.lean = -0.15; p.wingL = p.wingR = 0.9 * (1 - C.t / 10); }
     if (st === 'hitstun') p.tumble = C.stun > 18 ? (t * 12) % (Math.PI * 2) : 0.35;
     if (st === 'shield') { p.wingL = p.wingR = 1.1; p.lean = -0.1; }
     if (st === 'dizzy') { p.head = Math.sin(t * 8) * 0.3; p.bob = Math.sin(t * 4) * 0.05; }
@@ -253,11 +326,11 @@
   }
   FighterBase.prototype.ev = function (type, a) { this.events.push({ type: type, a: a }); };
   FighterBase.prototype.step = function (inp) {
-    this.health.step(inp); var r = this.combat.step(inp); if (r === 'stop' || r === 'out') return;
+    this.health.step(inp); var r = this.combat.step(inp); if (r === 'stop' || r === 'out' || r === 'held' || r === 'throw') return;   // frozen in hit-stop; held or holding
     var canAct = this.combat.free() || this.combat.state === 'land';
     var jumpIn = { x: inp.x, y: inp.y, jump: this.combat.buf.jump > 0 && canAct, atk: false, spc: false, block: false };
     if (jumpIn.jump) this.combat.buf.jump = 0;
-    var moveIn = this.combat.state === 'attack' && !this.move.ground ? { x: inp.x * 0.6, y: inp.y, jump: false } : this.combat.state === 'attack' || this.combat.state === 'shield' || this.combat.state === 'dizzy' ? { x: 0, y: 0, jump: false } : jumpIn;
+    var moveIn = this.combat.state === 'attack' && !this.move.ground ? { x: inp.x * 0.6, y: inp.y, jump: false } : this.combat.state === 'attack' || this.combat.state === 'shield' || this.combat.state === 'dizzy' || this.combat.state === 'tossEnd' ? { x: 0, y: 0, jump: false } : jumpIn;
     this.move.step(moveIn, this.combat.state !== 'attack' || !this.move.ground, this.combat.state === 'hitstun');
   };
 
@@ -283,12 +356,11 @@
   Match.prototype.step = function (inA, inB) {
     if (this.over) return; this.frame++;
     if (this.start > 0) { this.start--; if (this.start === 0) this.events.push({ type: 'go' }); return; }
-    var A = this.f[0], B = this.f[1]; A.step(inA || noInput()); B.step(inB || noInput());
+    var A = this.f[0], B = this.f[1], iA = inA || noInput(), iB = inB || noInput(); A.step(iA); B.step(iB);
+    this.throwTick(A, iA); this.throwTick(B, iB);   // v4.9: a grab in progress
+    this.grabs(A, B);   // throw boxes first: a grab that lands this frame beats an attack landing on the same frame
     this.hits(A, B); this.hits(B, A);
-    // moa push apart on the ground
-    if (A.move.ground && B.move.ground && A.health.cloud === 0 && B.health.cloud === 0 && A.health.ko === 0 && B.health.ko === 0) {
-      var dx = B.move.x - A.move.x, minD = 0.45 * (A.def.scale + B.def.scale); if (Math.abs(dx) < minD && Math.abs(A.move.y - B.move.y) < 0.5) { var push = (minD - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); A.move.x -= push; B.move.x += push; }
-    }
+    this.push(A, B);   // pushboxes: moa don't walk through each other
     [A, B].forEach(function (F) { if (F.health.ko === 0 && F.health.cloud === 0 && F.health.blasted()) { F.health.knockOut(); var O = F === A ? B : A; O.health.kos++; } });
     [A, B].forEach(function (F) { F.events.forEach(function (e) { e.side = F.side; this.events.push(e); }, this); F.events.length = 0; }, this);
     var outA = A.health.out(), outB = B.health.out();
@@ -296,30 +368,68 @@
     else if (this.frame - 90 >= this.secs * FPS) { this.over = true; this.why = 'time'; var a = A.health.feathers, b = B.health.feathers; this.winner = a !== b ? (a > b ? 0 : 1) : A.health.pct !== B.health.pct ? (A.health.pct < B.health.pct ? 0 : 1) : -1; }
   };
   Match.prototype.timeLeft = function () { return Math.max(0, this.secs - Math.max(0, this.frame - 90) / FPS); };
-  Match.prototype.hits = function (F, O) {
+  Match.prototype.hits = function (F, O) {   // a hitbox on an active frame against the other moa's hurtboxes this frame
     var bx = F.combat.boxes(); if (!bx) return;
-    if (O.health.inv > 0 || O.health.ko !== 0 || O.health.cloud > 0) return;
-    var mv = F.combat.move, id = F.combat.mid, multi = mv.multi, C = F.combat;
+    if (O.health.ko !== 0 || O.health.cloud > 0 || O.combat.state === 'held') return;
+    var mv = F.combat.move, multi = mv.multi, C = F.combat;
     if (multi) { if (C.t - C.lastHit < multi && C.lastHit) return; } else if (C.hit[O.side]) return;
-    var hb = O.combat.hurt(), touch = false;
-    for (var i = 0; i < bx.length && !touch; i++) for (var j = 0; j < hb.length; j++) { var ddx = bx[i].x - hb[j].x, ddy = bx[i].y - hb[j].y, rr = bx[i].r + hb[j].r; if (ddx * ddx + ddy * ddy < rr * rr) { touch = true; break; } }
-    if (!touch) return;
-    C.hit[O.side] = true; C.lastHit = C.t || 1;
-    var f = mv.f, lastHit = multi && C.t >= f[0] + f[1] - multi, use = lastHit && mv.last ? mv.last : mv, sup = C.sup ? 1.5 : 1;
-    var dmg = Math.round(use.dmg * F.def.power * sup), dir = sign(O.move.x - F.move.x) || F.move.face;
+    var hb = O.combat.hurtBoxes(), at = null;
+    for (var i = 0; i < bx.length && !at; i++) for (var j = 0; j < hb.length; j++) if (overlap(bx[i], hb[j])) { var a = bx[i], b = hb[j];
+      at = { x: (Math.max(a.x - a.w / 2, b.x - b.w / 2) + Math.min(a.x + a.w / 2, b.x + b.w / 2)) / 2, y: (Math.max(a.y - a.h / 2, b.y - b.h / 2) + Math.min(a.y + a.h / 2, b.y + b.h / 2)) / 2 }; break; }   // the middle of the overlap: where the spark goes
+    if (!at) return;
+    C.hit[O.side] = true; C.lastHit = C.t || 1; C.contact = true;
+    var f = mv.f, lastHit = multi && C.t >= f[0] + f[1] - multi, use = lastHit && mv.last ? mv.last : mv, multiHit = !!multi && !lastHit;
+    if (!multi && mv.late && C.t - f[0] >= mv.late.from) use = merge(mv, merge(mv.late, { name: mv.name + ' (late)' }));   // the weaker late part of the active frames
+    var dir = sign(O.move.x - F.move.x) || F.move.face;
     if (!(mv.both || mv.wave)) dir = F.move.face;
-    // blocked
+    // blocked: a shorter freeze, both pushed apart
     if (O.combat.state === 'shield' && sign(F.move.x - O.move.x) !== 0) {
-      O.combat.shield -= dmg * 1.6; O.combat.stop = F.combat.stop = 3; O.move.vx = dir * 2.5; F.move.vx = -dir * 1.5; F.ev('block', O.side); O.ev('blocked');
+      var dmgB = Math.round(use.dmg * F.def.power * (C.sup ? 1.5 : 1)), hsB = Math.max(5, HITSTOP[strength(mv, use, multiHit)] - 4);
+      O.combat.shield -= dmgB * 1.6; O.combat.stop = F.combat.stop = hsB; O.combat.hitStop = true; O.move.vx = dir * 2.5; F.move.vx = -dir * 1.5; F.ev('block', O.side); O.ev('blocked', { hs: hsB, x: at.x, y: at.y });
       if (O.combat.shield <= 0) { O.combat.dizzy = 80; O.combat.state = 'dizzy'; O.ev('dizzy'); }
       return;
     }
+    this.applyHit(F, O, mv, use, dir, multiHit, at);
+  };
+  Match.prototype.applyHit = function (F, O, mv, use, dir, multiHit, at) {   // damage, knockback, hitstun and hit-stop (both moa freeze; the one hit shakes)
+    var C = F.combat, sup = C.sup ? 1.5 : 1, dmg = Math.round(use.dmg * F.def.power * sup), lvl = strength(mv, use, multiHit), hs = HITSTOP[lvl];
     O.health.hurt(dmg); F.ability.gain(dmg * 2.2); O.ability.gain(dmg * 1.2);
     var kb = (use.base + (use.grow || 0) * O.health.pct * F.def.power) * sup / O.def.weight + (C.sup ? 2 : 0), sp = kb * PHYS.kbK, ang = use.ang == null ? 45 : use.ang;
     O.move.vx = dcos(ang) * sp * dir; O.move.vy = dsin(ang) * sp; O.move.ground = O.move.vy <= 0 && O.move.ground; if (O.move.vy > 0) { O.move.ground = false; O.move.plat = -1; } O.move.ledge = 0;
-    O.combat.state = 'hitstun'; O.combat.stun = Math.min(PHYS.hitstunMax, Math.round(kb * PHYS.hitstunK)); O.combat.move = null;
-    var stop = 3 + Math.floor(dmg / 2); O.combat.stop = stop; F.combat.stop = stop;
-    O.move.face = -dir; F.ev('hit', { dmg: dmg, kb: kb, x: (F.move.x + O.move.x) / 2, y: O.move.y + 0.8, big: kb > 9 || C.sup });
+    O.combat.state = 'hitstun'; O.combat.stun = Math.min(PHYS.hitstunMax, Math.round(kb * PHYS.hitstunK)); O.combat.move = null; O.combat.heldBy = -1;
+    O.combat.stop = hs; F.combat.stop = hs; O.combat.hitStop = true; F.combat.hitStop = false;
+    O.move.face = -dir; F.ev('hit', { dmg: dmg, kb: kb, x: at ? at.x : (F.move.x + O.move.x) / 2, y: at ? at.y : O.move.y + 0.8, big: kb > 9 || C.sup, hs: hs, lvl: lvl, mv: use.name || mv.name });
+  };
+  Match.prototype.grabs = function (A, B) {   // a throw box on an active grab frame against a throwable moa's pushbox
+    var ta = A.combat.throwBox(), tb = B.combat.throwBox(); if (!ta && !tb) return;
+    var pa = A.combat.pushBox(), pb = B.combat.pushBox(), ca = !!(ta && pb && overlap(ta, pb) && B.combat.throwable()), cb = !!(tb && pa && overlap(tb, pa) && A.combat.throwable());
+    if (ca && cb) {   // both grabbed at once: a tech, they bounce apart
+      [A, B].forEach(function (F) { var O = F === A ? B : A; F.combat.state = 'land'; F.combat.t = -6; F.combat.move = null; F.move.vx = (sign(F.move.x - O.move.x) || (F.side ? 1 : -1)) * 4; F.combat.stop = 6; });
+      A.ev('tech', { x: (A.move.x + B.move.x) / 2, y: A.move.y + 0.8 }); return;
+    }
+    var F = ca ? A : cb ? B : null; if (!F) return; var O = F === A ? B : A;
+    F.combat.state = 'throw'; F.combat.t = 0; F.combat.held = O.side; F.combat.tossDir = 0; F.combat.move = null;
+    O.combat.state = 'held'; O.combat.heldBy = F.side; O.combat.move = null; O.combat.stun = 0; O.combat.dizzy = 0; O.combat.t = 0; O.move.vx = O.move.vy = 0; O.move.face = -F.move.face;
+    F.ev('grab', { x: (F.move.x + O.move.x) / 2, y: O.move.y + 0.8 });
+  };
+  Match.prototype.throwTick = function (F, inp) {   // holding on for MOVES.grab.hold frames, then the toss (hold away from them for a back toss)
+    var C = F.combat; if (C.state !== 'throw') return; var O = this.f[C.held];
+    if (!O || O.combat.state !== 'held') { C.state = 'idle'; C.held = -1; return; }
+    if (C.stop > 0) return;
+    C.t++; O.move.x = F.move.x + F.move.face * 0.95 * F.def.scale; O.move.y = F.move.y; O.move.vx = O.move.vy = 0;
+    if (Math.abs(inp.x) > 0.5) C.tossDir = sign(inp.x);
+    if (C.t >= MOVES.grab.hold) {
+      var dir = C.tossDir || F.move.face; C.state = 'tossEnd'; C.t = 0; C.held = -1; C.tossDir = 0; O.combat.heldBy = -1;
+      if (dir !== F.move.face) { F.move.face = dir; O.move.x = F.move.x + dir * 0.95 * F.def.scale; }   // a back toss: swing them round first
+      this.applyHit(F, O, MOVES.grab, MOVES.grab.toss, dir, false, { x: O.move.x, y: O.move.y + 0.8 });
+    }
+  };
+  Match.prototype.push = function (A, B) {   // overlapping pushboxes slide apart (a moa at the edge of the stage stays put, the other moves)
+    var pa = A.combat.pushBox(), pb = B.combat.pushBox(); if (!pa || !pb || !overlap(pa, pb)) return;
+    var dx = B.move.x - A.move.x, d = dx > 0 ? 1 : dx < 0 ? -1 : 1, ox = (pa.w + pb.w) / 2 - Math.abs(dx), H = STAGE.half - 0.05, ka = 0.5, kb = 0.5;
+    if (A.move.ground && Math.abs(A.move.x) >= H && sign(A.move.x) === -d) { ka = 0; kb = 1; }
+    else if (B.move.ground && Math.abs(B.move.x) >= H && sign(B.move.x) === d) { ka = 1; kb = 0; }
+    A.move.x -= d * ox * ka; B.move.x += d * ox * kb;
   };
   // a snapshot of everything the simulation needs (for online play later, and for tests)
   Match.prototype.snap = function () { return JSON.parse(JSON.stringify({ frame: this.frame, start: this.start, over: this.over, winner: this.winner, f: this.f.map(function (F) { return { m: strip(F.move), h: strip(F.health), c: strip(F.combat), a: { meter: F.ability.meter } }; }) })); };
@@ -341,6 +451,12 @@
     if (this.cool > 0) this.cool--;
     if (this.hold > 0 && this.plan) { this.hold--; var p = this.plan; inp.x = p.x || 0; inp.y = p.y || 0; inp.block = !!p.block; return inp; }
     this.plan = null;
+    // v4.9: cancel a normal that connected into the Special; grab a moa that keeps blocking; meet a jump-in with Wing Boost (its startup is invulnerable)
+    var mc = me.combat;
+    if (mc.state === 'attack' && mc.contact && mc.move && mc.move.cancel && R() < 0.03 * L) { inp.spc = true; inp.x = sign(dx) * 0.3; return inp; }
+    if (seen.st === 'shield' && dist < 2.4 && dist >= 1.25 * me.def.scale && Math.abs(dy) < 0.5 && M.ground && R() < 0.2 + L * 0.06) { inp.x = sign(dx); return inp; }   // a moa that keeps blocking: walk in to grab it
+    if (dist < 1.25 * me.def.scale && Math.abs(dy) < 0.5 && M.ground && foe.move.ground && this.cool === 0 && R() < (seen.st === 'shield' ? 0.05 + L * 0.04 : 0.004 * L)) { inp.block = true; inp.atk = true; inp.x = sign(dx) * 0.6; this.cool = 30; return inp; }   // mostly against a block; now and then as a mix-up
+    if (seen.act && dy > 0.7 && dy < 2.4 && dist < 1.4 && M.ground && !M.boostUsed && this.cool === 0 && R() < 0.01 + L * 0.02) { inp.y = 1; inp.spc = true; this.cool = 40; return inp; }
     // block an attack that's coming
     if (seen.act && dist < 2.4 && Math.abs(dy) < 1.6 && M.ground && R() < 0.08 + L * 0.055) { this.plan = { block: true }; this.hold = 10 + Math.round(R() * 10); inp.block = true; return inp; }
     var edge = Math.abs(M.x) > H - 1.2 && sign(M.x) === sign(-dx) * -1;
@@ -447,7 +563,7 @@
   NetSession.prototype.stats = function () { return { f: this.f, remLast: this.remLast, ack: this.ack, rolls: this.rolls, maxRoll: this.maxRoll, stalls: this.stalls, skips: this.skips, fixes: this.fixes, desyncs: this.desyncs, sum: this.M.sum() }; };
 
   /* =============================== THE VIEW (three.js) =============================== */
-  var T = null, R3 = null, scene = null, cam = null, view = { fighters: [], sparks: [], clouds: [], cloudRide: [], t: 0, shake: 0, cx: 0, cy: 1.5, cd: 14 };
+  var T = null, R3 = null, scene = null, cam = null, view = { fighters: [], sparks: [], clouds: [], cloudRide: [], t: 0, shake: 0, cx: 0, cy: 1.5, cd: 14, boxes: false, speed: 1, pool: [], rings: [], readout: '' };   // v4.9: the box viewer, practice slow-mo
   function hex(c) { return new T.Color(c); }
   function stdMat(c, rough) { return new T.MeshStandardMaterial({ color: hex(c), roughness: rough == null ? 0.75 : rough, metalness: 0 }); }
   function buildScene() {
@@ -476,7 +592,12 @@
     // drifting background clouds
     for (var c = 0; c < 6; c++) { var g2 = new T.Group(); for (var k2 = 0; k2 < 4; k2++) { var b2 = new T.Mesh(new T.SphereGeometry(2 + k2 % 2, 8, 6), new T.MeshLambertMaterial({ color: hex('#ffffff') })); b2.position.set(k2 * 2.4, (k2 % 2) * 0.8, 0); g2.add(b2); } g2.position.set(-60 + c * 24, 14 + (c % 3) * 4, -70 - (c % 2) * 20); g2.userData.v = 0.6 + (c % 3) * 0.25; scene.add(g2); view.clouds.push(g2); }
     // hit sparks (a small pool)
-    for (var s = 0; s < 28; s++) { var sp = new T.Mesh(new T.SphereGeometry(0.09, 6, 4), new T.MeshBasicMaterial({ color: hex('#fff2a8'), transparent: true })); sp.visible = false; scene.add(sp); view.sparks.push({ m: sp, x: 0, y: 0, vx: 0, vy: 0, life: 0 }); }
+    for (var s = 0; s < 40; s++) { var sp = new T.Mesh(new T.SphereGeometry(0.09, 6, 4), new T.MeshBasicMaterial({ color: hex('#fff2a8'), transparent: true })); sp.visible = false; scene.add(sp); view.sparks.push({ m: sp, x: 0, y: 0, vx: 0, vy: 0, life: 0 }); }
+    // v4.9 impact rings (heavy and special hits) and the box viewer's rectangles (an outline and a see-through fill each, drawn over everything)
+    for (var q = 0; q < 4; q++) { var rg = new T.Mesh(new T.RingGeometry(0.5, 0.62, 32), new T.MeshBasicMaterial({ color: hex('#fff2a8'), transparent: true, depthTest: false, side: T.DoubleSide })); rg.visible = false; rg.renderOrder = 18; scene.add(rg); view.rings.push({ m: rg, life: 0, x: 0, y: 0, k: 1 }); }
+    var unit = new T.PlaneGeometry(1, 1), edges = new T.EdgesGeometry(unit);
+    for (var u = 0; u < 44; u++) { var ln = new T.LineSegments(edges, new T.LineBasicMaterial({ color: hex('#ffffff'), transparent: true, depthTest: false })), fl = new T.Mesh(unit, new T.MeshBasicMaterial({ color: hex('#ffffff'), transparent: true, opacity: 0.2, depthTest: false, depthWrite: false, side: T.DoubleSide }));
+      ln.renderOrder = 21; fl.renderOrder = 20; ln.visible = fl.visible = false; scene.add(ln); scene.add(fl); view.pool.push({ ln: ln, fl: fl }); }
     return true;
   }
   /* ---- Mesh component: a moa from built-in shapes, posed every frame by the Animation component ---- */
@@ -513,6 +634,7 @@
     var M = F.move, H = F.health, C = F.combat, p = F.anim.pose(t), m = V.mesh, S = F.def.scale;
     var out = H.ko !== 0; m.g.visible = !out; if (out) return;
     m.g.position.set(M.x, M.y, 0);
+    if (C.stop > 0 && C.hitStop && !reduce) m.g.position.x += (C.stop % 2 ? 1 : -1) * 0.07 * Math.min(1, C.stop / 6);   // v4.9: the moa that was hit shakes through the freeze
     var blink = H.inv > 0 && H.cloud === 0 && !reduce && Math.floor(H.inv / 4) % 2 === 0;
     m.root.visible = !blink;
     m.root.rotation.y = M.face > 0 ? -0.35 : Math.PI + 0.35;
@@ -533,6 +655,8 @@
     if (!R3) return; view.t += dt; var t = view.t, FF = G ? G.match.f : [];
     if (G) view.fighters.forEach(function (V) { poseMesh(V, V.F, t); });
     view.sparks.forEach(function (s) { if (s.life <= 0) return; s.life -= dt; s.vy -= 9 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.m.position.set(s.x, s.y, 0.4); s.m.material.opacity = clamp(s.life * 3, 0, 1); if (s.life <= 0) s.m.visible = false; });
+    view.rings.forEach(function (r) { if (r.life <= 0) return; r.life -= dt; var k = 1 - r.life / 0.28; r.m.position.set(r.x, r.y, 0.6); r.m.scale.setScalar(r.k * (0.4 + k * 1.6)); r.m.material.opacity = clamp(r.life / 0.28, 0, 1); if (r.life <= 0) r.m.visible = false; });
+    drawBoxes(FF); readout(FF);
     view.clouds.forEach(function (c) { if (c.userData && c.userData.v) { c.position.x += c.userData.v * dt; if (c.position.x > 80) c.position.x = -80; } });
     // the camera keeps both moa in view
     var pts = FF.filter(function (F) { return F.health.ko === 0; }).map(function (F) { return F.move; }); if (!pts.length) pts = [{ x: -3, y: 0 }, { x: 3, y: 0 }];
@@ -542,6 +666,46 @@
     var sh = view.shake > 0 && !reduce ? (Math.random() - 0.5) * view.shake : 0; view.shake = Math.max(0, view.shake - dt * 2);
     cam.position.set(view.cx + sh, view.cy + view.cd * 0.22 + sh, view.cd); cam.lookAt(view.cx, view.cy, 0);
     R3.render(scene, cam);
+  }
+  // v4.9 the box viewer (V, or Show boxes in the pause menu): hurtboxes blue, hitboxes red (only on active frames; they hold still
+  // through hit-stop), throw boxes purple, pushboxes yellow outlines; white outlines are hurtboxes an invulnerability window has switched off
+  var BOXC = { hurt: ['#3fa7ff', 0.16], off: ['#ffffff', 0], hit: ['#ff3b30', 0.38], grab: ['#b46bff', 0.3], push: ['#ffd34d', 0] };
+  function drawBoxes(FF) {
+    var n = 0;
+    function put(b, kind) { var P = view.pool[n++]; if (!P) return; var c = BOXC[kind]; P.ln.material.color.set(c[0]); P.ln.position.set(b.x, b.y, 1); P.ln.scale.set(b.w, b.h, 1); P.ln.visible = true;
+      P.fl.visible = c[1] > 0; if (P.fl.visible) { P.fl.material.color.set(c[0]); P.fl.material.opacity = c[1]; P.fl.position.set(b.x, b.y, 0.99); P.fl.scale.set(b.w, b.h, 1); } }
+    if (view.boxes && G) FF.forEach(function (F) {
+      var C = F.combat; if (F.health.ko !== 0) return;
+      var all = C.hurtBoxes(true), live = C.hurtBoxes(); if (live.length < all.length) all.forEach(function (b) { put(b, 'off'); }); live.forEach(function (b) { put(b, 'hurt'); });
+      var pb = C.pushBox(); if (pb) put(pb, 'push'); var tb = C.throwBox(); if (tb) put(tb, 'grab'); (C.boxes() || []).forEach(function (b) { put(b, 'hit'); });
+    });
+    for (var i = n; i < view.pool.length; i++) { view.pool[i].ln.visible = false; view.pool[i].fl.visible = false; }
+  }
+  function frameLine(F) {   // what a moa is doing, in frame data
+    var C = F.combat, H = F.health, nm = F.def.name, t;
+    if (H.ko !== 0 || H.cloud > 0) t = 'on the cloud';
+    else if (C.state === 'attack' && C.move) { var f = C.move.f; t = C.move.name + ' · startup ' + f[0] + ' · active ' + f[1] + ' · recovery ' + f[2] + ' · frame ' + C.frameNo() + ' (' + C.phase() + ')'; var iv = C.invNow(); if (iv) t += ' · invulnerable' + (iv === 'upper' ? ' (upper body)' : ''); }
+    else if (C.state === 'throw') t = 'Wing Grab · holding on, frame ' + C.t + ' of ' + MOVES.grab.hold; else if (C.state === 'held') t = 'held';
+    else if (C.state === 'hitstun') t = 'hitstun · ' + C.stun + ' frames left'; else if (C.state === 'shield') t = 'blocking · shield ' + Math.round(C.shield / 0.6) + '%'; else t = C.state;
+    if (C.stop > 0) t += ' · hit-stop ' + C.stop + (C.hitStop ? ' (hit)' : '');
+    return nm + ': ' + t;
+  }
+  function readout(FF) {
+    var el = $('mf-frames'); if (!el) return; el.hidden = !view.boxes || !G; if (el.hidden) return;
+    var txt = FF.map(frameLine).join('\n') + (view.speed < 1 ? '\nSpeed ' + (view.speed === 0.5 ? '½' : '¼') + '×' : ''); if (txt !== view.readout) { view.readout = txt; el.textContent = txt; }
+  }
+  function setBoxes(on) { view.boxes = !!on; try { localStorage.setItem('mf_boxes', on ? '1' : ''); } catch (e) {} if (!on) drawBoxes([]); readout(G ? G.match.f : []); }
+  function ring(x, y, col, k) { for (var i = 0; i < view.rings.length; i++) { var r = view.rings[i]; if (r.life <= 0) { r.life = 0.28; r.x = x; r.y = y; r.k = k; r.m.material.color.set(col); r.m.visible = true; return; } } }
+  // v4.9 impact sounds (the game's one audio context; off with the game's Sounds switch)
+  var SND = { buf: null };
+  function thump(kind) {
+    if (opts.sounds === false) return; var a = null; try { a = window.__gameAudio ? window.__gameAudio() : null; } catch (e) {} if (!a || a.state !== 'running') return;
+    try { var t = a.currentTime, v = { light: 0.16, medium: 0.24, heavy: 0.32, special: 0.38, multi: 0.1, block: 0.14, grab: 0.12, tech: 0.16 }[kind] || 0.15;
+      if (!SND.buf) { var n = a.sampleRate * 0.3, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); SND.buf = b; }
+      var src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); src.buffer = SND.buf; fl.type = kind === 'block' || kind === 'tech' ? 'highpass' : 'lowpass'; fl.frequency.value = kind === 'block' || kind === 'tech' ? 1800 : kind === 'grab' ? 900 : 1400;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'heavy' || kind === 'special' ? 0.22 : 0.12)); src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t); src.stop(t + 0.3);
+      if (kind === 'medium' || kind === 'heavy' || kind === 'special') { var o = a.createOscillator(), g2 = a.createGain(); o.frequency.setValueAtTime(kind === 'medium' ? 150 : 110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.18); g2.gain.setValueAtTime(v * 1.4, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g2); g2.connect(a.destination); o.start(t); o.stop(t + 0.22); }
+    } catch (e) {}
   }
   function resize() {
     if (!R3) return; var cv = $('mf-cv'), w = cv.clientWidth || 960, h = cv.clientHeight || 540; R3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -564,6 +728,7 @@
     '#mf .mf-btn{min-height:48px;min-width:48px;padding:0 18px;border-radius:10px;border:2px solid #d4af37;background:#14233a;color:#f6efdc;font:600 16px system-ui,sans-serif;cursor:pointer}' +
     '#mf .mf-btn.alt{background:#d4af37;color:#14233a}#mf .mf-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
     '#mf #mf-pause{position:absolute;top:8px;right:10px;min-height:52px}' +
+    '#mf .mf-frames{position:absolute;left:50%;top:64px;transform:translateX(-50%);margin:0;max-width:min(92vw,760px);background:rgba(10,18,32,.86);color:#f2ecd9;border:1px solid rgba(212,175,55,.6);border-radius:8px;padding:6px 10px;font:600 14px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;pointer-events:none;z-index:2}' +
     '#mf .mf-panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,18,32,.86);padding:16px;overflow:auto}' +
     '#mf .mf-box{max-width:640px;text-align:center}#mf h2{font-family:Georgia,serif;color:#d4af37;margin:0 0 6px;font-size:30px}' +
     '#mf .mf-box p{line-height:1.5;margin:6px 0}#mf .mf-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}' +
@@ -582,6 +747,7 @@
       '<div class="mf-hud"><div class="mf-card" id="mf-c0"><b></b><span class="mf-pct">0%</span> <span class="mf-feath"></span><div class="mf-meter"><i></i></div></div>' +
       '<div class="mf-card" id="mf-c1"><b></b><span class="mf-pct">0%</span> <span class="mf-feath"></span><div class="mf-meter"><i></i></div></div></div>' +
       '<div class="mf-touch" id="mf-touch"></div>' +
+      '<pre class="mf-frames" id="mf-frames" hidden aria-hidden="true"></pre>' +
       '<div class="mf-panel" id="mf-panel"><div class="mf-box" id="mf-box"></div></div>' +
       '<p class="mf-live" id="mf-live" aria-live="polite"></p>';
     document.body.appendChild(root);
@@ -602,6 +768,7 @@
   function onKey(e) {
     if (!isOpen()) return; var k = KEY[e.code];
     if (phase === 'fight') {
+      if (e.code === 'KeyV' && !e.repeat) { e.preventDefault(); setBoxes(!view.boxes); e.stopPropagation(); return; }   // v4.9 the box viewer
       if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (G && G.net) { if (!$('mf-panel').hidden) $('mf-panel').hidden = true; else setPause(true); } else setPause(!paused); }
       else if (k) { e.preventDefault(); if (!e.repeat && (k === 'jump' || k === 'atk' || k === 'spc')) kp[k] = true; if (!e.repeat && k === 'u') kp.jump = true; keys[k] = true; }
       e.stopPropagation(); return;
@@ -628,11 +795,15 @@
     if (phase !== 'fight') return;
     if (G && G.net) { if (on) panel('<h2>Leave the fight?</h2><p>The fight keeps going while this is open.</p><div class="mf-actions"><button class="mf-btn alt" type="button" data-a="resume">Keep fighting</button><button class="mf-btn" type="button" data-a="close">Leave the fight</button></div>'); else $('mf-panel').hidden = true; paused = false; return; }
     paused = on; $('mf-pause').textContent = on ? 'Resume' : 'Pause';
-    if (on) panel('<h2>Paused</h2><p>' + esc(LINES.nobody) + '</p><div class="mf-actions"><button class="mf-btn alt" type="button" data-a="resume">Keep going</button><button class="mf-btn" type="button" data-a="quit">Leave the fight</button></div>' + keyHelp());
+    if (on) panel('<h2>Paused</h2><p>' + esc(LINES.nobody) + '</p><div class="mf-actions"><button class="mf-btn alt" type="button" data-a="resume">Keep going</button><button class="mf-btn" type="button" data-a="quit">Leave the fight</button></div>' + toolRow() + keyHelp());
     else { $('mf-panel').hidden = true; last = performance.now(); }
   }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function keyHelp() { return '<p class="mf-keys">Keys: arrows or WASD to move (Up or Space to jump) · J attack · K special · L block · P pause. Up + Special: Wing Boost back to the stage. Game controllers work too.</p>'; }
+  function keyHelp() { return '<p class="mf-keys">Keys: arrows or WASD to move (Up or Space to jump) · J attack · K special · L block · L + J: Wing Grab (beats a block) · V show boxes · P pause. Up + Special: Wing Boost back to the stage (its start goes through attacks). Game controllers work too.</p>'; }
+  function toolRow() {   // v4.9: the box viewer, and slow-mo in practice
+    return '<div class="mf-actions"><button class="mf-btn" type="button" data-a="boxes" aria-pressed="' + view.boxes + '">Show boxes: ' + (view.boxes ? 'On' : 'Off') + '</button>' +
+      (opts.mode === 'practice' && !(G && G.net) ? '<button class="mf-btn" type="button" data-a="speed">Speed: ' + (view.speed === 1 ? '1' : view.speed === 0.5 ? '½' : '¼') + '×</button>' : '') + '</div>';
+  }
   function panel(html) {
     var p = $('mf-panel'); $('mf-box').innerHTML = html; p.hidden = false;
     [].forEach.call(p.querySelectorAll('[data-a]'), function (b) { b.addEventListener('click', function () { act(b.getAttribute('data-a'), b); }); });
@@ -643,13 +814,15 @@
     else if (a === 'quit') { stopLoop(); phase = 'menu'; menu(); }
     else if (a === 'fight') fight();
     else if (a === 'close') close();
+    else if (a === 'boxes') { setBoxes(!view.boxes); b.textContent = 'Show boxes: ' + (view.boxes ? 'On' : 'Off'); b.setAttribute('aria-pressed', String(view.boxes)); }
+    else if (a === 'speed') { view.speed = view.speed === 1 ? 0.5 : view.speed === 0.5 ? 0.25 : 1; b.textContent = 'Speed: ' + (view.speed === 1 ? '1' : view.speed === 0.5 ? '½' : '¼') + '×'; readout(G ? G.match.f : []); }
     else if (a === 'pick') { opts.me = b.getAttribute('data-id'); if (opts.me === opts.foe) opts.foe = opts.me === 'bigMoku' ? 'rooster' : 'bigMoku'; menu(); }
   }
   function menu() {
     phase = 'menu'; var me = FIGHTERS[opts.me] || FIGHTERS.rooster, foe = FIGHTERS[opts.foe] || FIGHTERS.bigMoku, gym = opts.mode === 'gym';
     var pick = gym ? '' : '<div class="mf-pick" role="group" aria-label="Choose your moa">' + Object.keys(FIGHTERS).filter(function (id) { return !opts.roster || opts.roster.indexOf(id) >= 0; }).map(function (id) { var F = FIGHTERS[id]; return '<button class="mf-btn" type="button" data-a="pick" data-id="' + id + '" aria-pressed="' + (id === opts.me) + '"><b>' + esc(F.name) + '</b><br><small>' + esc(F.style) + '</small></button>'; }).join('') + '</div>';
     panel('<h2 id="mf-h">' + esc(opts.title || 'Moa Fight') + '</h2><p>' + esc(me.name) + ' vs ' + esc(foe.name) + (opts.foeTrainer ? ' (' + esc(opts.foeTrainer) + ')' : '') + ' · ' + MATCH.feathers + ' feathers each · ' + Math.round(MATCH.secs / 60) + ' minutes</p>' + pick +
-      '<p>Run, jump and double jump. Attack with a direction for different moves; Special is ' + esc(me.name) + '\'s ' + esc(SPECIALS[me.special].name) + '. Up + Special: Wing Boost back to the stage. Hits fill the gold Super meter: the next Special is the ' + esc(me.superName) + '.</p>' +
+      '<p>Run, jump and double jump. Attack with a direction for different moves; Special is ' + esc(me.name) + '\'s ' + esc(SPECIALS[me.special].name) + '. Up + Special: Wing Boost back to the stage. Block + Attack: the Wing Grab, which beats a block. Hits fill the gold Super meter: the next Special is the ' + esc(me.superName) + '.</p>' +
       '<p>' + esc(LINES.nobody) + '</p><div class="mf-actions"><button class="mf-btn alt" type="button" data-a="fight">Fight!</button><button class="mf-btn" type="button" data-a="close">' + esc(opts.backLabel || 'Back to the gym') + '</button></div>' + keyHelp());
   }
   function cards() {
@@ -670,6 +843,7 @@
     } else
     G = { match: new Match({ me: opts.me, foe: opts.foe, seed: seed, meOver: over[opts.me], foeOver: over[opts.foe], secs: opts.secs }), cpu: new CPU(opts.cpuLevel || 3, seed + 1) };
     if (R3) { view.fighters.forEach(function (V) { scene.remove(V.mesh.g); }); view.fighters = G.match.f.map(function (F, i) { return { F: F, mesh: MoaMesh(F.def, G.nicks ? G.nicks[i] : '') }; }); }
+    if (opts.mode !== 'practice' || G.net) view.speed = 1;   // slow-mo is a practice tool
     phase = 'fight'; paused = false; $('mf-panel').hidden = true; cards(); hud(); flash(LINES.ready, 1.4); announce(G.match.f[0].def.name + ' vs ' + G.match.f[1].def.name + '. ' + LINES.ready);
     keys = {}; touch.x = touch.y = 0; acc = 0; startLoop(); resize();
   }
@@ -677,8 +851,14 @@
     var M = G.match; M.events.forEach(function (e) {
       var F = M.f[e.side] || M.f[0];
       if (e.type === 'go') { flash(LINES.go, 0.8); announce(LINES.go); }
-      else if (e.type === 'hit') { spark(e.a.x, e.a.y, e.a.big ? 12 : 6, e.a.big ? '#ffd34d' : '#fff2a8', e.a.big); if (e.a.big) view.shake = 0.35; }
-      else if (e.type === 'block') spark(M.f[e.a].move.x, M.f[e.a].move.y + 0.8, 4, '#bfe3ff');
+      else if (e.type === 'hit') {   // v4.9: the spark, the ring and the thump follow the hit's strength
+        var lv = e.a.lvl || 'light', heavy = lv === 'heavy' || lv === 'special' || e.a.big;
+        spark(e.a.x, e.a.y, { light: 6, medium: 9, heavy: 13, special: 16, multi: 4 }[lv] || 6, heavy ? '#ffd34d' : '#fff2a8', heavy); if (heavy) { ring(e.a.x, e.a.y, lv === 'special' ? '#ffd34d' : '#fff2a8', lv === 'special' ? 1.4 : 1); view.shake = lv === 'special' ? 0.4 : 0.28; }
+        thump(lv);
+      }
+      else if (e.type === 'block') { spark(M.f[e.a].move.x, M.f[e.a].move.y + 0.8, 5, '#bfe3ff'); thump('block'); }
+      else if (e.type === 'grab') { spark(e.a.x, e.a.y, 5, '#e7d4ff'); thump('grab'); }
+      else if (e.type === 'tech') { spark(e.a.x, e.a.y, 8, '#ffffff'); ring(e.a.x, e.a.y, '#ffffff', 0.8); thump('tech'); flash('Tech!', 0.7); announce('Both moa grabbed at once and bounced apart'); }
       else if (e.type === 'ko') { var n = F.health.feathers, t = n > 0 ? fill(LINES.ko, { name: F.def.name, n: n, s: n === 1 ? '' : 's' }) : fill(LINES.out, { name: F.def.name }); announce(t); flash(n > 0 ? 'Poof!' : 'Out of feathers!', 1.2); view.shake = 0.5; }
       else if (e.type === 'super') flash(F.def.superName + '!', 1);
       else if (e.type === 'dizzy') announce(F.def.name + ' blocked too long and is dizzy');
@@ -699,7 +879,7 @@
     raf = requestAnimationFrame(frame); var dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!G || paused) { renderView(0); return; }
     if (G.net) { netFrame(dt); return; }
-    acc += dt; var n = 0;
+    acc += dt * (view.speed || 1); var n = 0;   // v4.9: practice slow-mo
     while (acc >= DT && n < 6) { acc -= DT; n++; stepOnce(); if (G.match.over) break; }
     if (n === 6) acc = 0;
     hud(); renderView(dt);
@@ -732,10 +912,11 @@
   function open(o) {
     build(); opts = merge({ mode: 'practice', me: 'rooster', foe: 'bigMoku', cpuLevel: 3 }, o || {}); if (!FIGHTERS[opts.me]) opts.me = 'rooster'; if (opts.me === opts.foe) opts.foe = opts.me === 'bigMoku' ? 'rooster' : 'bigMoku';
     var C = opts.cfg || {}; if (C.match) MATCH = merge(MATCH, C.match); if (C.lines) LINES = merge(LINES, C.lines); if (C.phys) PHYS = merge(PHYS, C.phys);
+    try { view.boxes = localStorage.getItem('mf_boxes') === '1'; } catch (e) {} view.speed = 1;   // v4.9: the box viewer remembers; slow-mo starts at 1x
     root.style.display = 'flex'; if (!R3) buildScene(); resize(); renderView(0);
     if (opts.net) fight(); else menu();
   }
   function close() { if (G && G.net && phase === 'fight') { try { G.net.send({ k: 'quit' }); } catch (e) {} } stopLoop(); G = null; phase = 'menu'; paused = false; if (root) root.style.display = 'none'; keys = {}; touch.x = touch.y = 0; if (opts.onClose) opts.onClose(); }
-  window.MoaFight = { open: open, close: close, isOpen: isOpen, netMsg: netMsg, VERSION: 'mf1', FIGHTERS: FIGHTERS, MOVES: MOVES, SPECIALS: SPECIALS, FighterBase: FighterBase, Match: Match, CPU: CPU, NetSession: NetSession, NET: NET, encIn: encIn, decIn: decIn,
-    _debug: { game: function () { return G; }, phase: function () { return phase; }, step: function (inA, inB) { if (G) { G.match.step(inA, inB || G.cpu.input(G.match.f[1], G.match.f[0])); handleEvents(); hud(); if (G.match.over && phase === 'fight') finish(); } }, fight: fight, finish: finish, noInput: noInput, STAGE: STAGE, PHYS: PHYS, keys: function () { return keys; }, press: function (k) { kp[k] = true; } } };
+  window.MoaFight = { open: open, close: close, isOpen: isOpen, netMsg: netMsg, VERSION: 'mf2', FIGHTERS: FIGHTERS, MOVES: MOVES, SPECIALS: SPECIALS, FighterBase: FighterBase, Match: Match, CPU: CPU, NetSession: NetSession, NET: NET, encIn: encIn, decIn: decIn,
+    _debug: { view: function () { return { boxes: view.boxes, speed: view.speed, pool: view.pool.filter(function (P) { return P.ln.visible; }).length, readout: view.readout, rings: view.rings.filter(function (r) { return r.life > 0; }).length }; }, setBoxes: setBoxes, frameLine: frameLine, BODY: BODY, HITSTOP: HITSTOP, overlap: overlap, game: function () { return G; }, phase: function () { return phase; }, step: function (inA, inB) { if (G) { G.match.step(inA, inB || G.cpu.input(G.match.f[1], G.match.f[0])); handleEvents(); hud(); if (G.match.over && phase === 'fight') finish(); } }, fight: fight, finish: finish, noInput: noInput, STAGE: STAGE, PHYS: PHYS, keys: function () { return keys; }, press: function (k) { kp[k] = true; } } };
 })();

@@ -838,7 +838,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.8. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v4.9. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -1367,7 +1367,7 @@
      If vendor/three.min.js has not been added yet, fall back to the public CDN. */
   (function () {
     // v3.7: local scripts carry the release in their URL, so a site service worker that caches scripts can't mix old and new files
-    var REL = '4.8';
+    var REL = '4.9';
     function add(src, ok, fail) { var s = document.createElement('script'); s.src = /^https?:/.test(src) ? src : src + '?v=' + REL; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }
     // Iziah character data + rig, then the game. If Iziah files fail, the game still runs with a simple figure.
     function game() { add('iziah-data.js', rig, rig); }

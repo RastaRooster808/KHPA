@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.8)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.9)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -8472,7 +8472,7 @@ var _v26RenderMenu32 = v26RenderMenu; v26RenderMenu = function (list) { if (menu
 function mfStart(mode) {
   closeOverlay('menu'); menuKind = null; keys = {}; if (document.exitPointerLock) document.exitPointerLock();
   var R = mfRoster(), me = mode === 'gym' ? 'rooster' : (R.indexOf(save.moa.pick) >= 0 ? save.moa.pick : 'rooster');
-  MoaFight.open({ cfg: MFC, mode: mode, me: me, foe: 'bigMoku', cpuLevel: mode === 'gym' ? save.mf.lvl : (MFC.practiceLvl || 3), foeTrainer: mode === 'gym' ? 'Coach Kimo · level ' + save.mf.lvl : 'practice', roster: R,
+  MoaFight.open({ cfg: MFC, sounds: save.sounds !== false, mode: mode, me: me, foe: 'bigMoku', cpuLevel: mode === 'gym' ? save.mf.lvl : (MFC.practiceLvl || 3), foeTrainer: mode === 'gym' ? 'Coach Kimo · level ' + save.mf.lvl : 'practice', roster: R,
     title: mode === 'gym' ? 'Moa Fight · Hilo Moa Gym' : 'Moa Fight · practice', onResult: mfResult, onClose: function () { keys = {}; persist(); refreshHUD(); } });
 }
 function mfResult(r) {
@@ -8533,7 +8533,7 @@ function mfStartNet(foeId, bid, side, picks) {
   N.connect({ code: 'F' + bid, me: { id: room.id, nick: nick, color: save.crew.color || '', host: false }, onPresence: function () {}, onStatus: function () {},
     onMessage: function (ev, p) { if (ev === 'mf' && p && p.bid === mfNet.bid && p.id === mfNet.foe && window.MoaFight) MoaFight.netMsg(p); } })
     .then(function (conn) { if (mfNet.bid !== bid) { conn.leave(); return; } mfNet.conn = conn; }, function () {});
-  MoaFight.open({ cfg: MFC, mode: 'net', backLabel: 'Back to the crew room',
+  MoaFight.open({ cfg: MFC, sounds: save.sounds !== false, mode: 'net', backLabel: 'Back to the crew room',
     net: { side: side, fighters: picks, nicks: nicks, send: function (msg) { if (!mfNet.conn || mfNet.bid !== bid) return; msg.to = foeId; msg.bid = bid; msg.id = room.id; try { var r = mfNet.conn.send('mf', msg); if (r && r.catch) r.catch(function () {}); } catch (e) {} } },
     onResult: mfResult, onClose: function () { var c = mfNet.conn; setTimeout(function () { if (c) c.leave(); }, 600); mfNet.conn = null; mfNet.bid = ''; mfNet.foe = ''; keys = {}; persist(); refreshHUD(); } });
 }
