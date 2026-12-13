@@ -10,6 +10,7 @@ window.addEventListener('keydown', function (e) {
   if (v27Keys(e)) return;   // v2.7 pause and messages   // (and v2.3 Kins Lei) the Kula Mele, Honoliʻi Surf, the chicken run and Coquí Patrol handle their own keys
   if (zip.on) { if ((e.code === 'Space' || e.code === 'KeyF' || e.code === 'Enter') && !e.repeat) takeSelfie(); if (e.code !== 'Tab') e.preventDefault(); return; }   // on the zipline: Selfie only
   if (heli.on) { keys[e.code] = true; if (e.code !== 'Tab') e.preventDefault(); return; }   // flying: steering keys only
+  if (DRV.on) { keys[e.code] = true; if (!drvKey(e) && e.code !== 'Tab') e.preventDefault(); return; }   // v5.1 driving: steering keys, signals, park, answers
   if (chop.on) {   // v2.0 koʻi and ʻōʻō: Space / F / Enter to chop or hold the lever; Esc steps back
     if (e.code === 'Escape') endChop(false, 'You stepped back from the tree.');
     else if (!e.repeat && (e.code === 'Space' || e.code === 'KeyF' || e.code === 'Enter')) chopPress();
@@ -402,7 +403,7 @@ function loop(now) {
   guard('v2.3 world', function () { kinsTick(sdt); manaPeakCheck(); manaGlowTick(sdt); mowTick(sdt); ch4WorldTick(sdt); });
   guard('v2.5 world', function () { v25Tick(sdt); v28Tick(); v29Tick(sdt); v30Tick(sdt); });
   guard('world', function () { envTick(realDt); animateWorld(dt); missionAssetsTick(realDt); });   // v3.6
-  guard('play', function () { if (cs) stepCutscene(realDt); else if (RAIL.on) railTick(realDt); else if (zip.on) zipUpdate(dt, realDt); else if (heli.on) heliUpdate(dt, realDt); else if (hd.on) hulaUpdate(dt, realDt); else if (chop.on) { chopTick(realDt); } else update(dt, realDt); });
+  guard('play', function () { if (cs) stepCutscene(realDt); else if (RAIL.on) railTick(realDt); else if (zip.on) zipUpdate(dt, realDt); else if (DRV.on) drvUpdate(dt, realDt); else if (heli.on) heliUpdate(dt, realDt); else if (hd.on) hulaUpdate(dt, realDt); else if (chop.on) { chopTick(realDt); } else update(dt, realDt); });
   guard('clock', function () { if (!cs && !blocked() && !hd.on && !chop.on) { tickClock(realDt); farmTick(realDt); eruptRunTick(realDt); } });   // v1.7: the clock runs while you play, not in scenes or menus
   guard('player', function () {
     chopSwing = Math.max(0, chopSwing - realDt);

@@ -53,7 +53,7 @@ const SHOTS = process.argv[3] || '';
   await P(() => document.getElementById('cert-close').click());
   log.push(['id', { d1: d1 && d1.msg, c1, ch1, cert }]); if (!d1 || !/ID and bus pass/.test(d1.msg) || c1 !== 'officeId' || ch1.step !== 6 || !ch1.id || ch1.silver !== 0 || cert.title !== 'Identification Certificate' || !cert.photo || !/Does not lapse/.test(cert.valid)) fail('id', { d1, c1, ch1, cert });
   // ---- 4. license upkeep: a mower motor that lapses and renews; the counter shows renewals
-  await P(() => { const s = __puna.save; s.story.ch2Done = true; s.ch4.mower = true; s.coins = 200; });
+  await P(() => { const s = __puna.save; s.story.ch2Done = true; s.ch4.mower = true; s.coins = 200; s.v51.passed = true; });   // v5.1: the road test comes first, then the counter issues the operator's certificate
   await P(() => { __puna.openMenu('khpa'); }); await p.waitForTimeout(150);
   await P(() => { document.querySelector('[data-svc="op"]').click(); }); await p.waitForTimeout(150); await P(() => { document.querySelector('[data-svc="veh"]').click(); }); await p.waitForTimeout(150); await closeMenu();
   const up0 = await P(() => ({ exp: Object.assign({}, __puna.save.svc.exp), day: __puna.save.day | 0, motor: __puna.motorMower(), op: __puna.licLeft('op') }));
