@@ -29,7 +29,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   const gym = await P(() => [...document.querySelectorAll('#menu-items [data-mf]')].map(b => b.getAttribute('data-mf')).join());
   await P(() => document.querySelector('[data-mf="gym"]').click()); await p.waitForTimeout(300);
   const mf = await P(() => MoaFight.isOpen()); await P(() => MoaFight.close()); await p.waitForTimeout(150);
-  log.push(['gym', { gym, mf }]); if (gym !== 'gym,practice,easier,classic' || !mf) fail('gym', { gym, mf });
+  log.push(['gym', { gym, mf }]); if (gym !== 'gym,practice,quarry,easier,classic' || !mf) fail('gym', { gym, mf });   // (v5.0: the Quarry row)
   // 4. a Kona game opens
   await P(() => __puna.openKona('fish')); await p.waitForTimeout(200); const kf = await P(() => KonaFun.isOpen()); await P(() => KonaFun.close());
   log.push(['kona', kf]); if (!kf) fail('kona', kf);

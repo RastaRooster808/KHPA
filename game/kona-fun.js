@@ -41,6 +41,8 @@
     '#kf .kf-ctl #kf-pause{min-height:56px;min-width:84px;font-size:17px;border-radius:12px}' +
     '#kf .kf-ctl .kf-btn.on{background:#d4af37;color:#14233a}' +
     '#kf .kf-stage{position:relative;display:inline-block}' +
+    '#kf .kf-tk{position:absolute;inset:0;z-index:0;pointer-events:none}#kf .kf-tk .tk-area,#kf .kf-tk .tk-btn{pointer-events:auto}' +
+    '#kf.tk-on .kf-ctl .grp{display:none}' +
     '#kf .kf-pausebox{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,18,32,.8);border-radius:12px}' +
     '#kf [hidden]{display:none!important}' +
     '#kf .kf-live{position:absolute;left:-9999px}' +
@@ -72,9 +74,17 @@
     $('kf-quit').addEventListener('click', function () { stopLoop(); showMenu(); });
     $('kf-pause').addEventListener('click', pause);
     hold($('kf-left'), 'left'); hold($('kf-right'), 'right'); hold($('kf-back'), 'back'); hold($('kf-go'), 'go');
+    var tk = tkMount('.kf-stage', 'kf-pausebox');   // v4.6 touch: the thumbstick steers; round Go and Brake buttons (hold them)
+    if (tk) { tk.TK.stick(tk.w, { area: { x0: 0, x1: 0.42, y0: 0.25, y1: 1 }, size: 140, label: 'Steer', hint: '◀ steer ▶', onMove: function (x) { held.left = x < -0.3; held.right = x > 0.3; } });
+      tk.TK.button(tk.w, { label: 'Go', aria: 'Go (hold)', size: 104, right: 18, bottom: 18, onDown: function () { if (!held.go) goTap = true; held.go = true; }, onUp: function () { held.go = false; } });
+      tk.TK.button(tk.w, { label: 'Brake', aria: 'Brake (hold)', size: 80, right: 136, bottom: 12, onDown: function () { held.back = true; }, onUp: function () { held.back = false; } }); }
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
     document.addEventListener('visibilitychange', function () { if (document.hidden && view === 'play' && st && !st.paused) pause(); });
     window.addEventListener('blur', function () { keys.left = keys.right = keys.go = keys.back = false; });
+  }
+function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the picture (touch devices only), under the pause box
+    var TK = window.TouchKit; if (!TK || !TK.isTouch()) return null; var stage = root.querySelector(stageSel), pb = $(pauseId), w = document.createElement('div'); w.className = stageSel.slice(1).replace('-stage', '-tk');
+    if (pb && pb.parentNode === stage) stage.insertBefore(w, pb); else stage.appendChild(w); root.classList.add('tk-on'); return { TK: TK, w: w };
   }
   function hold(b, k) {
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (!held[k] && k === 'go') goTap = true; held[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -361,5 +371,5 @@
   }
   function close() { stopLoop(); st = null; if (root) root.style.display = 'none'; view = 'menu'; held.left = held.right = held.go = held.back = false; if (opts.onClose) opts.onClose(); }
   window.KonaFun = { open: open, close: close, isOpen: isOpen,
-    _debug: { state: function () { return st; }, view: function () { return view; }, start: start, step: function (dt) { step(dt); }, hold: function (k, on) { held[k] = !!on; if (k === 'go' && on) goTap = true; }, tap: function () { goTap = true; }, finish: finish, GAMES: GAMES, game: function () { return game; } } };
+    _debug: { held: held, state: function () { return st; }, view: function () { return view; }, start: start, step: function (dt) { step(dt); }, hold: function (k, on) { held[k] = !!on; if (k === 'go' && on) goTap = true; }, tap: function () { goTap = true; }, finish: finish, GAMES: GAMES, game: function () { return game; } } };
 })();

@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.3)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v5.0)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -22,6 +22,23 @@ var rng = mulberry32(1337);
 // Facing angle a: forward = (sin a, cos a); right = (-cos a, sin a).
 function fwdOf(a) { return { x: Math.sin(a), z: Math.cos(a) }; }
 function rightOf(a) { return { x: -Math.cos(a), z: Math.sin(a) }; }
+// v4.8 splines for the camera: a Catmull-Rom curve through points {x, y, z} with chord-length knots (Barry-Goldman), walked by
+// distance along the chords. Chord-length knots keep the speed even through each point, however different the legs' lengths.
+function crKnot(a, b) { return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1e-6; }
+function crPath(pts, u) {
+  var n = pts.length; if (n < 2) return { x: pts[0].x, y: pts[0].y, z: pts[0].z }; u = Math.max(0, Math.min(1, u));
+  var L = [0], tot = 0; for (var i = 1; i < n; i++) { tot += crKnot(pts[i - 1], pts[i]); L.push(tot); }
+  var s = u * tot, k = 0; while (k < n - 2 && s > L[k + 1]) k++;
+  var P1 = pts[k], P2 = pts[k + 1], P0 = pts[k - 1] || { x: 2 * P1.x - P2.x, y: 2 * P1.y - P2.y, z: 2 * P1.z - P2.z }, P3 = pts[k + 2] || { x: 2 * P2.x - P1.x, y: 2 * P2.y - P1.y, z: 2 * P2.z - P1.z };
+  var t1 = L[k], t2 = L[k + 1], t0 = t1 - crKnot(P0, P1), t3 = t2 + crKnot(P2, P3), t = s, out = {};
+  ['x', 'y', 'z'].forEach(function (c) {
+    var a1 = ((t1 - t) * P0[c] + (t - t0) * P1[c]) / (t1 - t0), a2 = ((t2 - t) * P1[c] + (t - t1) * P2[c]) / (t2 - t1), a3 = ((t3 - t) * P2[c] + (t - t2) * P3[c]) / (t3 - t2);
+    var b1 = ((t2 - t) * a1 + (t - t0) * a2) / (t2 - t0), b2 = ((t3 - t) * a2 + (t - t1) * a3) / (t3 - t1);
+    out[c] = ((t2 - t) * b1 + (t - t1) * b2) / (t2 - t1);
+  });
+  return out;
+}
+function ease5(t) { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (t * 6 - 15) + 10); }   // smootherstep: no jolt at either end
 function angLerp(a, b, t) { var d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; }
 function distToSeg(px_, pz_, ax, az, bx, bz) { var vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz, t = l2 ? clamp(((px_ - ax) * vx + (pz_ - az) * vz) / l2, 0, 1) : 0; return dist(px_, pz_, ax + vx * t, az + vz * t); }
 function distToLine(x, z, pts) { var m = 1e9; for (var i = 1; i < pts.length; i++) m = Math.min(m, distToSeg(x, z, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])); return m; }
@@ -172,6 +189,9 @@ var FRAME_HOOKS = [], DEBUG_EXTRA = [];   // v3.7: system modules (game/src/syst
 var camOnly = [];   // v3.5 camera-only boxes {x, z, face, hw, hd, r, h, bot, _gy}: lintels over doorways, and the office's street door
 var camYaw = Math.PI, camPitch = 0.35, camPivY = null, camIdle = 9, camBlend = null, camWant = 9, camLast = { x: 0, z: 0 }, camNear = [], camFrame = 0, camOwn = -9;
 var PITCH_MIN = -0.55, PITCH_MAX = 1.2, BOOM_MIN = -0.08, camLift = 0, camAim = 0, camTilt = 0;   // v4.3: the look range, the boom's lowest angle, the lift over the ground, the aim
+// v4.8 the camera director's live adjustments (systems/camera-director.js eases them): boom length (x), extra pitch, a step
+// to the side (over the shoulder), and how the camera glides back after a scene or a menu: along a curve, for outDur seconds.
+var CAMMOD = { len: 1, pitch: 0, side: 0, outDur: 0.55, spline: false };
 var pvel = 0, pvLast = { x: 0, z: 0 };   // v3.5 Iziah's real speed over the ground (drives the gait)
 function rigGround(x, z, h) { var c = Math.cos(h), s = Math.sin(h), g0 = groundY(x, z); return function (lx, lz) { return groundY(x + lx * c + lz * s, z - lx * s + lz * c) - g0; }; }
 function camTop(c) { return c.h != null ? c.h : (c.hw > 2.2 && c.hd > 2.2 ? 7 : 0); }
@@ -186,12 +206,15 @@ function camWall(x, y, z, ceil) {   // v4.3: the ceiling and the colliders, not 
 }
 function springCam(dt, tx, tz, dstc) {
   var gy = groundY(tx, tz), pvT = gy + 2.55 + hOff * 0.75, jump = Math.abs(tx - camLast.x) + Math.abs(tz - camLast.z) > 12; camLast.x = tx; camLast.z = tz;
-  if (camPivY == null || jump) { camPivY = pvT; camYaw = yaw; camPitch = pitch; camD = dstc; camBlend = null; camLift = 0; }
-  else if (camOwn < camFrame - 1) camBlend = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, t: 0, dur: 0.55 };
+  var gap = camOwn < camFrame - 1, near = CAMMOD.spline && Math.hypot(camPos.x - tx, camPos.z - tz) < 70;   // v4.8: a scene that ended close by (even after a teleport) still glides back
+  var fresh = camPivY == null || jump;
+  if (fresh) { camPivY = pvT; camYaw = yaw; camPitch = pitch; camD = dstc; camBlend = null; camLift = 0; }
+  if (gap && (!fresh || near)) camBlend = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, t: 0, dur: CAMMOD.outDur, m: null };
+  dstc *= CAMMOD.len;   // v4.8: wider for a first look at a place, closer near danger (walls still pull it in)
   camOwn = camFrame;
   camPivY += (pvT - camPivY) * Math.min(1, dt * 12);
   var ke = 1 - Math.exp(-dt * 14); camYaw = angLerp(camYaw, yaw, ke); camPitch += (pitch - camPitch) * ke;
-  var ceil = camCeil(), inside = isFinite(ceil), boom = Math.max(camPitch, BOOM_MIN);   // v4.3: below BOOM_MIN the boom holds and the aim tilts up
+  var ceil = camCeil(), inside = isFinite(ceil), boom = Math.max(camPitch + (inside ? 0 : CAMMOD.pitch), BOOM_MIN);   // v4.3: below BOOM_MIN the boom holds and the aim tilts up
   camTilt = Math.min(0.62, Math.max(0, BOOM_MIN - camPitch) * 1.3);
   var py = Math.min(camPivY, ceil - 0.25), bp = inside && boom > 0.14 ? 0.14 + (boom - 0.14) * 0.4 : boom;   // indoors the boom flattens so it has room under the ceiling
   var cp = Math.cos(bp), ux = Math.sin(camYaw) * cp, uy = Math.sin(bp), uz = Math.cos(camYaw) * cp;
@@ -213,9 +236,13 @@ function springCam(dt, tx, tz, dstc) {
   camAim += ((crb && crb.on ? 0.7 : 0) - camAim) * Math.min(1, dt * 3);   // v4.3: Palm Guard frames the beetles a little higher
   var lx = tx, ly = py - 0.45 + camAim + Math.tan(camTilt) * Math.max(len, 2.5), lz = tz;
   if (inside) ly = Math.min(ly, ceil - 0.2);
-  if (camBlend) {   // ease from where the cutscene left the camera
-    camBlend.t += dt; var kb = smooth(Math.min(1, camBlend.t / camBlend.dur));
-    cx = camBlend.x + (cx - camBlend.x) * kb; cy = camBlend.y + (cy - camBlend.y) * kb; cz = camBlend.z + (cz - camBlend.z) * kb;
+  if (CAMMOD.side && !inside) { var sx = Math.cos(camYaw) * CAMMOD.side, sz = -Math.sin(camYaw) * CAMMOD.side; cx += sx; cz += sz; lx += sx * 0.6; lz += sz * 0.6; }   // v4.8 over the right shoulder
+  if (camBlend) {   // ease from where the cutscene left the camera (v4.8: along a curve that rises a little and swings in behind)
+    camBlend.t += dt; var kb = CAMMOD.spline ? ease5(camBlend.t / camBlend.dur) : smooth(Math.min(1, camBlend.t / camBlend.dur));
+    if (CAMMOD.spline) {
+      if (!camBlend.m) { var bd = Math.hypot(cx - camBlend.x, cy - camBlend.y, cz - camBlend.z); camBlend.m = { x: (camBlend.x + cx) / 2, y: Math.min((camBlend.y + cy) / 2 + Math.min(3, 0.4 + bd * 0.12), inside ? ceil - 0.2 : 1e9), z: (camBlend.z + cz) / 2 }; }
+      var bp3 = crPath([camBlend, camBlend.m, { x: cx, y: cy, z: cz }], kb); cx = bp3.x; cy = inside ? Math.min(bp3.y, ceil) : Math.max(bp3.y, groundY(bp3.x, bp3.z) + 0.5); cz = bp3.z;
+    } else { cx = camBlend.x + (cx - camBlend.x) * kb; cy = camBlend.y + (cy - camBlend.y) * kb; cz = camBlend.z + (cz - camBlend.z) * kb; }
     lx = camBlend.lx + (lx - camBlend.lx) * kb; ly = camBlend.ly + (ly - camBlend.ly) * kb; lz = camBlend.lz + (lz - camBlend.lz) * kb; if (kb >= 1) camBlend = null;
   }
   setCam(cx, cy, cz, lx, ly, lz);
@@ -320,7 +347,7 @@ function buildTerrain(A, colour) {
 buildTerrain(AREAS.puna, function (x, z, h, c, n) {
   if (h < 0.8) c.setRGB(0.55, 0.5, 0.35);
   else if (h < 2.8 && nearKaimu(x, z, 110)) c.setRGB(0.07 + n, 0.07 + n, 0.08 + n);   // Kaimū black sand
-  else if (punaLava(x, z)) c.setRGB(0.16 + n, 0.14 + n, 0.15 + n);
+  else if (punaLava(x, z)) { var lb = Math.sin(x * 0.23 + Math.sin(z * 0.17) * 2.2) * Math.cos(z * 0.21 + Math.sin(x * 0.11) * 2.0) * 0.05; c.setRGB(0.17 + n + lb, 0.18 + n + lb, 0.22 + n + lb * 1.3); }   // v4.5: pāhoehoe, blue-grey with a glassy sheen in lobes
   else if (h < 2.5) c.setRGB(0.86, 0.79, 0.56);
   else c.setRGB(0.18 + n, 0.42 + Math.min(0.12, h * 0.002) + n * 2, 0.2 + n);
 });
@@ -3580,7 +3607,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              biz: { cert: false, name: '', day: 0, jobs: 0, earned: 0, taxes: 0, tickets: 0, warned: false, sales: 0, pick: 0, taxDay: -1, taxToday: 0, aloha: 0, back: 0 }, merch: {}, day: 0, music: true,
              v26: { c: {}, done: false },   // v2.6 Nā Kauhale
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
-             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {} }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
+             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {}, arena: 'island' }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
              lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
@@ -3598,7 +3625,7 @@ try {
     if (s0.area === 'hilo') save.area = 'hilo';
     if (s0.story) { save.story.step = s0.story.step | 0; save.story.seen = s0.story.seen || {}; save.story.hilo = !!s0.story.hilo; save.story.chapterDone = !!s0.story.chapterDone; save.story.volcano = !!s0.story.volcano; save.story.ch2Done = !!s0.story.ch2Done; save.story.kupunaAsk = !!s0.story.kupunaAsk; save.story.ch3Done = !!s0.story.ch3Done; }
     if (typeof s0.lumber === 'number') save.lumber = s0.lumber;
-    ['wardrobe', 'mason', 'hula', 'surf', 'rooster', 'lei', 'coop', 'zip', 'heli', 'obs', 'erupt', 'kauhale', 'village', 'coqui', 'crew', 'lore', 'fb', 'kins', 'ch4', 'v25', 'moa', 'reef', 'biz', 'v26', 'svc', 'v29', 'ai', 'v30', 'duke', 'v31', 'kona', 'mf', 'v34', 'v35', 'v36', 'v40', 'v41'].forEach(function (k) { if (s0[k] && typeof s0[k] === 'object') Object.keys(save[k]).forEach(function (f) { if (s0[k][f] !== undefined) save[k][f] = s0[k][f]; }); });
+    ['wardrobe', 'mason', 'hula', 'surf', 'rooster', 'lei', 'coop', 'zip', 'heli', 'obs', 'erupt', 'kauhale', 'village', 'coqui', 'crew', 'lore', 'fb', 'kins', 'ch4', 'v25', 'moa', 'reef', 'biz', 'v26', 'svc', 'v29', 'ai', 'v30', 'duke', 'v31', 'kona', 'mf', 'v34', 'v35', 'v36', 'v40', 'v41', 'v44', 'v45', 'v48'].forEach(function (k) { if (s0[k] && typeof s0[k] === 'object') Object.keys(save[k]).forEach(function (f) { if (s0[k][f] !== undefined) save[k][f] = s0[k][f]; }); });
     if (!Array.isArray(save.wardrobe.owned) || save.wardrobe.owned.indexOf('classic') < 0) save.wardrobe.owned = ['classic'].concat(Array.isArray(save.wardrobe.owned) ? save.wardrobe.owned : []);
     if (!Array.isArray(save.mason.felled)) save.mason.felled = [];
     if (s0.area === 'volcano') save.area = 'volcano';
@@ -8436,17 +8463,20 @@ function mfMenu(list) {
   $('menu-layer').textContent = 'Banyan Drive · Hilo'; $('menu-h').textContent = 'Hilo Moa Gym'; $('menu-sub').textContent = 'Friendly moa battles: nobody gets hurt';
   $('menu-foot').textContent = 'Moa Fight: ' + f.wins + ' win' + (f.wins === 1 ? '' : 's') + (f.best ? ' · best: beat Big Moku at level ' + f.best : '') + ' · Classic: ' + (save.moa.wins | 0) + ' win' + ((save.moa.wins | 0) === 1 ? '' : 's');
   list.appendChild(menuRow('Moa Fight · Coach Kimo\'s Big Moku', 'New! Real-time: run, jump, attack and block on a floating island above Hilo Bay. Knock Big Moku off the stage three times. Nobody gets hurt: a moa knocked off floats back on a cloud.', 'Level ' + L + ' of 9', 'Fight', false, function () { mfStart('gym'); }, 'data-mf', 'gym'));
-  list.appendChild(menuRow('Moa Fight · practice', 'Pick any moa you have and practise against the CPU. No rewards, no pressure.', mfRoster().length + ' moa', 'Practice', false, function () { mfStart('practice'); }, 'data-mf', 'practice'));
+  list.appendChild(menuRow('Moa Fight · practice', 'Pick any moa you have and practise against the CPU. No rewards, no pressure.', mfRoster().length + ' moa', 'Practice', false, function () { mfStart('practice', 'island'); }, 'data-mf', 'practice'));
+  list.appendChild(menuRow('Moa Fight · the Quarry', 'New! Energy battles in an old rock quarry: Spark Shots you can send back, Sunrise Beams, beam clashes, rock pillars that crumble and craters everywhere. Against the CPU, no rewards.', 'Energy arena', 'Fight', false, function () { mfStart('practice', 'quarry'); }, 'data-mf', 'quarry'));   // v5.0
   if (L > 1) list.appendChild(menuRow('Make Big Moku easier', 'Coach Kimo turns Big Moku down a level (to ' + (L - 1) + '). Beat it to go back up.', '', 'Easier', false, function () { f.lvl = Math.max(1, f.lvl - 1); persist(); renderMenu(); focusMenu('[data-mf="easier"]'); }, 'data-mf', 'easier'));
   list.appendChild(menuRow('Classic Moa Smash', 'The turn-based battles: Attack, Block or Super each turn, the four trainers and the KC power-up stand.', save.moa.badge ? 'Hilo Feather ✓' : '', 'Play Classic', false, function () { closeOverlay('menu'); menuKind = null; _openGymClassic(); }, 'data-mf', 'classic'));
   return true;
 }
 var _v26RenderMenu32 = v26RenderMenu; v26RenderMenu = function (list) { if (menuKind === 'moaPick') return mfMenu(list); return _v26RenderMenu32(list); };
-function mfStart(mode) {
+function mfStart(mode, arena) {   // (v5.0 arena: 'island' or 'quarry'; remembered for practice and for asking crew mates)
   closeOverlay('menu'); menuKind = null; keys = {}; if (document.exitPointerLock) document.exitPointerLock();
   var R = mfRoster(), me = mode === 'gym' ? 'rooster' : (R.indexOf(save.moa.pick) >= 0 ? save.moa.pick : 'rooster');
-  MoaFight.open({ cfg: MFC, mode: mode, me: me, foe: 'bigMoku', cpuLevel: mode === 'gym' ? save.mf.lvl : (MFC.practiceLvl || 3), foeTrainer: mode === 'gym' ? 'Coach Kimo · level ' + save.mf.lvl : 'practice', roster: R,
-    title: mode === 'gym' ? 'Moa Fight · Hilo Moa Gym' : 'Moa Fight · practice', onResult: mfResult, onClose: function () { keys = {}; persist(); refreshHUD(); } });
+  MoaFight.open({ cfg: MFC, sounds: save.sounds !== false, mode: mode, me: me, foe: 'bigMoku', cpuLevel: mode === 'gym' ? save.mf.lvl : (MFC.practiceLvl || 3), foeTrainer: mode === 'gym' ? 'Coach Kimo · level ' + save.mf.lvl : 'practice', roster: R,
+    title: mode === 'gym' ? 'Moa Fight · Hilo Moa Gym' : arena === 'quarry' ? 'Moa Fight · the Quarry' : 'Moa Fight · practice', arena: mode === 'gym' ? 'island' : (arena || save.mf.arena || 'island'),
+    onArena: function (id) { save.mf.arena = id; persist(); }, onResult: mfResult, onClose: function () { keys = {}; persist(); refreshHUD(); } });
+  if (mode !== 'gym' && arena) { save.mf.arena = arena; persist(); }
 }
 function mfResult(r) {
   var f = save.mf, lines = [], kc = 0, L = r.cpuLevel | 0, day = save.day | 0, pays = MFC.firstKC || [0, 8, 10, 12, 15, 18, 22, 26, 32, 40];
@@ -8479,25 +8509,25 @@ function mfBtn(m) {
 }
 function mfAsk(id) {
   if (!room.on || !room.peers[id] || !window.MoaFight) return; var t = performance.now(); if (mfNet.ask && t - mfNet.ask.t < 8000) { toast('Waiting for an answer…'); return; }
-  var bid = Math.random().toString(36).slice(2, 10), moa = mfPick(); mfNet.ask = { to: id, bid: bid, t: t, moa: moa };
-  roomSend('mf', { k: 'ask', to: id, bid: bid, moa: moa, ver: mfVer() }); toast('You asked ' + room.peers[id].nick + ' for a Moa Fight');
+  var bid = Math.random().toString(36).slice(2, 10), moa = mfPick(), ar = save.mf.arena === 'quarry' ? 'quarry' : 'island'; mfNet.ask = { to: id, bid: bid, t: t, moa: moa, arena: ar };
+  roomSend('mf', { k: 'ask', to: id, bid: bid, moa: moa, ver: mfVer(), arena: ar }); toast('You asked ' + room.peers[id].nick + ' for a Moa Fight' + (ar === 'quarry' ? ' in the Quarry' : ''));   // v5.0 your last arena
 }
 function mfInvite(q, p) {
   var el = $('moa-invite'), busy = !el || mfOpen() || (window.MoaBattle && MoaBattle.isOpen()) || !el.hidden || !window.MoaFight;
   if (busy || p.ver !== mfVer()) { roomSend('mf', { k: 'no', to: p.id, bid: p.bid, why: !busy ? 'ver' : 'busy' }); return; }
-  invKind = 'mf'; mfNet.inv = { from: p.id, bid: p.bid, moa: String(p.moa || ''), t: performance.now() };
-  $('moa-inv-t').textContent = q.nick + ' wants a Moa Fight (real-time)!'; el.hidden = false; setTimeout(function () { $('moa-inv-yes').focus(); }, 30);
+  invKind = 'mf'; mfNet.inv = { from: p.id, bid: p.bid, moa: String(p.moa || ''), t: performance.now(), arena: p.arena === 'quarry' ? 'quarry' : 'island' };
+  $('moa-inv-t').textContent = q.nick + ' wants a Moa Fight (real-time)' + (mfNet.inv.arena === 'quarry' ? ' in the Quarry' : '') + '!'; el.hidden = false; setTimeout(function () { $('moa-inv-yes').focus(); }, 30);
   clearTimeout(mfNet.invT); mfNet.invT = setTimeout(function () { if (mfNet.inv && mfNet.inv.bid === p.bid) mfAnswer(false); }, 20000);
 }
 function mfAnswer(yes) {
   var I = mfNet.inv; $('moa-invite').hidden = true; mfNet.inv = null; invKind = 'moa'; if (!I || !room.on) return;
   if (!yes) { roomSend('mf', { k: 'no', to: I.from, bid: I.bid }); return; }
   var me = mfPick(); roomSend('mf', { k: 'yes', to: I.from, bid: I.bid, moa: me, ver: mfVer() });
-  mfStartNet(I.from, I.bid, 1, [I.moa, me]);
+  mfStartNet(I.from, I.bid, 1, [I.moa, me], I.arena);
 }
 var _moaInvite33 = moaInvite; moaInvite = function (q, p) { if (mfNet.inv) { roomSend('moa', { k: 'no', to: p.id, bid: p.bid }); return; } invKind = 'moa'; _moaInvite33(q, p); };
 var _moaAnswer33 = moaAnswer; moaAnswer = function (yes) { if (invKind === 'mf') return mfAnswer(yes); return _moaAnswer33(yes); };
-function mfStartNet(foeId, bid, side, picks) {
+function mfStartNet(foeId, bid, side, picks, arena) {
   var q = room.peers[foeId], N = roomNet(); if (!q || !window.MoaFight || !N) return;
   picks = picks.map(function (id) { return MoaFight.FIGHTERS[id] ? id : 'rooster'; });
   mfNet.bid = bid; mfNet.foe = foeId; mfNet.side = side; keys = {}; if (document.exitPointerLock) document.exitPointerLock();
@@ -8506,14 +8536,14 @@ function mfStartNet(foeId, bid, side, picks) {
   N.connect({ code: 'F' + bid, me: { id: room.id, nick: nick, color: save.crew.color || '', host: false }, onPresence: function () {}, onStatus: function () {},
     onMessage: function (ev, p) { if (ev === 'mf' && p && p.bid === mfNet.bid && p.id === mfNet.foe && window.MoaFight) MoaFight.netMsg(p); } })
     .then(function (conn) { if (mfNet.bid !== bid) { conn.leave(); return; } mfNet.conn = conn; }, function () {});
-  MoaFight.open({ cfg: MFC, mode: 'net', backLabel: 'Back to the crew room',
-    net: { side: side, fighters: picks, nicks: nicks, send: function (msg) { if (!mfNet.conn || mfNet.bid !== bid) return; msg.to = foeId; msg.bid = bid; msg.id = room.id; try { var r = mfNet.conn.send('mf', msg); if (r && r.catch) r.catch(function () {}); } catch (e) {} } },
+  MoaFight.open({ cfg: MFC, sounds: save.sounds !== false, mode: 'net', backLabel: 'Back to the crew room',
+    net: { side: side, fighters: picks, nicks: nicks, arena: arena === 'quarry' ? 'quarry' : 'island', send: function (msg) { if (!mfNet.conn || mfNet.bid !== bid) return; msg.to = foeId; msg.bid = bid; msg.id = room.id; try { var r = mfNet.conn.send('mf', msg); if (r && r.catch) r.catch(function () {}); } catch (e) {} } },
     onResult: mfResult, onClose: function () { var c = mfNet.conn; setTimeout(function () { if (c) c.leave(); }, 600); mfNet.conn = null; mfNet.bid = ''; mfNet.foe = ''; keys = {}; persist(); refreshHUD(); } });
 }
 function mfMessage(q, p) {
   if (p.to !== room.id || typeof p.bid !== 'string' || p.bid.length > 12) return;
   if (p.k === 'ask') mfInvite(q, p);
-  else if (p.k === 'yes' && mfNet.ask && mfNet.ask.bid === p.bid && mfNet.ask.to === p.id) { var A = mfNet.ask; mfNet.ask = null; if (p.ver !== mfVer()) { toast(q.nick + ' has a different version of the game. Both reload, then try again.'); return; } mfStartNet(p.id, p.bid, 0, [A.moa, String(p.moa || '')]); }
+  else if (p.k === 'yes' && mfNet.ask && mfNet.ask.bid === p.bid && mfNet.ask.to === p.id) { var A = mfNet.ask; mfNet.ask = null; if (p.ver !== mfVer()) { toast(q.nick + ' has a different version of the game. Both reload, then try again.'); return; } mfStartNet(p.id, p.bid, 0, [A.moa, String(p.moa || '')], A.arena); }
   else if (p.k === 'no' && mfNet.ask && mfNet.ask.bid === p.bid) { mfNet.ask = null; toast(p.why === 'ver' ? q.nick + ' has a different version of the game. Both reload, then try again.' : q.nick + ' says no thanks, maybe later'); }
 }
 var _roomMessage33 = roomMessage; roomMessage = function (ev, p) {
@@ -10357,6 +10387,635 @@ FRAME_HOOKS.push(function () {   // once: the Rooster spots the cabinet
 });
 ZW.treesCleared += treesOutOfBuildings();   // the drum circle's lawn and the pavilion: no trees in them
 DEBUG_EXTRA.push({ lmOpen: lmOpen, LMS: LMS });
+/* ============================== v4.4 RAS RANDY'S AFRICAN KUNG FU (Pāhoa, on Puna St) ============================== */
+// A roda hall on the west side of Puna St, the Pāhoa end of town: an open front onto the street, a roda ring on the floor, a
+// berimbau rack, a mural of chains breaking on the back wall, and an arcade cabinet. Ras Randy (who okayed his name and likeness)
+// stands at the door in a red, gold and green tam. Hold F at the cabinet to play Ras Randy's African Kung Fu (african-kung-fu.js);
+// talk to Ras Randy the first time for the field note on capoeira. Progress is saved in save.v44.akf: each stage's first clear
+// pays 10 KC, and the first time Babylon falls pays 40 KC (20 for each later round).
+var AKF = { place: null, randy: null, tt: 0 };
+(function pahoaHall() {
+  var P = addPlace('akfHall', 'puna', -134, 32, Math.PI / 2); AKF.place = P;   // faces east, onto Puna St
+  CLEARINGS.push({ x: P.x, z: P.z, r: 12 });
+  function lam(c, em) { return new THREE.MeshLambertMaterial({ color: c, emissive: em == null ? 0x0c0a08 : em }); }
+  var gy = Math.min(groundY(P.x, P.z), groundY(at(P, -6, -5).x, at(P, -6, -5).z), groundY(at(P, 6, -5).x, at(P, 6, -5).z), groundY(at(P, -6, 5).x, at(P, -6, 5).z), groundY(at(P, 6, 5).x, at(P, 6, 5).z));
+  var g = new THREE.Group(); g.position.set(P.x, gy, P.z); g.rotation.y = P.face; scene.add(g);
+  var wallM = lam(0xf1e2c0), trimM = lam(0x2f6b3a), postM = lam(0x5b4028), floorM = lam(0x8a6a45);
+  var slab = new THREE.Mesh(new THREE.BoxGeometry(13, 3, 10), lam(0x6a6258)); slab.position.y = -1.3; g.add(slab);   // the plinth, down into the slope
+  var floor = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.2, 9.4), floorM); floor.position.y = 0.3; g.add(floor);
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.08, 6, 40), lam(0xd4af37, 0x201804)); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.42, 0.6); g.add(ring);   // the roda
+  var back = new THREE.Mesh(new THREE.BoxGeometry(12.4, 4.6, 0.4), wallM); back.position.set(0, 2.6, -4.5); g.add(back);
+  [-6, 6].forEach(function (x) { var s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.6, 9.4), wallM); s.position.set(x, 2.6, 0); g.add(s); });
+  [-5.8, -1.9, 1.9, 5.8].forEach(function (x) { var p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.6, 0.35), postM); p.position.set(x, 2.6, 4.6); g.add(p); });
+  var roof = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.35, 11), lam(0x3a2a20)); roof.position.set(0, 5.05, 0.2); roof.rotation.x = -0.05; g.add(roof);
+  [0xc8322a, 0xd4af37, 0x2f8a4a].forEach(function (c, i) { var f = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.28, 0.12), lam(c, 0x100a04)); f.position.set(0, 4.75 - i * 0.28, 5.72); g.add(f); });   // a red, gold and green fascia
+  var sign = wallSign("Ras Randy's African Kung Fu", 7.2, 0.9, '#ffd34d', '#14233a'); sign.position.set(0, 5.75, 5.5); g.add(sign);
+  try {   // the mural on the back wall: chains breaking, a player in the ginga, the roda
+    var c = document.createElement('canvas'); c.width = 512; c.height = 192; var x = c.getContext('2d');
+    var gr = x.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, '#c8322a'); gr.addColorStop(0.5, '#d4af37'); gr.addColorStop(1, '#2f8a4a'); x.fillStyle = gr; x.fillRect(0, 0, 512, 192);
+    x.strokeStyle = '#3a3a3a'; x.lineWidth = 6; for (var i = 0; i < 6; i++) { x.beginPath(); x.ellipse(40 + i * 26, 96 + (i % 2 ? 0 : 4), i % 2 ? 6 : 12, 10, 0, 0, 7); x.stroke(); }
+    for (i = 0; i < 6; i++) { x.beginPath(); x.ellipse(330 + i * 26 + (i > 2 ? 20 : 0), 96 + (i % 2 ? 0 : 4), i % 2 ? 6 : 12, 10, i > 2 ? 0.5 : -0.5, 0, 7); x.stroke(); }
+    x.strokeStyle = '#14233a'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(256, 60); x.lineTo(256, 112); x.moveTo(256, 112); x.lineTo(226, 160); x.moveTo(256, 112); x.lineTo(300, 140); x.lineTo(318, 160); x.moveTo(256, 74); x.lineTo(214, 46); x.moveTo(256, 74); x.lineTo(296, 96); x.stroke();
+    x.fillStyle = '#14233a'; x.beginPath(); x.arc(256, 44, 13, 0, 7); x.fill(); x.font = 'bold 26px Georgia, serif'; x.textAlign = 'center'; x.fillText('Axé', 256, 186);
+    var mural = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), toneMapped: false })); mural.position.set(0, 2.7, -4.28); g.add(mural);
+  } catch (e) { }
+  // the berimbau rack by the left wall: three bows, each with its gourd
+  for (var b = 0; b < 3; b++) { var bow = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 5), postM); bow.position.set(-5.3, 1.7, -1.6 + b * 0.9); bow.rotation.z = 0.08; g.add(bow);
+    var gourd = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), lam(0xc89a4a)); gourd.position.set(-5.15, 0.9, -1.6 + b * 0.9); g.add(gourd); }
+  // the cabinet, at the back right
+  var cab = new THREE.Group(); cab.position.set(3.4, 0.4, -3.2); g.add(cab);
+  var body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 1), lam(0x14233a, 0x060a14)); body.position.y = 1.1; cab.add(body);
+  var deck = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.7), lam(0x2a1d12)); deck.position.set(0, 1.15, 0.6); deck.rotation.x = 0.25; cab.add(deck);
+  [0x2f8a4a, 0xc8322a].forEach(function (cl, i) { var bt = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 10), lam(cl, 0x101010)); bt.position.set(0.2 + i * 0.26, 1.24, 0.62); cab.add(bt); });
+  var marquee = wallSign('African Kung Fu', 1.6, 0.32, '#ffd34d', '#c8322a'); marquee.position.set(0, 2.42, 0.52); cab.add(marquee);
+  try { var c2 = document.createElement('canvas'); c2.width = 256; c2.height = 160; var y = c2.getContext('2d'); var g2 = y.createLinearGradient(0, 0, 0, 160); g2.addColorStop(0, '#2a1d3a'); g2.addColorStop(1, '#c8643a'); y.fillStyle = g2; y.fillRect(0, 0, 256, 160); y.fillStyle = '#5d5a63'; y.fillRect(0, 128, 256, 32);
+    y.strokeStyle = '#f4f1e8'; y.lineWidth = 6; y.lineCap = 'round'; y.beginPath(); y.moveTo(80, 128); y.lineTo(92, 100); y.lineTo(140, 84); y.moveTo(92, 100); y.lineTo(88, 72); y.stroke(); y.fillStyle = '#c8322a'; y.beginPath(); y.arc(86, 58, 9, 0, 7); y.fill();
+    y.strokeStyle = '#8a909a'; y.beginPath(); y.moveTo(190, 128); y.lineTo(196, 96); y.lineTo(200, 128); y.moveTo(196, 96); y.lineTo(196, 66); y.stroke(); y.fillStyle = '#ffd34d'; y.font = 'bold 18px sans-serif'; y.textAlign = 'center'; y.fillText('FREE THEM ALL', 128, 26);
+    var sc = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.82), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c2), toneMapped: false })); sc.position.set(0, 1.78, 0.51); sc.rotation.x = -0.08; cab.add(sc); } catch (e) { }
+  // walls and the cabinet block the way; the open front faces the street
+  var wpt = function (r, f) { return at(P, r, f); }, bk = wpt(0, -4.5), lw = wpt(-6, 0), rw = wpt(6, 0), cb = wpt(3.4, -3.2);
+  colliders.push({ x: bk.x, z: bk.z, face: P.face, hw: 6.4, hd: 0.3, r: 6.5, h: 5 });
+  colliders.push({ x: lw.x, z: lw.z, face: P.face, hw: 0.3, hd: 4.8, r: 4.9, h: 5 });
+  colliders.push({ x: rw.x, z: rw.z, face: P.face, hw: 0.3, hd: 4.8, r: 4.9, h: 5 });
+  colliders.push({ x: cb.x, z: cb.z, face: P.face, hw: 0.9, hd: 0.6, r: 1.2, h: 2.4 });
+  freezeG(g);
+  signPost(at(P, -4.5, 8.5), 'Pāhoa · African Kung Fu', 16);
+  var sp = at(P, 3.4, -1.9); addPlace('akfPlay', 'puna', sp.x - AREAS.puna.ox, sp.z, P.face + Math.PI);
+  var dp = at(P, -3.6, 5.6); addPlace('akfRandy', 'puna', dp.x - AREAS.puna.ox, dp.z, P.face);
+  queueRig(function () {   // Ras Randy at the door: dreadlocks under a tam, a gold shirt, white capoeira trousers
+    var f = makeFolk({ shirt: '#d4af37', pants: '#f4f1e8', hair: '#2b1d12', longHair: true, head: 'tam' }), q = PLACES.akfRandy;
+    f.g.position.set(q.x, groundY(q.x, q.z) + 0.05, q.z); f.g.rotation.y = P.face; AKF.randy = f;
+    colliders.push({ x: q.x, z: q.z, face: 0, hw: 0.4, hd: 0.4, r: 0.6, h: 2 });
+  });
+})();
+FRAME_HOOKS.push(function (dt) {   // Ras Randy keeps the ginga going when you're nearby
+  var f = AKF.randy; if (!f || !started || areaAt(px).id !== 'puna') return; var near = dist(px, pz, f.g.position.x, f.g.position.z) < 60; f.g.visible = dist(px, pz, f.g.position.x, f.g.position.z) < 400;
+  if (!near) return; AKF.tt += dt; if (f.rig) f.rig.update(dt, { speed: 0, hula: true, clock: AKF.tt * 0.83 }); else f.pv.rotation.z = Math.sin(AKF.tt * 5.2) * 0.1;
+});
+function akfOpen() {
+  if (!window.AfricanKungFu || blocked() || cs) { if (!window.AfricanKungFu) toast('African Kung Fu did not load. Try reloading the page.'); return; }
+  var v = save.v44; v.akfSeen = true; persist();
+  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH,
+    onChange: function () { persist(); },
+    onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
+    onClose: function () { persist(); refreshHUD(); } });
+}
+function akfTalk() {
+  var v = save.v44; if (!v.met) { v.met = true; persist(); if (NOTES.capoeira) { openNote('capoeira'); return; } }
+  toast('Ras Randy waves you into the roda hall. The cabinet inside plays African Kung Fu: through Babylon and home to the new land, and everyone you beat goes free.');
+}
+var _v30Consider44 = v30Consider; v30Consider = function (A, consider) {
+  _v30Consider44(A, consider); if (A.id !== 'puna' || !PLACES.akfPlay) return; var q = PLACES.akfPlay, r = PLACES.akfRandy;
+  consider('akfPlay', q, q.x, q.z, 2.8, 0.4, "Hold F to play Ras Randy's African Kung Fu");
+  if (AKF.randy) consider('akfRandy', r, r.x, r.z, 2.6, 0.3, save.v44.met ? 'Talk with Ras Randy' : 'Meet Ras Randy (and read about capoeira)');
+};
+var _v30Act44 = v30Act; v30Act = function (t) { if (t.type === 'akfPlay') { akfOpen(); return true; } if (t.type === 'akfRandy') { akfTalk(); return true; } return _v30Act44(t); };
+ACT_VERB.akfPlay = 'Play'; ACT_VERB.akfRandy = 'Talk';
+var _musicTick44 = musicTick; musicTick = function () { _musicTick44(); if (window.AfricanKungFu && window.AfricanKungFu.isOpen() && window.AreaMusic && AreaMusic.ready && AreaMusic.ready()) AreaMusic.duck(0.25); };
+var _zoneName44 = zoneName; zoneName = function (x, z) { if (areaAt(x).id === 'puna' && AKF.place && dist(x, z, AKF.place.x, AKF.place.z) < 16) return 'Pāhoa · African Kung Fu'; return _zoneName44(x, z); };
+var _missions44 = missions; missions = function () { var out = _missions44(), A = save.v44.akf, N = (window.AfricanKungFu && window.AfricanKungFu.STAGES.length) || 6; out.push({ text: "Ras Randy's African Kung Fu (Pāhoa, Puna St): " + (A.wins ? 'Babylon fell ' + A.wins + '×' : 'best ' + Math.min(N, A.best | 0) + ' of ' + N + ' stages') + (A.freed ? ' · ' + A.freed + ' freed' : ''), done: (A.wins | 0) > 0 }); return out; };
+FRAME_HOOKS.push(function () {   // once: the Rooster spots the hall
+  var v = save.v44; if (v.akfHint || !started || cs || blocked() || areaAt(px).id !== 'puna' || !AKF.place || dist(px, pz, AKF.place.x, AKF.place.z) > 45) return;
+  v.akfHint = true; persist(); roosterSay({ i: 'Eh, Ras Randy\'s African Kung Fu! Capoeira against Babylon, an\' everybody you beat go free. Go try!', p: "Look, Ras Randy's African Kung Fu! Capoeira against Babylon, and everyone you beat goes free. Go try it!" }, true, true);
+});
+ZW.treesCleared += treesOutOfBuildings();
+DEBUG_EXTRA.push({ akfOpen: akfOpen, akfTalk: akfTalk, AKF: AKF });
+/* ============================== v4.5 THE NEW LAVA (Puna) AND THE CRACK GARDENS ============================== */
+// From Solo's videos of the Kalapana flow: pāhoehoe with a glassy blue-grey sheen, rounded lobes and toes, long cracks with young
+// ferns coming up in them (yellow-green, and the red young fronds of ʻamaʻu). The terrain colour does the sheen (core/engine.js);
+// here: lobes and toes, cracks and ferns, all instanced or merged, and drawn only while you're in Puna.
+// The crack gardens (Solo: "bust down the cracks, add mulch and dirt, and you have an easy garden bed"): a ring of eight cracks
+// round a garden table on the new lava inland from Kaimū. Bust a crack open, add mulch, add soil, plant ʻuala slips; the ʻuala is
+// ready in a game day, and each harvest gives two ʻuala to eat (and 2 KC). The table gives mulch, soil and slips; your own mulch
+// bags work too. Saved in save.v45. The field note crackGardens (sourced) opens after the first crack you bust.
+var LAVA = { meshes: [], on: null, site: null, beds: [], table: null, t: 0 };
+var CG_N = 8, CG_GROW = 1.0, CG_MAX = 3;   // beds, game days to grow, carry limit of each
+function cgSiteOk(x, z) {
+  var h = punaH(x, z); if (!punaLava(x, z) || h < 3.5 || h > 14 || !walkable(x, z) || nearPlace(x, z, 22) || onRoad(x, z, 8)) return false;
+  for (var i = 0; i < CLEARINGS.length; i++) if (dist(x, z, CLEARINGS[i].x, CLEARINGS[i].z) < CLEARINGS[i].r + 14) return false;
+  for (var a = 0; a < 6.28; a += 0.785) { var bx = x + Math.cos(a) * 10, bz = z + Math.sin(a) * 10; if (!punaLava(bx, bz) || !walkable(bx, bz) || punaH(bx, bz) < 3) return false; }
+  return true;
+}
+function fernGeo() {   // a fern clump: seven arching fronds, each a tapering strip
+  var pos = [], idx = [];
+  for (var i = 0; i < 7; i++) {
+    var a = i / 7 * Math.PI * 2 + (i % 2) * 0.3, L = 0.9 + (i % 3) * 0.15, lean = 0.55 + (i % 2) * 0.2, ca = Math.cos(a), sa = Math.sin(a), base = pos.length / 3;
+    for (var k = 0; k <= 4; k++) { var t = k / 4, r = lean * L * t * t + 0.04, y = L * (t * 1.1 - 0.35 * t * t), w = 0.13 * (1 - t) + 0.012; pos.push(ca * r - sa * w, y, sa * r + ca * w, ca * r + sa * w, y, sa * r - ca * w); }
+    for (k = 0; k < 4; k++) { var b0 = base + k * 2; idx.push(b0, b0 + 1, b0 + 2, b0 + 1, b0 + 3, b0 + 2); }
+  }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+(function newLava() {
+  var r = mulberry32(4545), A = AREAS.puna, d = new THREE.Object3D();
+  var s = findGround(KAIMU[0] - 40, KAIMU[1] + 12, cgSiteOk); LAVA.site = { x: s[0], z: s[1] }; CLEARINGS.push({ x: s[0], z: s[1], r: 13 });
+  function okDecor(x, z) {
+    var h = punaH(x, z); if (!punaLava(x, z) || h < 2.9 || (h < 3.2 && nearKaimu(x, z, 110)) || nearPlace(x, z, 12) || onRoad(x, z, 3) || dist(x, z, LAVA.site.x, LAVA.site.z) < 16) return false;
+    for (var i = 0; i < CLEARINGS.length; i++) if (dist(x, z, CLEARINGS[i].x, CLEARINGS[i].z) < CLEARINGS[i].r) return false;
+    return true;
+  }
+  function spot(near) { for (var k = 0; k < 60; k++) { var x = near ? near.x + (r() - 0.5) * near.r * 2 : (r() - 0.5) * (A.half * 2 - 30), z = near ? near.z + (r() - 0.5) * near.r * 2 : 105 + r() * (A.half - 110); if (okDecor(x, z)) return { x: x, z: z }; } return null; }
+  var hot = { x: KAIMU[0], z: KAIMU[1] + 20, r: 120 };   // more of it near Kaimū and the gardens
+  // lobes and toes: low rounded domes with a glassy sheen
+  var NL = 380, lobes = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0x3a3e48, specular: 0x8a94a8, shininess: 70 }), NL), nl = 0;
+  for (var i = 0; i < NL * 3 && nl < NL; i++) { var p = spot(i % 2 ? hot : null); if (!p) continue; var toe = r() < 0.4, w = toe ? 0.7 + r() * 1.2 : 1.6 + r() * 3.2;
+    d.position.set(p.x, groundY(p.x, p.z) - 0.05, p.z); d.rotation.set(0, r() * Math.PI, 0); d.scale.set(w, toe ? 0.18 + r() * 0.25 : 0.25 + r() * 0.5, w * (toe ? 1.6 + r() : 0.6 + r() * 0.8)); d.updateMatrix(); lobes.setMatrixAt(nl++, d.matrix); }
+  lobes.count = nl; lobes.frustumCulled = false; lobes.userData.noCull = true; scene.add(lobes); LAVA.meshes.push(lobes);
+  // cracks (one merged mesh) with ferns along them
+  var cp = [], ci = [], fernAt = [];
+  for (var c = 0; c < 170; c++) {
+    var st = spot(c % 2 ? hot : null); if (!st) continue; var ang = r() * Math.PI * 2, x0 = st.x, z0 = st.z, n = 3 + ((r() * 5) | 0), wd = 0.12 + r() * 0.22;
+    for (var k = 0; k < n; k++) {
+      ang += (r() - 0.5) * 1.0; var L = 1.4 + r() * 2.2, x1 = x0 + Math.cos(ang) * L, z1 = z0 + Math.sin(ang) * L; if (!okDecor(x1, z1)) break;
+      var nx = -Math.sin(ang) * wd, nz = Math.cos(ang) * wd, b = cp.length / 3;
+      [[x0 + nx, z0 + nz], [x0 - nx, z0 - nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz]].forEach(function (q) { cp.push(q[0], groundY(q[0], q[1]) + 0.04, q[1]); });
+      ci.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+      if (r() < 0.7) fernAt.push({ x: x0 + (x1 - x0) * r(), z: z0 + (z1 - z0) * r(), red: r() < 0.17 });
+      x0 = x1; z0 = z1;
+    }
+  }
+  if (cp.length) { var cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci);
+    var cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x0c0c0e, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); cm.userData.noCull = true; cm.frustumCulled = false; scene.add(cm); LAVA.meshes.push(cm); }
+  for (var f = 0; f < 140; f++) { var q = spot(f % 2 ? hot : null); if (q) fernAt.push({ x: q.x, z: q.z, red: r() < 0.15 }); }   // and a few ferns on their own
+  var fg = fernGeo(), greens = fernAt.filter(function (q) { return !q.red; }), reds = fernAt.filter(function (q) { return q.red; });
+  [[greens, 0x9ccc48], [reds, 0xb04a2e]].forEach(function (set) {
+    if (!set[0].length) return; var im = new THREE.InstancedMesh(fg, windify(new THREE.MeshLambertMaterial({ color: set[1], side: THREE.DoubleSide }), 0.06), set[0].length);
+    set[0].forEach(function (q, j) { var sc = 0.35 + r() * 0.65; d.position.set(q.x, groundY(q.x, q.z) + 0.02, q.z); d.rotation.set(0, r() * 6.28, 0); d.scale.set(sc, sc * (0.8 + r() * 0.5), sc); d.updateMatrix(); im.setMatrixAt(j, d.matrix); });
+    im.frustumCulled = false; im.userData.noCull = true; scene.add(im); LAVA.meshes.push(im);
+  });
+  LAVA.counts = { lobes: nl, crackQuads: ci.length / 6, ferns: greens.length, red: reds.length };
+})();
+FRAME_HOOKS.push(function () {   // drawn only while you're in Puna
+  var on = !!started && areaAt(px).id === 'puna'; if (on === LAVA.on) return; LAVA.on = on; LAVA.meshes.forEach(function (m) { m.visible = on; });
+});
+
+/* ---- the crack gardens ---- */
+function cgV() {
+  var v = save.v45; if (!v.beds || v.beds.length !== CG_N) { var old = v.beds || []; v.beds = []; for (var i = 0; i < CG_N; i++) v.beds.push(old[i] && typeof old[i].s === 'number' ? old[i] : { s: 0, t: null }); }
+  v.carry = v.carry || { mulch: 0, soil: 0, slips: 0 }; return v;
+}
+function cgGrow(B) { if (B.s < 4 || B.t == null) return 0; return clamp(((save.day | 0) + save.tod / 24 - B.t) / CG_GROW, 0, 1); }
+(function cgBuild() {
+  var S = LAVA.site, gy = groundY(S.x, S.z); function lam(c) { return new THREE.MeshLambertMaterial({ color: c }); }
+  var dark = new THREE.MeshBasicMaterial({ color: 0x0c0c0e }), rockM = new THREE.MeshPhongMaterial({ color: 0x50545c, specular: 0x6a7080, shininess: 40 }), fg = fernGeo(), fernM = lam(0x9ccc48);
+  var mulchM = lam(0x7a5232), soilM = lam(0x3a2414), leafM = lam(0x3e8a34), leaf2 = lam(0x5aa83e), tuberM = lam(0x7a3a6a);
+  // the garden table: mulch (ʻamaʻu fronds and green waste), soil (compost and cinder), and a bucket of ʻuala slips
+  var T = new THREE.Group(); T.position.set(S.x, gy, S.z); scene.add(T); LAVA.table = T;
+  var top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.2), lam(0x8a6a45)); top.position.y = 0.9; T.add(top);
+  [[-1.15, -0.5], [1.15, -0.5], [-1.15, 0.5], [1.15, 0.5]].forEach(function (q) { var l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), lam(0x5b4028)); l.position.set(q[0], 0.45, q[1]); T.add(l); });
+  var mp = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.7, 10), mulchM); mp.position.set(-2.2, 0.35, 0.2); T.add(mp);
+  for (var i = 0; i < 3; i++) { var fr = new THREE.Mesh(fg, fernM); fr.position.set(-2.2 + (i - 1) * 0.3, 0.5, 0.2); fr.scale.setScalar(0.5); T.add(fr); }
+  var sp = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.6, 10), soilM); sp.position.set(2.2, 0.3, 0.2); T.add(sp);
+  var bk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.4, 10), lam(0x2a5a8a)); bk.position.set(0.6, 1.16, 0); T.add(bk);
+  for (i = 0; i < 5; i++) { var lf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), leaf2); lf.scale.set(1, 0.5, 1.4); lf.position.set(0.6 + Math.cos(i * 1.3) * 0.15, 1.42, Math.sin(i * 1.3) * 0.15); T.add(lf); }
+  var sign = wallSign('Crack Gardens', 2.4, 0.5, '#f6efdc', '#2f6b3a'); sign.position.set(0, 1.7, -0.62); T.add(sign);
+  colliders.push({ x: S.x, z: S.z, face: 0, hw: 1.3, hd: 0.6, r: 1.5, h: 1 });
+  signPost({ x: S.x + 6, z: S.z - 13 }, 'Crack Gardens · new lava', 16);
+  // eight cracks in a ring round the table
+  for (var b = 0; b < CG_N; b++) {
+    var a = b / CG_N * Math.PI * 2 + 0.2, rr = 7.5 + (b % 2) * 1.6, x = S.x + Math.cos(a) * rr, z = S.z + Math.sin(a) * rr, G = new THREE.Group();
+    G.position.set(x, groundY(x, z), z); G.rotation.y = -a + Math.PI / 2 + (b % 3 - 1) * 0.3; scene.add(G);
+    var crack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 0.3), dark); crack.position.y = 0.03; G.add(crack);
+    var rub = new THREE.Group(); G.add(rub); for (i = 0; i < 7; i++) { var rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.06, 0), rockM); rk.position.set(-1.3 + i * 0.42, 0.1, (i % 2 ? 1 : -1) * 0.62); rk.rotation.set(i, i * 2, 0); rub.add(rk); }
+    var mu = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.66), mulchM); mu.position.y = 0.06; G.add(mu);
+    var so = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 0.6), soilM); so.position.y = 0.12; G.add(so);
+    var pl = new THREE.Group(); pl.position.y = 0.2; G.add(pl); for (i = 0; i < 10; i++) { var lv = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 4), i % 2 ? leafM : leaf2); lv.scale.set(1, 0.4, 1.3); lv.position.set(-1 + i * 0.22, 0.08 + (i % 3) * 0.06, (i % 2 ? 0.14 : -0.14)); lv.rotation.y = i; pl.add(lv); }
+    var tub = new THREE.Group(); tub.position.y = 0.18; G.add(tub); for (i = 0; i < 4; i++) { var tb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), tuberM); tb.scale.set(1.6, 0.8, 0.9); tb.position.set(-0.8 + i * 0.52, 0.02, 0.3); tub.add(tb); }
+    [-1.25, 1.25].forEach(function (ex) { var fe = new THREE.Mesh(fg, fernM); fe.position.set(ex, 0, 0.18); fe.scale.setScalar(0.42); G.add(fe); });
+    LAVA.beds.push({ i: b, x: x, z: z, g: G, crack: crack, rub: rub, mu: mu, so: so, pl: pl, tub: tub, shown: -1 });
+  }
+})();
+function cgShow(force) {   // the beds as the save has them
+  var v = cgV(); LAVA.beds.forEach(function (Bd) {
+    var B = v.beds[Bd.i], gr = cgGrow(B), key = B.s + ':' + Math.round(gr * 10); if (!force && key === Bd.shown) return; Bd.shown = key;
+    Bd.crack.scale.set(1, 1, B.s >= 1 ? 2.4 : 1); Bd.rub.visible = B.s >= 1; Bd.mu.visible = B.s >= 2; Bd.so.visible = B.s >= 3; Bd.pl.visible = B.s >= 4;
+    var g2 = B.s >= 4 ? 0.3 + 0.7 * gr : 0; Bd.pl.scale.set(0.6 + 0.4 * g2, g2, 0.6 + 0.4 * g2); Bd.tub.visible = B.s >= 4 && gr >= 1;
+  });
+}
+function cgMins(B) { return Math.max(1, Math.round((1 - cgGrow(B)) * CG_GROW * 15)); }
+function cgPrompt(Bd) {
+  var v = cgV(), B = v.beds[Bd.i], C = v.carry, mulchHave = C.mulch + (save.v25 ? save.v25.mulch | 0 : 0);
+  if (B.s === 0) return ['Hold F to bust open the crack', 1.4, false];
+  if (B.s === 1) return mulchHave ? ['Hold F to add mulch' + (C.mulch ? '' : ' (one of your mulch bags)'), 0.6, false] : ['Add mulch: fill up at the Crack Gardens table', 0, true];
+  if (B.s === 2) return C.soil ? ['Hold F to add soil', 0.6, false] : ['Add soil: fill up at the Crack Gardens table', 0, true];
+  if (B.s === 3) return C.slips ? ['Hold F to plant ʻuala slips', 0.6, false] : ['Plant ʻuala: get slips at the Crack Gardens table', 0, true];
+  if (cgGrow(B) < 1) return ['ʻUala growing · ready in about ' + cgMins(B) + ' min of play', 0, true];
+  return ['Hold F to harvest ʻuala', 0.6, false];
+}
+function cgDo(Bd) {
+  var v = cgV(), B = v.beds[Bd.i], C = v.carry, y = groundY(Bd.x, Bd.z) + 0.6;
+  if (B.s === 0) { B.s = 1; v.busted = (v.busted | 0) + 1; burst(Bd.x, y, Bd.z, 10); buzz(25); toast('Busted the crack open: the rubble comes out and there\'s room for a bed'); if (v.busted === 1 && NOTES.crackGardens && !save.notes.crackGardens) pendingNote = 'crackGardens'; }
+  else if (B.s === 1) { if (C.mulch > 0) C.mulch--; else if (save.v25 && save.v25.mulch > 0) save.v25.mulch--; else return; B.s = 2; toast('Mulch in: it holds the water and keeps the weeds down'); }
+  else if (B.s === 2) { if (C.soil < 1) return; C.soil--; B.s = 3; v.made = (v.made | 0) + 1; toast('Soil on top: a garden bed in the lava (' + v.beds.filter(function (q) { return q.s >= 3; }).length + ' of ' + CG_N + ')'); }
+  else if (B.s === 3) { if (C.slips < 1) return; C.slips--; B.s = 4; B.t = (save.day | 0) + save.tod / 24; toast('Planted ʻuala slips: ready in about ' + Math.round(CG_GROW * 15) + ' minutes of play'); }
+  else if (B.s === 4 && cgGrow(B) >= 1) {
+    var room = Math.max(0, 8 - (save.bag.uala | 0)), got = Math.min(2, room); save.bag.uala = (save.bag.uala | 0) + got; save.coins += 2; v.harvests = (v.harvests | 0) + 1; B.s = 3; B.t = null;
+    burst(Bd.x, y, Bd.z, 8); toast(got ? 'Harvested ʻuala · ' + got + ' in your Bag (eat with E) · +2 KC · plant more slips' : 'Harvested ʻuala, but your Bag is full of ʻuala: eat some first · +2 KC');
+  } else return;
+  persist(); refreshHUD(); cgShow(true);
+}
+function cgTake() {
+  var v = cgV(), C = v.carry; if (C.mulch >= CG_MAX && C.soil >= CG_MAX && C.slips >= CG_MAX) { toast('You\'re carrying all you can: mulch, soil and slips (' + CG_MAX + ' each)'); return; }
+  C.mulch = CG_MAX; C.soil = CG_MAX; C.slips = CG_MAX; persist(); toast('Filled up: mulch ×' + CG_MAX + ', soil ×' + CG_MAX + ', ʻuala slips ×' + CG_MAX);
+}
+var _v30Consider45 = v30Consider; v30Consider = function (A, consider) {
+  _v30Consider45(A, consider); if (A.id !== 'puna' || !LAVA.site || dist(px, pz, LAVA.site.x, LAVA.site.z) > 20) return; var v = cgV(), C = v.carry, S = LAVA.site;
+  consider('cgTake', S, S.x, S.z + 0.9, 2.6, 0.4, 'Hold F to fill up: mulch, soil and ʻuala slips (you have ' + C.mulch + ' / ' + C.soil + ' / ' + C.slips + ')');
+  LAVA.beds.forEach(function (Bd) { var pr = cgPrompt(Bd); consider('cgBed', Bd, Bd.x, Bd.z, 2.2, pr[1], pr[0], pr[2]); });
+};
+var _v30Act45 = v30Act; v30Act = function (t) { if (t.type === 'cgTake') { cgTake(); return true; } if (t.type === 'cgBed') { cgDo(t.obj); return true; } return _v30Act45(t); };
+ACT_VERB.cgTake = 'Fill up'; ACT_VERB.cgBed = 'Garden';
+var _zoneName45 = zoneName; zoneName = function (x, z) { if (areaAt(x).id === 'puna' && LAVA.site && dist(x, z, LAVA.site.x, LAVA.site.z) < 16) return 'Kaimū · Crack Gardens'; return _zoneName45(x, z); };
+var _missions45 = missions; missions = function () { var out = _missions45(), v = cgV(), made = v.beds.filter(function (q) { return q.s >= 3; }).length; out.push({ text: 'Crack gardens on the new lava (Kaimū): ' + made + ' of ' + CG_N + ' beds made · ' + (v.harvests | 0) + ' ʻuala harvest' + ((v.harvests | 0) === 1 ? '' : 's'), done: made >= CG_N && (v.harvests | 0) > 0 }); return out; };
+FRAME_HOOKS.push(function (dt) {
+  if (!started || !LAVA.site || areaAt(px).id !== 'puna') return; var dd = dist(px, pz, LAVA.site.x, LAVA.site.z);
+  LAVA.t += dt; if (dd < 120 && LAVA.t > 1) { LAVA.t = 0; cgShow(false); }
+  var v = cgV(); if (!v.hint && !cs && !blocked() && dd < 35) { v.hint = true; persist(); roosterSay({ i: 'Ho, look da cracks in da new lava! Bust \'um open, put mulch an\' dirt, an\' you get one garden bed. Plant ʻuala!', p: 'Look at the cracks in the new lava! Bust them open, add mulch and soil, and you have a garden bed. Plant ʻuala!' }, true, true); }
+});
+cgShow(true);
+DEBUG_EXTRA.push({ LAVA: LAVA, cgDo: function (i) { cgDo(LAVA.beds[i]); }, cgTake: cgTake, cgPrompt: function (i) { return cgPrompt(LAVA.beds[i]); }, cgShow: cgShow, cgGrow: function (i) { return cgGrow(cgV().beds[i]); } });
+/* ============================== v4.4 THE WATCH AND THE CALENDAR ============================== */
+// The HUD clock is a watch: it shows the game's weekday and time ("⌚ Sun · ☀ 9:40 AM"). Tap it for the calendar: the game's
+// week, today marked, and what's on. The game keeps its own week, not the real calendar: a new day starts at each sunrise, a
+// game day lasts about 15 minutes of play, and every 7th day is Sunday (drumDay(): the whole Sea View drum circle comes out with
+// dancers, and the Kaimū market has its drums).
+var WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];   // index 6 = drumDay()
+function gameWeekday(d) { var n = (V5.market && V5.market.drumEvery) || 7; return ((((d == null ? save.day : d) | 0) % n) + n) % n; }
+function weekdayName(d, short) { var w = gameWeekday(d), s = WEEK_DAYS[w] || 'Day ' + (w + 1); return short ? s.slice(0, 3) : s; }
+var _refreshHUD44w = refreshHUD; refreshHUD = function () {
+  _refreshHUD44w(); var c = $('clock'); if (!c) return;
+  var t = (isNight() ? '☾ ' : '☀ ') + clockText(save.tod) + (isNight() ? ' · night' : '');
+  c.textContent = '⌚ ' + weekdayName(null, true) + ' · ' + t;
+  c.setAttribute('aria-label', 'Watch: ' + weekdayName() + ', ' + clockText(save.tod) + ', game day ' + ((save.day | 0) + 1) + '. Open the calendar');
+};
+function openCalendar() {
+  if (cs || (blocked() && !openSet.calendar)) return;
+  var d = save.day | 0, w = gameWeekday(d), start = d - w, toSun = (6 - w + 7) % 7, list = $('cal-week');
+  $('cal-now').textContent = 'Today is ' + weekdayName(d) + ', game day ' + (d + 1) + ' · ' + clockText(save.tod) + (isNight() ? ' (night)' : '') + '. ' + (toSun === 0 ? 'It\'s Sunday: the whole drum circle is out at Sea View!' : 'Sunday is in ' + toSun + (toSun === 1 ? ' day.' : ' days.'));
+  list.innerHTML = '';
+  for (var i = 0; i < 7; i++) {
+    var li = document.createElement('li'), dn = start + i, sun = i === 6; li.className = 'cal-day' + (dn === d ? ' today' : '') + (sun ? ' sun' : '');
+    var h = document.createElement('b'); h.textContent = WEEK_DAYS[i].slice(0, 3); li.appendChild(h);
+    var n = document.createElement('span'); n.className = 'cal-n'; n.textContent = 'Day ' + (dn + 1); li.appendChild(n);
+    var ev = document.createElement('span'); ev.className = 'cal-ev'; ev.textContent = sun ? '🥁 Drum circle' : (dn === d ? 'Today' : ''); li.appendChild(ev);
+    li.setAttribute('aria-label', WEEK_DAYS[i] + ', game day ' + (dn + 1) + (dn === d ? ', today' : '') + (sun ? ': the whole drum circle at Sea View, and drums at the Kaimū market' : ''));
+    list.appendChild(li);
+  }
+  $('cal-note').textContent = 'Sundays: the whole Sea View drum circle comes out with dancers (sit in for more KC), and the Kaimū market has its drums. Every other day a small group practises at Sea View' + (ch3Done() ? ', and the Kaimū market is open 8 AM to 4 PM.' : '.') + ' The game keeps its own week: a new day starts at sunrise, and a game day lasts about 15 minutes of play (the clock stops in scenes and menus).';
+  openOverlay('calendar'); setTimeout(function () { $('cal-close').focus(); }, 20);
+}
+(function watchInit() {
+  var c = $('clock'); if (c) c.addEventListener('click', function () { openCalendar(); });
+  var x = $('cal-close'); if (x) x.addEventListener('click', function () { closeOverlay('calendar'); var k = $('clock'); if (k) k.focus(); });
+})();
+DEBUG_EXTRA.push({ openCalendar: openCalendar, gameWeekday: gameWeekday, weekdayName: weekdayName, drumDay: drumDay, refreshHUD: function () { refreshHUD(); }, openSet: openSet });
+/* Explore the ʻĀina · systems/camera-director.js (assembled into puna.js inside its closure by tools/assemble.py)
+   v4.8 the camera director: spline glides into, between and out of story scenes; clouds and a route card instead of a black
+   screen when you travel; the arrival flight; a wide look the first time you reach a place; closer framing near danger; a
+   push-in at doors and game cabinets; and a short camera pan toward a new goal. */
+/* ============================== v4.8 CAMERA DIRECTOR ============================== */
+// Nothing here loads or unloads anything (the whole island is already in memory); it is about never cutting when a glide will
+// do. Every move is a Catmull-Rom spline (crPath in engine.js) walked with a smootherstep (ease5), so it starts and stops softly.
+//  · Scenes: the camera glides from where it is onto a shot's rail, swinging round the subject instead of through it, and each
+//    shot's own move bends up a little (a crane, not a slide). A shot with no camera of its own holds the move it was on (it used
+//    to restart the last shot's move). If the curve would pass through a building or the ground, or the shots are far apart,
+//    it cuts as before. When the scene ends the spring arm glides back in behind Iziah's shoulders along a curve (engine.js).
+//  · Travel: a ride's fade to black becomes a crane up into the clouds, a small stylised island map draws the route, and the
+//    camera drops out of the clouds onto the arrival shot. Chapter 1's opening drops in from the sky the same way.
+//  · Begin (a saved game): a short flight over the area with the nearest landmarks named, down onto Iziah. Tap, click, any key
+//    or the Skip button ends it at once (the spring arm glides in from wherever it is).
+//  · First time in a place (each zone name, once): the boom eases out and up, a little wider lens, for about 4 s; you keep moving.
+//  · Danger (the eruption run, close to fountaining lava, a mission storm): the boom comes in over the right shoulder, a slightly
+//    narrower lens, a faint sway, and the music and nature sounds go muffled. Palm Guard is left exactly as v4.3 made it.
+//  · Doors (the KHPA Office) and game cabinets: the camera pushes in before the fade or the game opens, and glides back out after.
+//  · A new goal: a 2-second pan toward it with a gold flare there, then back. Moving or looking around cancels it.
+// Camera moves (Bag): Full · Gentle · Off. Gentle (the default with "reduce motion") keeps the glides short and skips the flight,
+// the pans (the flare stays), the lens changes and the sway. Off is v4.7. Automated test runs (navigator.webdriver) keep only the
+// glides unless a test picks a mode with ?cam= or __puna.camMode().
+var CD = { fly: null, over: null, crumbWant: null, crumbCool: 0, reveal: null, zone: { name: '', t: 0, cool: 0, tick: 0 }, tension: 0, tForce: null,
+  busy: false, auto: !!(window.navigator && navigator.webdriver), url: ((location.search.match(/[?&]cam=(full|gentle|off)\b/) || [])[1]) || '',
+  mod: { len: 1, pitch: 0, side: 0, fov: 0, shake: 0 }, fovOn: false, ph: 0, flares: [], labels: [], muffle: 0, lpA: null, wind: null, routeSvg: false };
+function cdMode() { var m = CD.url || (save.v48 && save.v48.cam) || ''; return m === 'full' || m === 'gentle' || m === 'off' ? m : reduceMotion ? 'gentle' : 'full'; }
+function cdAllow(f) {   // f: glide, sky, fly, reveal, crumb, push, tension
+  var m = cdMode(); if (m === 'off') return false;
+  if (CD.auto && !CD.url && !(save.v48 && save.v48.cam) && /^(fly|reveal|crumb|push|tension)$/.test(f)) return false;
+  return !(m === 'gentle' && f === 'fly');
+}
+function cdFull() { return cdMode() === 'full'; }
+function v3c(p) { return { x: p.x, y: p.y, z: p.z }; }
+function v3lerp(a, b, k) { return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }; }
+function v3dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); }
+function cdLook(P, la, lb, e) {   // turn the view from one look point to another by direction (an even turn), not by sliding the point
+  var ax = la.x - P.x, ay = la.y - P.y, az = la.z - P.z, bx = lb.x - P.x, by = lb.y - P.y, bz = lb.z - P.z, na = Math.hypot(ax, ay, az) || 1, nb = Math.hypot(bx, by, bz) || 1;
+  var x = ax / na + (bx / nb - ax / na) * e, y = ay / na + (by / nb - ay / na) * e, z = az / na + (bz / nb - az / na) * e, n = Math.hypot(x, y, z), r = na + (nb - na) * e;
+  if (n < 0.25) return v3lerp(la, lb, e);
+  return { x: P.x + x / n * r, y: P.y + y / n * r, z: P.z + z / n * r };
+}
+function cdSafe(p) {   // keep a scripted camera out of the ground, and under the ceiling indoors
+  var g = groundY(p.x, p.z) + 0.6; if (p.y < g) p.y = g;
+  var c = camCeil(); if (isFinite(c) && p.y > c - 0.2) p.y = c - 0.2; return p;
+}
+function cdClear(pts, n) {   // no sample along the curve inside a building (anything with a height) or under the ground
+  for (var i = 1; i < n; i++) {
+    var p = crPath(pts, i / n); if (p.y < groundY(p.x, p.z) + 0.3) return false;
+    for (var j = 0; j < colliders.length; j++) {
+      var c = colliders[j]; if (Math.abs(p.x - c.x) > c.r + 0.3 || Math.abs(p.z - c.z) > c.r + 0.3) continue;
+      if (c._top == null) c._top = camTop(c); if (!c._top) continue; if (c._gy == null) c._gy = groundY(c.x, c.z);
+      if (p.y > c._gy + c._top || (c.bot && p.y < c._gy + c.bot)) continue;
+      var dx = p.x - c.x, dz = p.z - c.z, f = dx * Math.sin(c.face) + dz * Math.cos(c.face), r = -dx * Math.cos(c.face) + dz * Math.sin(c.face);
+      if (Math.abs(r) < c.hw && Math.abs(f) < c.hd) return false;
+    }
+  }
+  return true;
+}
+
+/* ---- scenes: glide onto each shot, bend each shot's move, hold the move through shots with no camera ---- */
+function cdShotPrep(c) {
+  var d = v3dist(c.from, c.to); c._mid = d > 0.6 && cdMode() !== 'off' ? { x: (c.from.x + c.to.x) / 2, y: (c.from.y + c.to.y) / 2 + Math.min(1.4, d * 0.08), z: (c.from.z + c.to.z) / 2 } : null;
+}
+function cdShotPos(c, t) {
+  var k = smooth(Math.min(1, t / c.dur)), p = c._mid ? crPath([c.from, c._mid, c.to], k) : v3lerp(c.from, c.to, k);
+  p.y = Math.max(p.y, groundY(p.x, p.z) + 0.8); var cl = camCeil(); if (isFinite(cl) && c._mid) p.y = Math.min(p.y, cl - 0.2); return p;
+}
+function cdGlide(p0, l0, c) {   // a curve from where the camera is onto the new shot's rail; null means cut
+  if (!cdAllow('glide')) return null;
+  var from = c.from, d = v3dist(p0, from); if (d < 0.4) return null;
+  var air = p0.y - groundY(p0.x, p0.z) > 25 || from.y - groundY(from.x, from.z) > 25;   // a crane up to or down from an aerial view may travel further
+  if (areaAt(p0.x) !== areaAt(from.x) || d > (air ? 280 : 110) || (indoors() && d > 30)) return null;
+  var mx = (p0.x + from.x) / 2, mz = (p0.z + from.z) / 2, my = Math.max(p0.y, from.y) * 0.5 + Math.min(p0.y, from.y) * 0.5;
+  var lift = Math.min(indoors() ? 0.5 : 10, 0.6 + d * 0.14), ax = mx - c.look.x, az = mz - c.look.z, an = Math.hypot(ax, az), bow = an > 1 ? Math.min(indoors() ? 0.8 : 6, d * 0.12) : 0;
+  var mid = cdSafe({ x: mx + (bow ? ax / an * bow : 0), y: my + lift, z: mz + (bow ? az / an * bow : 0) });   // swing round the subject, not through it
+  if (!cdClear([p0, mid, from], 8)) { mid = cdSafe({ x: mx, y: my + lift, z: mz }); if (!cdClear([p0, mid, from], 8)) return null; }
+  var full = cdFull(), dur = full ? clamp(0.75 + d / 45, 0.75, air ? 2.6 : 1.9) : clamp(0.45 + d / 90, 0.45, 0.9);
+  return { a: v3c(p0), m: mid, l0: v3c(l0), t: 0, dur: dur };
+}
+function cdTravelAhead() {   // a fade to black that hides a ride: one of the next two shots moves you to another area
+  for (var j = cs.i + 1; j <= cs.i + 2 && j < cs.shots.length; j++) { var q = cs.shots[j]; if (typeof q.do === 'string' && /^to[A-Z]/.test(q.do)) return true; }
+  return false;
+}
+var _nextShot48 = nextShot; nextShot = function () {
+  if (!cs) return _nextShot48();
+  var p0 = v3c(camPos), l0 = v3c(camLook), prevCam = cs.cam, wasBlack = $('cs-fade').classList.contains('black'), sky = cs.sky;
+  _nextShot48();
+  if (!cs || cs.i >= cs.shots.length) return;
+  var s = cs.shots[cs.i] || {}, fadeEl = $('cs-fade');
+  if (s.fade === 'out' && cdAllow('sky') && cdTravelAhead()) {   // the ride: clouds instead of black, the camera cranes up
+    fadeEl.classList.remove('black'); var b = { x: p0.x - l0.x, z: p0.z - l0.z }, bn = Math.hypot(b.x, b.z) || 1, up = cdFull() ? 70 : 24;
+    cs.sky = { from: areaAt(px).id, to: null, l0: l0, t: 0, dur: cdFull() ? 3 : 1.6, pts: [p0, cdSafe({ x: p0.x + b.x / bn * up * 0.3, y: p0.y + up * 0.45, z: p0.z + b.z / bn * up * 0.3 }), { x: p0.x + b.x / bn * up * 0.8, y: p0.y + up, z: p0.z + b.z / bn * up * 0.8 }] };
+    cdSkyShow(true); cdRoute(cs.sky.from, null);
+  }
+  if (s.fade === 'in' && sky) { cs.sky = null; cdSkyShow(false); }
+  if (cs.cam && cs.cam !== prevCam) {
+    cs.ct = 0; cdShotPrep(cs.cam); cs.glide = null;
+    if (sky && s.fade === 'in' && cdAllow('sky')) {   // drop out of the clouds onto the arrival shot
+      var c = cs.cam, bx = c.from.x - c.look.x, bz = c.from.z - c.look.z, bl = Math.hypot(bx, bz) || 1, hi = cdFull() ? 85 : 28, back = cdFull() ? 60 : 20;
+      var a = { x: c.from.x + bx / bl * back, y: c.from.y + hi, z: c.from.z + bz / bl * back };
+      cs.glide = { a: a, m: cdSafe({ x: (a.x + c.from.x) / 2, y: c.from.y + hi * 0.3, z: (a.z + c.from.z) / 2 }), l0: v3c(c.look), t: 0, dur: cdFull() ? 2.6 : 1.2 };
+    } else if (!wasBlack) cs.glide = cdGlide(p0, l0, cs.cam);
+  }
+};
+stepCutscene = function (dt) {   // (replaces cutscenes.js stepCutscene: the camera keeps its own clock, cs.ct)
+  if (!cs) return;
+  cs.t += dt; cs.ct = (cs.ct || 0) + dt;
+  if (cs.sky) {   // rising into the clouds; the route card fills in once the ride has moved you
+    var S = cs.sky; S.t += dt; var p = crPath(S.pts, ease5(S.t / S.dur)); setCam(p.x, p.y, p.z, S.l0.x, S.l0.y, S.l0.z);
+    if (!S.to && areaAt(px).id !== S.from) { S.to = areaAt(px).id; cdRoute(S.from, S.to); }
+  } else if (cs.cam) {
+    var c = cs.cam, P = cdShotPos(c, cs.ct), L = c.look;
+    if (cs.glide) {
+      var g = cs.glide; g.t += dt; var e = ease5(g.t / g.dur);
+      P = crPath([g.a, g.m, P], e); if (!indoors()) P.y = Math.max(P.y, groundY(P.x, P.z) + 0.6);
+      L = cdLook(P, g.l0, c.look, e); if (e >= 1) cs.glide = null;
+    }
+    setCam(P.x, P.y, P.z, L.x, L.y, L.z);
+  }
+  if (cs.t >= cs.hold) nextShot();
+};
+var _playShots48 = playShots; playShots = function (shots, done, npcId, id) {
+  _playShots48(shots, done, npcId, id);
+  if (cs && id === 'intro' && cs.cam && cdAllow('fly')) {   // Chapter 1 opens with a drop from the sky onto the island
+    var c = cs.cam, bx = c.from.x - c.look.x, bz = c.from.z - c.look.z, bl = Math.hypot(bx, bz) || 1, a = { x: c.from.x + bx / bl * 200, y: c.from.y + 140, z: c.from.z + bz / bl * 200 };
+    cs.glide = { a: a, m: { x: (a.x + c.from.x) / 2, y: c.from.y + 55, z: (a.z + c.from.z) / 2 }, l0: v3c(c.look), t: 0, dur: 3.6 }; cs.hold += 0.8; cdWind(4.2);
+  }
+};
+var _endCutscene48 = endCutscene; endCutscene = function () { cdSkyShow(false); _endCutscene48(); };
+
+/* ---- the clouds and the route card (a stylised map of Hawaiʻi Island; areas placed roughly where the towns are) ---- */
+var ISLE = [[-155.855, 20.27], [-155.733, 20.205], [-155.585, 20.125], [-155.465, 20.095], [-155.37, 20.04], [-155.24, 19.99], [-155.12, 19.86], [-155.08, 19.84], [-155.07, 19.73], [-155.03, 19.72],
+  [-154.93, 19.62], [-154.81, 19.52], [-154.85, 19.46], [-154.97, 19.36], [-155.1, 19.3], [-155.27, 19.27], [-155.5, 19.13], [-155.63, 18.97], [-155.681, 18.911], [-155.75, 18.98], [-155.91, 19.19],
+  [-155.9, 19.38], [-155.93, 19.48], [-155.995, 19.64], [-156.06, 19.73], [-155.93, 19.86], [-155.89, 19.94], [-155.83, 20.035], [-155.9, 20.18]];
+var ISLE_AT = { puna: [-154.96, 19.44], hilo: [-155.09, 19.72], honokaa: [-155.465, 20.08], volcano: [-155.29, 19.41], kalae: [-155.68, 18.93], kona: [-155.99, 19.64], office: [-155.09, 19.72], zerowaste: [-155.09, 19.72] };
+function isleXY(ll) { return { x: 8 + (ll[0] + 156.1) * 0.942 * 150, y: 6 + (20.3 - ll[1]) * 150 }; }
+function cdSkyShow(on) {
+  var el = $('cs-sky'); if (!el) return; el.classList.toggle('on', !!on);
+  if (!on) { var r = $('cd-route'); if (r) r.classList.remove('go'); }
+}
+function cdRoute(from, to) {
+  var svg = $('cd-route-svg'), cap = $('cd-route-cap'); if (!svg || !cap) return;
+  if (!CD.routeSvg) { CD.routeSvg = true; $('cd-isle').setAttribute('d', ISLE.map(function (ll, i) { var q = isleXY(ll); return (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' ') + ' Z'); }
+  var A = isleXY(ISLE_AT[from] || ISLE_AT.puna), B = to && ISLE_AT[to] ? isleXY(ISLE_AT[to]) : null, dotA = $('cd-dot-a'), dotB = $('cd-dot-b'), line = $('cd-line');
+  dotA.setAttribute('cx', A.x.toFixed(1)); dotA.setAttribute('cy', A.y.toFixed(1)); dotB.style.display = B ? '' : 'none'; $('cd-route').classList.remove('go');
+  var nm = function (k) { return (typeof AREA_NAMES !== 'undefined' && AREA_NAMES[k]) || k; };
+  if (B) {
+    dotB.setAttribute('cx', B.x.toFixed(1)); dotB.setAttribute('cy', B.y.toFixed(1));
+    var mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, nx = -(B.y - A.y), ny = B.x - A.x, nl = Math.hypot(nx, ny) || 1, bend = Math.min(30, nl * 0.22), cx = mx + nx / nl * bend, cy = my + ny / nl * bend;
+    var C = isleXY([-155.5, 19.6]);   // about the middle of the island: bow away from it, out over the sea
+    if (Math.hypot(cx - C.x, cy - C.y) < Math.hypot(mx - C.x, my - C.y)) { cx = mx - nx / nl * bend; cy = my - ny / nl * bend; }
+    line.setAttribute('d', 'M' + A.x.toFixed(1) + ' ' + A.y.toFixed(1) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + B.x.toFixed(1) + ' ' + B.y.toFixed(1));
+    setTimeout(function () { var r = $('cd-route'); if (r) r.classList.add('go'); }, 30);
+    cap.textContent = nm(from) + ' → ' + nm(to); svg.setAttribute('aria-label', 'Route from ' + nm(from) + ' to ' + nm(to) + ' on a stylised map of Hawaiʻi Island');
+  } else { line.setAttribute('d', ''); cap.textContent = 'Leaving ' + nm(from); svg.setAttribute('aria-label', 'Leaving ' + nm(from) + ', on a stylised map of Hawaiʻi Island'); }
+}
+
+/* ---- overlays on the live camera: push-ins and the goal pan. The spring arm keeps running underneath (except while a door
+   or a game holds the screen), so letting go is just a weight going back to 0. ---- */
+function cdPushTo(T, dur, done) {   // move most of the way toward a point (a door, a cabinet) and narrow the lens a little
+  var eye = { x: T.x, y: groundY(T.x, T.z) + 1.6, z: T.z }, p0 = v3c(camPos), to = cdSafe(v3lerp(p0, eye, 0.62));
+  CD.over = { kind: 'push', a: p0, l0: v3c(camLook), m: cdSafe({ x: (p0.x + to.x) / 2, y: Math.max(p0.y, to.y) + 0.3, z: (p0.z + to.z) / 2 }), b: to, lb: eye, t: 0, dur: dur, fov: cdFull() ? -7 : 0, done: done };
+}
+function cdCloseBehind() {   // after a door: start close behind Iziah, so the spring arm glides back out
+  var f = fwdOf(heading), gy = groundY(px, pz), p = cdSafe({ x: px - f.x * 2.2, y: gy + 2.75, z: pz - f.z * 2.2 }); setCam(p.x, p.y, p.z, px + f.x * 2, gy + 2.1, pz + f.z * 2);
+}
+var _fadeSwap48 = fadeSwap; fadeSwap = function (mid, after) {
+  if (!cdAllow('push') || cs) return _fadeSwap48(mid, after);
+  var f = fwdOf(heading); cdPushTo({ x: px + f.x * 2.5, z: pz + f.z * 2.5 }, 0.32, null);
+  _fadeSwap48(function () { if (mid) mid(); CD.over = null; if (!cs) cdCloseBehind(); }, after);
+};
+function cdGameType(t) { var v = ACT_VERB[t.type]; return v === 'Play' || v === 'Surf'; }
+var _act48 = act; act = function (t) {
+  if (!t || CD.busy || t.locked || !cdGameType(t) || !cdAllow('push') || cs) return _act48(t);
+  var o = t.obj || t, x = t.x != null ? t.x : o.x, z = t.z != null ? t.z : o.z; if (x == null || z == null) return _act48(t);
+  CD.busy = true; cdPushTo({ x: x, z: z }, cdFull() ? 0.5 : 0.3, function () { CD.busy = false; _act48(t); });
+};
+var _blocked48 = blocked; blocked = function () { return CD.busy || _blocked48(); };
+var _setStep48 = setStep; setStep = function (n) { _setStep48(n); CD.crumbWant = { t: 0, step: n }; };
+function cdFlare(x, z, secs) {   // a tall gold glow at a goal, seen through anything, fading out
+  try { var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 211, 77), transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.AdditiveBlending }));
+    s.scale.set(5, 52, 1); s.position.set(x, groundY(x, z) + 24, z); s.renderOrder = 12; scene.add(s); CD.flares.push({ s: s, t: 0, dur: secs }); } catch (e) { }
+}
+function cdCrumbStart(T) {
+  var P = { x: px, y: groundY(px, pz) + 2.2, z: pz }, ux = T.x - P.x, uz = T.z - P.z, ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+  var look = { x: T.x, y: groundY(T.x, T.z) + 3, z: T.z }, cam = cdSafe({ x: P.x - ux * 7 + uz * 1.4, y: P.y + 3.6, z: P.z - uz * 7 - ux * 1.4 });
+  CD.over = { kind: 'crumb', b: cam, lb: look, t: 0, tin: 0.7, hold: 0.9, tout: 0.8, w: 0, out: false, yaw0: yaw, pitch0: pitch };
+}
+function cdInput() { return !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || keys.Space || keys.KeyF || keys.KeyE || Math.abs(touch.mx) + Math.abs(touch.mz) > 0.2 || touch.act || Math.abs(pad.mx) + Math.abs(pad.mz) > 0.2 || pad.act); }
+function cdOverTick(dt) {
+  var O = CD.over; if (!O) return;
+  if (O.kind === 'push') {
+    O.t += dt; var e = ease5(O.t / O.dur), P = crPath([O.a, O.m, O.b], e), L = cdLook(P, O.l0, O.lb, e); CD.mod.fov = O.fov * e;
+    setCam(P.x, P.y, P.z, L.x, L.y, L.z);
+    if (e >= 1 && O.done) { var d = O.done; O.done = null; CD.over = null; d(); }
+    return;
+  }
+  if (O.kind === 'crumb') {   // in, hold, out; the base pose is the spring arm's this frame
+    if (cs || blocked()) { CD.over = null; return; }
+    O.t += dt; if (!O.out && (cdInput() || Math.abs(Math.atan2(Math.sin(yaw - O.yaw0), Math.cos(yaw - O.yaw0))) > 0.04 || Math.abs(pitch - O.pitch0) > 0.04)) { O.out = true; O.t0 = O.t; O.wOut = O.w; }   // you moved: give the view back
+    if (O.out) { O.w = O.wOut * (1 - ease5((O.t - O.t0) / O.tout)); if (O.w <= 0.001) { CD.over = null; return; } }
+    else if (O.t < O.tin) O.w = ease5(O.t / O.tin);
+    else if (O.t < O.tin + O.hold) O.w = 1;
+    else { O.out = true; O.t0 = O.t; O.wOut = 1; }
+    var base = v3c(camPos), bl = v3c(camLook), mid = { x: (base.x + O.b.x) / 2, y: Math.max(base.y, O.b.y) + 1.2, z: (base.z + O.b.z) / 2 };
+    var Q = cdSafe(crPath([base, mid, O.b], O.w)), LQ = cdLook(Q, bl, O.lb, O.w); setCam(Q.x, Q.y, Q.z, LQ.x, LQ.y, LQ.z);
+  }
+}
+
+/* ---- Begin on a saved game: the arrival flight ---- */
+function cdLandmarks(n) {
+  var f = fwdOf(heading), ahead = { x: px + f.x * 60, z: pz + f.z * 60 }, out = [];
+  mapThings(areaAt(px).id).filter(function (o) { var d = dist(px, pz, o.x, o.z); return o.kind === 'place' && d > 40 && d < 180; })
+    .sort(function (a, b) { return dist(ahead.x, ahead.z, a.x, a.z) - dist(ahead.x, ahead.z, b.x, b.z); })
+    .forEach(function (o) { if (out.length < n && out.every(function (q) { return dist(q.x, q.z, o.x, o.z) > 50; })) out.push(o); });
+  return out;
+}
+function cdFlyStart() {
+  var f = fwdOf(heading), gy = groundY(px, pz), P = { x: px, y: gy + 2.2, z: pz }, piv = gy + 2.55, cp = Math.cos(0.35) * 9, sp = Math.sin(0.35) * 9;
+  var lm = cdLandmarks(2), r = rightOf(heading), pts = [], looks = [];
+  var s0 = { x: px - f.x * 220, z: pz - f.z * 220 }; s0.y = Math.max(groundY(s0.x, s0.z), 0) + 130; pts.push(s0);
+  var L1 = lm[0] ? { x: lm[0].x, y: groundY(lm[0].x, lm[0].z) + 3, z: lm[0].z } : { x: px + f.x * 60, y: gy + 3, z: pz + f.z * 60 };
+  looks.push(L1);
+  var s1 = v3lerp(s0, L1, 0.7); s1.y = Math.max(groundY(s1.x, s1.z) + 80, L1.y + 75);   // the fastest part of the flight stays high, where it reads slower pts.push(s1); looks.push(L1);
+  var L2 = lm[1] ? { x: lm[1].x, y: groundY(lm[1].x, lm[1].z) + 3, z: lm[1].z } : P;
+  var s2 = lm[1] ? { x: L2.x - f.x * 30 + r.x * 25, y: L2.y + 32, z: L2.z - f.z * 30 + r.z * 25 } : { x: px - f.x * 30 + r.x * 40, y: gy + 28, z: pz - f.z * 30 + r.z * 40 };
+  s2.y = Math.max(s2.y, groundY(s2.x, s2.z) + 22); pts.push(s2); looks.push(L2);
+  var end = { x: px - f.x * cp, y: piv + sp, z: pz - f.z * cp }, endL = { x: px, y: piv - 0.45, z: pz };
+  if (!cdClear([s2, end], 6)) end.y += 4;   // something tall right behind Iziah: finish a little higher; the spring arm sorts out the rest
+  pts.push(end); looks.push(endL);
+  CD.labels = lm.map(function (o) { try { var s = lookLabel(o.name, 140); s.position.set(o.x, groundY(o.x, o.z) + 10, o.z); scene.add(s); return s; } catch (e) { return null; } }).filter(Boolean);
+  setCam(s0.x, s0.y, s0.z, L1.x, L1.y, L1.z);   // the first frame after the title is already the opening shot
+  var len = 0; for (var q = 1; q < pts.length; q++) len += v3dist(pts[q - 1], pts[q]);
+  CD.fly = { pts: pts, looks: looks, t: 0, dur: clamp(len / 85, 6, 9), card: false, end: end, endL: endL }; CD.busy = true;
+  document.body.classList.add('cd-fly'); var fl = $('cd-fly'); if (fl) { fl.hidden = false; fl.querySelector('.t').textContent = AREA_NAMES[areaAt(px).id] || ''; fl.querySelector('.s').textContent = ''; }
+  cdWind(CD.fly.dur + 0.2);
+}
+function cdFlyEnd() {
+  if (!CD.fly) return; CD.fly = null; save.v48.zones[zoneName(px, pz)] = 1; CD.zone.cool = Math.max(CD.zone.cool, 20); /* the flight was this place's wide look */ CD.busy = false; document.body.classList.remove('cd-fly'); var fl = $('cd-fly'); if (fl) fl.hidden = true;
+  CD.labels.forEach(function (s) { scene.remove(s); if (s.material && s.material.map) s.material.map.dispose(); if (s.material) s.material.dispose(); }); CD.labels = [];
+  if (CD.wind) { try { var a = gAudio, g = CD.wind; g.gain.cancelScheduledValues(a.currentTime); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.4); } catch (e) { } CD.wind = null; }
+  yaw = heading + Math.PI; pitch = 0.35;   // the spring arm glides in from wherever the flight stopped
+}
+function cdFlySkip() {   // a quick drop from wherever the flight is to the end (rather than a cut)
+  var F = CD.fly; if (!F || F.skip) return; if (v3dist(camPos, F.end) < 12) return cdFlyEnd();
+  var a = v3c(camPos); F.pts = [a, { x: (a.x + F.end.x) / 2, y: Math.max(a.y, F.end.y + 12), z: (a.z + F.end.z) / 2 }, F.end]; F.looks = [v3c(camLook), F.endL]; F.t = 0; F.dur = clamp(0.8 + v3dist(a, F.end) / 250, 0.9, 1.8); F.skip = true;
+}
+function cdFlyTick(dt) {
+  var F = CD.fly; if (!F) return;
+  F.t += dt; var u = ease5(F.t / F.dur), P = crPath(F.pts, u), L = crPath(F.looks, u); P.y = Math.max(P.y, groundY(P.x, P.z) + 3);
+  setCam(P.x, P.y, P.z, L.x, L.y, L.z);
+  if (!F.card && u > 0.55) { F.card = true; var fl = $('cd-fly'); if (fl) fl.querySelector('.s').textContent = zoneName(px, pz); }
+  if (F.t >= F.dur) cdFlyEnd();
+}
+function cdWind(secs) {   // a rush of air for a flight or a drop (when sounds are on)
+  var a = gAudio; if (!a || a.state !== 'running' || !save.sounds) return;
+  try { var t = a.currentTime, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); src.buffer = CD.wbuf || (CD.wbuf = noiseBuf(a, 3)); src.loop = true;
+    fl.type = 'bandpass'; fl.Q.value = 0.8; fl.frequency.setValueAtTime(320, t); fl.frequency.linearRampToValueAtTime(820, t + secs * 0.45); fl.frequency.linearRampToValueAtTime(260, t + secs);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + secs * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + secs);
+    src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t); src.stop(t + secs + 0.1); CD.wind = g; } catch (e) { }
+}
+$('start').addEventListener('click', function () {   // (runs after the Begin handler in cutscenes.js)
+  if (cs || CD.fly || !cdAllow('fly')) return;
+  try { gameAudio(); } catch (e) { } if (!blocked()) cdFlyStart();
+});
+(function () {
+  var fl = $('cd-fly'), sk = $('cd-skip'); if (!fl) return;
+  fl.addEventListener('pointerdown', function (e) { if (e.target === sk) return; e.preventDefault(); cdFlySkip(); });
+  if (sk) sk.addEventListener('click', function (e) { e.stopPropagation(); cdFlySkip(); });
+  window.addEventListener('keydown', function (e) { if (CD.fly && !e.repeat) cdFlySkip(); });
+})();
+
+/* ---- first time in a place, danger, and the per-frame work ---- */
+function cdZoneCard(name) {
+  var el = $('cd-zone'); if (!el) return; var parts = String(name).split(' · ');
+  el.querySelector('.t').textContent = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0]; el.querySelector('.s').textContent = parts.length > 1 ? parts[0] : '';
+  el.classList.add('show'); clearTimeout(CD.zoneT); CD.zoneT = setTimeout(function () { el.classList.remove('show'); }, 3200);
+}
+function cdQuiet() { return !cs && !blocked() && !zip.on && !heli.on && !hd.on && !chop.on && !(typeof RAIL !== 'undefined' && RAIL && RAIL.on) && !p2.on && !(crb && crb.on) && !CD.fly && !(MSN && MSN.cur); }
+function cdTensionNow() {
+  if (CD.tForce != null) return CD.tForce;
+  if (indoors() || (crb && crb.on)) return 0;   // Palm Guard keeps its own (v4.3) camera
+  var k = 0;
+  if (save.erupt && save.erupt.run === 'active') k = 1;
+  if (areaAt(px).id === 'volcano' && fountaining()) k = Math.max(k, 0.7 * clamp((260 - dist(px - VOL_OX, pz, VOL_C.x, VOL_C.z)) / 160, 0, 1));
+  if (ENV.cfg && ENV.cfg.weather === 'STORM') k = Math.max(k, 0.4 * smooth(ENV.k));
+  return k;
+}
+function cdMuffle(k) {   // a low-pass on the area music and the nature sounds
+  if (k < 0.01) k = 0; if (Math.abs(k - CD.muffle) < 0.03 && !(k === 0 && CD.muffle !== 0)) return; CD.muffle = k;   // (back to fully open once danger has passed)
+  if (window.AreaMusic && AreaMusic.muffle) AreaMusic.muffle(k);
+  var a = gAudio; if (!a || !ambience.nodes) return;
+  try { if (!CD.lpA) { CD.lpA = a.createBiquadFilter(); CD.lpA.type = 'lowpass'; CD.lpA.frequency.value = 18000; ambience.nodes.master.disconnect(); ambience.nodes.master.connect(CD.lpA); CD.lpA.connect(a.destination); }
+    CD.lpA.frequency.setTargetAtTime(18000 * Math.pow(900 / 18000, k), a.currentTime, 0.2); } catch (e) { }
+}
+FRAME_HOOKS.push(function (dt) {
+  var m = cdMode(), full = m === 'full', M = CD.mod;
+  CAMMOD.spline = m !== 'off'; CAMMOD.outDur = m === 'off' ? 0.55 : full ? 1.15 : 0.75;
+  if (CD.fly) { if (!CD.fly.skip && (Math.abs(touch.mx) + Math.abs(touch.mz) > 0.3 || Math.abs(pad.mx) + Math.abs(pad.mz) > 0.3 || pad.act)) cdFlySkip(); cdFlyTick(dt); }
+  cdOverTick(dt);
+  // first time in a place: wait until you've been there a moment, then the wide look (once per zone, at most every 40 s)
+  CD.zone.cool = Math.max(0, CD.zone.cool - dt); CD.zone.tick += dt;
+  if (CD.zone.tick > 0.4) {
+    var zn = zoneName(px, pz); if (zn !== CD.zone.name) { CD.zone.name = zn; CD.zone.t = 0; } else CD.zone.t += CD.zone.tick; CD.zone.tick = 0;
+    if (!CD.reveal && CD.zone.t >= 1.2 && CD.zone.cool <= 0 && !save.v48.zones[zn] && !indoors() && cdQuiet() && !CD.over && cdAllow('reveal')) {
+      save.v48.zones[zn] = 1; persist(); CD.reveal = { t: 0 }; CD.zone.cool = 40; cdZoneCard(zn);
+    }
+  }
+  var rv = 0;
+  if (CD.reveal) { var R = CD.reveal; R.t += (cs || blocked()) ? dt * 4 : dt; rv = R.t < 1.2 ? ease5(R.t / 1.2) : R.t < 3 ? 1 : 1 - ease5((R.t - 3) / 1.6); if (R.t > 4.6) CD.reveal = null; }
+  var tw = cdAllow('tension') ? cdTensionNow() : 0; CD.tension += (tw - CD.tension) * Math.min(1, dt * 1.6); var T = CD.tension < 0.01 ? 0 : CD.tension;
+  M.len = (1 + rv * (full ? 0.85 : 0.35)) * (1 - T * (full ? 0.26 : 0.15)); M.pitch = rv * (full ? 0.2 : 0.08); M.side = T * (full ? 0.55 : 0.3);
+  var fovW = full ? rv * 6 - T * 5 : 0; if (!(CD.over && CD.over.kind === 'push')) M.fov += (fovW - M.fov) * Math.min(1, dt * 3);   // (a push sets its own)
+  M.shake = full ? T * 0.028 : 0;
+  CAMMOD.len = M.len; CAMMOD.pitch = M.pitch; CAMMOD.side = M.side;
+  cdMuffle(m === 'off' ? 0 : T * 0.75);
+  if (Math.abs(M.fov) > 0.02 || CD.fovOn) { var fv = 65 + M.fov; if (Math.abs(camera.fov - fv) > 0.02) { camera.fov = fv; camera.updateProjectionMatrix(); } CD.fovOn = Math.abs(M.fov) > 0.02; if (!CD.fovOn && camera.fov !== 65) { camera.fov = 65; camera.updateProjectionMatrix(); } }
+  // a new goal: once things are quiet, pan toward it (Full) or just light it up (Gentle)
+  CD.crumbCool = Math.max(0, CD.crumbCool - dt);
+  if (CD.crumbWant) {
+    var W = CD.crumbWant; W.t += dt;
+    if (W.t > 25 || save.story.step !== W.step) CD.crumbWant = null;
+    else if (W.t > 0.8 && cdQuiet() && !CD.over && CD.crumbCool <= 0) {
+      CD.crumbWant = null; var tg = targetPos(), dd = tg ? dist(px, pz, tg.x, tg.z) : 0;
+      if (tg && areaAt(tg.x) === areaAt(px) && dd > 14 && dd < 500 && cdAllow('crumb')) { cdFlare(tg.x, tg.z, 3.6); if (full) cdCrumbStart(tg); CD.crumbCool = 30; }
+    }
+  }
+  for (var i = CD.flares.length - 1; i >= 0; i--) { var F = CD.flares[i]; F.t += dt; var k = F.t / F.dur; F.s.material.opacity = k < 0.15 ? k / 0.15 : 1 - smooth((k - 0.15) / 0.85); if (k >= 1) { scene.remove(F.s); F.s.material.dispose(); CD.flares.splice(i, 1); } }
+  if (M.shake > 0.001 && !cs && !CD.fly) {   // a slow, faint sway (two sine waves per axis), on the drawn camera only, so it never builds up
+    CD.ph += dt; var ph = CD.ph; camera.position.x += M.shake * (Math.sin(ph * 2.1) + 0.5 * Math.sin(ph * 5.3 + 1.7)); camera.position.y += M.shake * 0.7 * (Math.sin(ph * 2.7 + 0.6) + 0.5 * Math.sin(ph * 6.1));
+  }
+});
+
+/* ---- the Bag button: Camera moves ---- */
+function camButton() { var b = $('bag-cam'); if (!b) return; var m = cdMode(); b.textContent = 'Camera moves: ' + (m === 'full' ? 'Full' : m === 'gentle' ? 'Gentle' : 'Off'); b.title = m === 'full' ? 'Glides, the arrival flight, wide looks at new places and pans toward goals' : m === 'gentle' ? 'Short glides only: no flight, pans, lens changes or sway' : 'Cuts, as before'; }
+var _renderBag48 = renderBag; renderBag = function () { _renderBag48(); camButton(); };
+(function () {
+  var b = $('bag-cam'); if (!b) return;
+  b.addEventListener('click', function () { var m = cdMode(); save.v48.cam = m === 'full' ? 'gentle' : m === 'gentle' ? 'off' : 'full'; CD.url = ''; persist(); camButton(); });
+})();
+
+DEBUG_EXTRA.push({   // v4.8 camera director
+  fadeSwap: function (mid, after) { fadeSwap(mid, after); },   // (the v3.6 hook kept the unwrapped one)
+  cdPlay: function (shots) { playShots(shots, null, null, 'test'); }, camMode: function (m) { if (m !== undefined) { save.v48.cam = m || ''; CD.url = ''; } return cdMode(); }, CD: CD, CAMMOD: CAMMOD, crPath: crPath, ease5: ease5, cdClear: cdClear,
+  cdFly: cdFlyStart, cdFlyEnd: cdFlyEnd, cdCrumb: function () { var t = targetPos(); if (t) { cdFlare(t.x, t.z, 3.6); cdCrumbStart(t); } return !!t; }, cdTensionNow: cdTensionNow, cdTension: function (k) { CD.tForce = k == null ? null : k; return CD.tension; },
+  cdState: function () { return { mode: cdMode(), fly: !!CD.fly, over: CD.over ? CD.over.kind : null, w: CD.over && CD.over.w, reveal: !!CD.reveal, tension: CD.tension, len: CAMMOD.len, side: CAMMOD.side, pitch: CAMMOD.pitch, fov: 65 + CD.mod.fov, outDur: CAMMOD.outDur, spline: CAMMOD.spline, flares: CD.flares.length, muffle: CD.muffle, busy: CD.busy, zones: Object.keys(save.v48.zones).length, glide: !!(cs && cs.glide), sky: !!(cs && cs.sky), crumbWant: !!CD.crumbWant }; }
+});
 (function () { var b = $('btn-eat'); if (b) b.addEventListener('click', function () { eatBest(); }); })();   // the Eat button by the ʻAi bar
 var _onSunrise30 = onSunrise; onSunrise = function () { _onSunrise30(); v30Sunrise(); };
 var _kalV25Hour30 = kalV25Hour; kalV25Hour = function (h) { _kalV25Hour30(h); v30Hour(h); aiHour(h); rbHour(h); };
@@ -10402,7 +11061,7 @@ window.addEventListener('keydown', function (e) {
     if (openSet.reading) { if (!$('rr-detail').hidden) $('rr-back').click(); else closeReading(); return; }
     if (openSet.shop) { closeShop(); return; }
     if (openSet.qfb) { $('qfb-later').click(); return; }   // Esc on the feedback card = Later
-    ['modal', 'done', 'shop', 'bag', 'note', 'crb', 'menu', 'selfie', 'map', 'heli-menu', 'heli-res', 'obs', 'crew', 'cert'].forEach(function (id) { if (openSet[id]) closeOverlay(id); });
+    ['modal', 'done', 'shop', 'bag', 'note', 'crb', 'menu', 'selfie', 'map', 'heli-menu', 'heli-res', 'obs', 'crew', 'cert', 'calendar'].forEach(function (id) { if (openSet[id]) closeOverlay(id); });
     return;
   }
   if (blocked()) return;

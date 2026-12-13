@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v4.3)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v5.0)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -22,6 +22,23 @@ var rng = mulberry32(1337);
 // Facing angle a: forward = (sin a, cos a); right = (-cos a, sin a).
 function fwdOf(a) { return { x: Math.sin(a), z: Math.cos(a) }; }
 function rightOf(a) { return { x: -Math.cos(a), z: Math.sin(a) }; }
+// v4.8 splines for the camera: a Catmull-Rom curve through points {x, y, z} with chord-length knots (Barry-Goldman), walked by
+// distance along the chords. Chord-length knots keep the speed even through each point, however different the legs' lengths.
+function crKnot(a, b) { return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1e-6; }
+function crPath(pts, u) {
+  var n = pts.length; if (n < 2) return { x: pts[0].x, y: pts[0].y, z: pts[0].z }; u = Math.max(0, Math.min(1, u));
+  var L = [0], tot = 0; for (var i = 1; i < n; i++) { tot += crKnot(pts[i - 1], pts[i]); L.push(tot); }
+  var s = u * tot, k = 0; while (k < n - 2 && s > L[k + 1]) k++;
+  var P1 = pts[k], P2 = pts[k + 1], P0 = pts[k - 1] || { x: 2 * P1.x - P2.x, y: 2 * P1.y - P2.y, z: 2 * P1.z - P2.z }, P3 = pts[k + 2] || { x: 2 * P2.x - P1.x, y: 2 * P2.y - P1.y, z: 2 * P2.z - P1.z };
+  var t1 = L[k], t2 = L[k + 1], t0 = t1 - crKnot(P0, P1), t3 = t2 + crKnot(P2, P3), t = s, out = {};
+  ['x', 'y', 'z'].forEach(function (c) {
+    var a1 = ((t1 - t) * P0[c] + (t - t0) * P1[c]) / (t1 - t0), a2 = ((t2 - t) * P1[c] + (t - t1) * P2[c]) / (t2 - t1), a3 = ((t3 - t) * P2[c] + (t - t2) * P3[c]) / (t3 - t2);
+    var b1 = ((t2 - t) * a1 + (t - t0) * a2) / (t2 - t0), b2 = ((t3 - t) * a2 + (t - t1) * a3) / (t3 - t1);
+    out[c] = ((t2 - t) * b1 + (t - t1) * b2) / (t2 - t1);
+  });
+  return out;
+}
+function ease5(t) { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (t * 6 - 15) + 10); }   // smootherstep: no jolt at either end
 function angLerp(a, b, t) { var d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; }
 function distToSeg(px_, pz_, ax, az, bx, bz) { var vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz, t = l2 ? clamp(((px_ - ax) * vx + (pz_ - az) * vz) / l2, 0, 1) : 0; return dist(px_, pz_, ax + vx * t, az + vz * t); }
 function distToLine(x, z, pts) { var m = 1e9; for (var i = 1; i < pts.length; i++) m = Math.min(m, distToSeg(x, z, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])); return m; }
@@ -172,6 +189,9 @@ var FRAME_HOOKS = [], DEBUG_EXTRA = [];   // v3.7: system modules (game/src/syst
 var camOnly = [];   // v3.5 camera-only boxes {x, z, face, hw, hd, r, h, bot, _gy}: lintels over doorways, and the office's street door
 var camYaw = Math.PI, camPitch = 0.35, camPivY = null, camIdle = 9, camBlend = null, camWant = 9, camLast = { x: 0, z: 0 }, camNear = [], camFrame = 0, camOwn = -9;
 var PITCH_MIN = -0.55, PITCH_MAX = 1.2, BOOM_MIN = -0.08, camLift = 0, camAim = 0, camTilt = 0;   // v4.3: the look range, the boom's lowest angle, the lift over the ground, the aim
+// v4.8 the camera director's live adjustments (systems/camera-director.js eases them): boom length (x), extra pitch, a step
+// to the side (over the shoulder), and how the camera glides back after a scene or a menu: along a curve, for outDur seconds.
+var CAMMOD = { len: 1, pitch: 0, side: 0, outDur: 0.55, spline: false };
 var pvel = 0, pvLast = { x: 0, z: 0 };   // v3.5 Iziah's real speed over the ground (drives the gait)
 function rigGround(x, z, h) { var c = Math.cos(h), s = Math.sin(h), g0 = groundY(x, z); return function (lx, lz) { return groundY(x + lx * c + lz * s, z - lx * s + lz * c) - g0; }; }
 function camTop(c) { return c.h != null ? c.h : (c.hw > 2.2 && c.hd > 2.2 ? 7 : 0); }
@@ -186,12 +206,15 @@ function camWall(x, y, z, ceil) {   // v4.3: the ceiling and the colliders, not 
 }
 function springCam(dt, tx, tz, dstc) {
   var gy = groundY(tx, tz), pvT = gy + 2.55 + hOff * 0.75, jump = Math.abs(tx - camLast.x) + Math.abs(tz - camLast.z) > 12; camLast.x = tx; camLast.z = tz;
-  if (camPivY == null || jump) { camPivY = pvT; camYaw = yaw; camPitch = pitch; camD = dstc; camBlend = null; camLift = 0; }
-  else if (camOwn < camFrame - 1) camBlend = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, t: 0, dur: 0.55 };
+  var gap = camOwn < camFrame - 1, near = CAMMOD.spline && Math.hypot(camPos.x - tx, camPos.z - tz) < 70;   // v4.8: a scene that ended close by (even after a teleport) still glides back
+  var fresh = camPivY == null || jump;
+  if (fresh) { camPivY = pvT; camYaw = yaw; camPitch = pitch; camD = dstc; camBlend = null; camLift = 0; }
+  if (gap && (!fresh || near)) camBlend = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z, t: 0, dur: CAMMOD.outDur, m: null };
+  dstc *= CAMMOD.len;   // v4.8: wider for a first look at a place, closer near danger (walls still pull it in)
   camOwn = camFrame;
   camPivY += (pvT - camPivY) * Math.min(1, dt * 12);
   var ke = 1 - Math.exp(-dt * 14); camYaw = angLerp(camYaw, yaw, ke); camPitch += (pitch - camPitch) * ke;
-  var ceil = camCeil(), inside = isFinite(ceil), boom = Math.max(camPitch, BOOM_MIN);   // v4.3: below BOOM_MIN the boom holds and the aim tilts up
+  var ceil = camCeil(), inside = isFinite(ceil), boom = Math.max(camPitch + (inside ? 0 : CAMMOD.pitch), BOOM_MIN);   // v4.3: below BOOM_MIN the boom holds and the aim tilts up
   camTilt = Math.min(0.62, Math.max(0, BOOM_MIN - camPitch) * 1.3);
   var py = Math.min(camPivY, ceil - 0.25), bp = inside && boom > 0.14 ? 0.14 + (boom - 0.14) * 0.4 : boom;   // indoors the boom flattens so it has room under the ceiling
   var cp = Math.cos(bp), ux = Math.sin(camYaw) * cp, uy = Math.sin(bp), uz = Math.cos(camYaw) * cp;
@@ -213,9 +236,13 @@ function springCam(dt, tx, tz, dstc) {
   camAim += ((crb && crb.on ? 0.7 : 0) - camAim) * Math.min(1, dt * 3);   // v4.3: Palm Guard frames the beetles a little higher
   var lx = tx, ly = py - 0.45 + camAim + Math.tan(camTilt) * Math.max(len, 2.5), lz = tz;
   if (inside) ly = Math.min(ly, ceil - 0.2);
-  if (camBlend) {   // ease from where the cutscene left the camera
-    camBlend.t += dt; var kb = smooth(Math.min(1, camBlend.t / camBlend.dur));
-    cx = camBlend.x + (cx - camBlend.x) * kb; cy = camBlend.y + (cy - camBlend.y) * kb; cz = camBlend.z + (cz - camBlend.z) * kb;
+  if (CAMMOD.side && !inside) { var sx = Math.cos(camYaw) * CAMMOD.side, sz = -Math.sin(camYaw) * CAMMOD.side; cx += sx; cz += sz; lx += sx * 0.6; lz += sz * 0.6; }   // v4.8 over the right shoulder
+  if (camBlend) {   // ease from where the cutscene left the camera (v4.8: along a curve that rises a little and swings in behind)
+    camBlend.t += dt; var kb = CAMMOD.spline ? ease5(camBlend.t / camBlend.dur) : smooth(Math.min(1, camBlend.t / camBlend.dur));
+    if (CAMMOD.spline) {
+      if (!camBlend.m) { var bd = Math.hypot(cx - camBlend.x, cy - camBlend.y, cz - camBlend.z); camBlend.m = { x: (camBlend.x + cx) / 2, y: Math.min((camBlend.y + cy) / 2 + Math.min(3, 0.4 + bd * 0.12), inside ? ceil - 0.2 : 1e9), z: (camBlend.z + cz) / 2 }; }
+      var bp3 = crPath([camBlend, camBlend.m, { x: cx, y: cy, z: cz }], kb); cx = bp3.x; cy = inside ? Math.min(bp3.y, ceil) : Math.max(bp3.y, groundY(bp3.x, bp3.z) + 0.5); cz = bp3.z;
+    } else { cx = camBlend.x + (cx - camBlend.x) * kb; cy = camBlend.y + (cy - camBlend.y) * kb; cz = camBlend.z + (cz - camBlend.z) * kb; }
     lx = camBlend.lx + (lx - camBlend.lx) * kb; ly = camBlend.ly + (ly - camBlend.ly) * kb; lz = camBlend.lz + (lz - camBlend.lz) * kb; if (kb >= 1) camBlend = null;
   }
   setCam(cx, cy, cz, lx, ly, lz);
@@ -320,7 +347,7 @@ function buildTerrain(A, colour) {
 buildTerrain(AREAS.puna, function (x, z, h, c, n) {
   if (h < 0.8) c.setRGB(0.55, 0.5, 0.35);
   else if (h < 2.8 && nearKaimu(x, z, 110)) c.setRGB(0.07 + n, 0.07 + n, 0.08 + n);   // Kaimū black sand
-  else if (punaLava(x, z)) c.setRGB(0.16 + n, 0.14 + n, 0.15 + n);
+  else if (punaLava(x, z)) { var lb = Math.sin(x * 0.23 + Math.sin(z * 0.17) * 2.2) * Math.cos(z * 0.21 + Math.sin(x * 0.11) * 2.0) * 0.05; c.setRGB(0.17 + n + lb, 0.18 + n + lb, 0.22 + n + lb * 1.3); }   // v4.5: pāhoehoe, blue-grey with a glassy sheen in lobes
   else if (h < 2.5) c.setRGB(0.86, 0.79, 0.56);
   else c.setRGB(0.18 + n, 0.42 + Math.min(0.12, h * 0.002) + n * 2, 0.2 + n);
 });

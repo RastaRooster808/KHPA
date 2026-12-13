@@ -43,7 +43,7 @@ window.addEventListener('keydown', function (e) {
     if (openSet.reading) { if (!$('rr-detail').hidden) $('rr-back').click(); else closeReading(); return; }
     if (openSet.shop) { closeShop(); return; }
     if (openSet.qfb) { $('qfb-later').click(); return; }   // Esc on the feedback card = Later
-    ['modal', 'done', 'shop', 'bag', 'note', 'crb', 'menu', 'selfie', 'map', 'heli-menu', 'heli-res', 'obs', 'crew', 'cert'].forEach(function (id) { if (openSet[id]) closeOverlay(id); });
+    ['modal', 'done', 'shop', 'bag', 'note', 'crb', 'menu', 'selfie', 'map', 'heli-menu', 'heli-res', 'obs', 'crew', 'cert', 'calendar'].forEach(function (id) { if (openSet[id]) closeOverlay(id); });
     return;
   }
   if (blocked()) return;
