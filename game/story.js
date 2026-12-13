@@ -76,7 +76,7 @@ window.KHPA_STORY = {
     storyHon:  { name: 'Kupuna', role: 'storyteller on Māmane Street', at: 'honTheatre', offset: [-9, 5], shirt: '#8a3b2e', pants: '#3a3a40', hair: '#d9d6cf', longHair: true },
     faith:     { name: 'Faith', role: 'Puna St', at: 'faithHouse', offset: [0, 9], shirt: '#7b2d4b', pants: '#7b2d4b', hair: '#1d1410', longHair: true },
     kumu:      { name: 'Kumu', role: 'Kula Mele, Emporium', at: 'emporium', offset: [-9, 8], shirt: '#2f6b3a', pants: '#3b3227', hair: '#3a2a20' },
-    jahrun:    { name: 'JAH Run', role: 'Golden Shot Bar, Hilo Bayfront', at: 'goldenBar', offset: [3, 6.5], shirt: '#b3262b', pants: '#2b2b30', hair: '#1d1410', longHair: true, tam: true },
+    jahrun:    { name: 'JAH Run', role: 'Golden Shot Bar, Hilo Bayfront', at: 'goldenBar', offset: [3, 5.4], shirt: '#b3262b', pants: '#2b2b30', hair: '#1d1410', longHair: true, tam: true },
     /* v1.0. Real people: Savy, Mariell and Mahi need their okay on look and lines. Master Mason is written as a character. */
     /* v2.0: Savy, Mariell and Mahi have a tall, slender figure. Savy wears only grey, black and white: a white top, black trousers, grey
        and silver accents, glossy black heeled boots, a sleek high ponytail and small silver hoops. */
@@ -288,6 +288,7 @@ window.KHPA_STORY = {
       { cam: { at: 'npc', from: [1.8, 2.8, 5.6], to: [1.3, 2.5, 4.4], look: [0, 2.2, 0], dur: 2.4 }, who: 'KHPA Clerk', text: 'Aloha! Your photo came out nice. Two silver coins for the bus pass, yes?' },
       { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: "Here are the kupuna's two silver coins." },
       { title: 'KHPA ID and bus pass issued', sub: "Your photo is on it. Paid with the kupuna's two silver coins: now you can ride the Ko Hawaiʻi Pae ʻĀina buses", wait: 2.8, do: 'giveId' },
+      { cam: { at: 'npc', from: [1.8, 2.8, 5.6], to: [1.3, 2.5, 4.4], look: [0, 2.2, 0], dur: 2.4 }, who: 'KHPA Clerk', text: "One more thing: the Road Inspector is out front with the test truck. You can take the road test for your Motor Vehicle Operator's Certificate today too." },
       { title: 'End of Chapter 1', sub: 'Chapter 2 · Ka Nalu begins', wait: 3, do: 'chapterComplete' },
       { cam: { at: 'player', from: [-1.8, 1.8, 4.2], to: [-1.4, 1.6, 3.6], look: [0.6, 1, 0], dur: 2.4 }, who: 'Rooster', text: 'Bok! Word on the Bayfront: manō in the lineup at Honoliʻi, so the water is closed. Folks say they move on once every albizia sapling is out of Hilo. Let\'s go see!' }
     ],
@@ -295,6 +296,7 @@ window.KHPA_STORY = {
       { cam: { at: 'hiloOffice', from: [8, 6, 20], to: [4, 4, 12], look: [0, 3, 0], dur: 3.2 }, title: 'You found the office', sub: 'The place Faith told you about', wait: 2.8 },
       { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: "This is the place Faith meant. And here are the kupuna's two silver coins for my bus pass." },
       { title: 'KHPA bus pass issued', sub: "Paid with the kupuna's two silver coins. Now you can ride the Ko Hawaiʻi Pae ʻĀina buses", wait: 2.8, do: 'giveId' },
+      { who: 'KHPA Clerk', text: "The Road Inspector is out front with the test truck. You can take the road test for your Motor Vehicle Operator's Certificate today too." },
       { title: 'End of Chapter 1', sub: 'Chapter 2 · Ka Nalu begins', wait: 3, do: 'chapterComplete' },
       { cam: { at: 'player', from: [-1.8, 1.8, 4.2], to: [-1.4, 1.6, 3.6], look: [0.6, 1, 0], dur: 2.4 }, who: 'Rooster', text: 'Bok! Word on the Bayfront: manō in the lineup at Honoliʻi, so the water is closed. Folks say they move on once every albizia sapling in Puna is pulled.' }
     ],
@@ -1732,6 +1734,127 @@ window.KHPA_STORY = {
     ]
   },
 
+  /* v5.1 ON THE ROAD: riding with Faith, the road test, and the Kōkua Lift. All game fiction; the real road rules are in the
+   * field notes 'hitchhike' and 'roadTest' (sourced). Every gain goes to the community trust the game already has (save.trust).
+   * The people on the road are fictional. People met on the ride with Faith wait for the Kōkua Lift in Chapter 3. */
+  v51: {
+    /* Faith's ride (Chapter 1, Highway 130 gate → the Hilo Bayfront). at: metres along the Hilo road from the top of the highway.
+     * speed in m/s (11 is about 25 mph). talk: Faith's talk-story, with two answers each (trust: community trust for that answer).
+     * wave: people on the shoulder; give a shaka as you pass (+shaka trust, once each). stop: the one stop to help someone. */
+    ride: {
+      speed: 11, slowNear: 6, shaka: 1, help: 2, choiceSecs: 14,
+      punaTalk: { who: 'Faith', text: "Hop in, Iziah. No bus pass yet, so we go the old way: neighbors giving neighbors a ride. Buckle up.", choices: [
+        { t: 'Mahalo for picking me up, Faith.', reply: 'Somebody did it for me when I was your age. Now it is my turn.', trust: 1 },
+        { t: 'Why do people here give rides?', reply: 'Long roads and not many buses. If somebody is waiting, you help. That is aloha on the road.', trust: 1 } ] },
+      talk: [
+        { at: 40, who: 'Faith', text: 'See how Uncle Keoni waits back on the shoulder, off the road? That is how you ask for a ride.', choices: [
+          { t: 'So nobody stands in the road to wave?', reply: 'Never. Wait at a pull-off or on the shoulder where a driver can stop safely. Hawaiʻi law says so too.', trust: 1 },
+          { t: 'Can I ride in the back next time?', reply: 'Only sitting down, with the side racks on and the tailgate shut, and only when the cab is full. Keiki twelve and under always ride up front.', trust: 1 } ] },
+        { at: 268, who: 'Faith', text: 'And for the keiki in your crew: never hitch alone. Ask your grown-ups first, and ride with people your ʻohana knows.' },
+        { at: 315, who: 'Faith', text: 'One day you will have your own wheels. What will you do with them?', choices: [
+          { t: 'Stop for the next person who is waiting.', reply: 'That is how it keeps going. Hilo will remember you said that.', trust: 2, pledge: true },
+          { t: 'Drive to the beach every day!', reply: 'Ha! Take your friends. And stop for somebody on the way.', trust: 0 } ] }
+      ],
+      wave: [
+        { id: 'keoni', name: 'Uncle Keoni', at: 70, side: -1, what: 'a cooler from the fish market', shirt: '#3f6f8f', pants: '#2b2b30', hair: '#2a2220', head: 'cap',
+          hi: 'Shoots, Faith! Aloha, young man!' },
+        { id: 'pua', name: 'Aunty Pua and Makana', at: 232, side: 1, what: 'at the bus shelter with her keiki', shirt: '#c25a7a', pants: '#3a3340', hair: '#1d1410', longHair: true,
+          keiki: true, hi: 'Aloha! Makana, wave to Faith!' },
+        { id: 'kawika', name: 'Bruddah Kawika', at: 296, side: -1, what: 'a surfboard under his arm', shirt: '#e0b040', pants: '#2f4a6b', hair: '#1d1410',
+          hi: 'Chee! Waves stay good, brah!' },
+        { id: 'leilani', name: 'Leilani', at: 350, side: 1, what: 'a school backpack', shirt: '#4f8f5a', pants: '#2b2b30', hair: '#2a1a12', longHair: true,
+          hi: 'Hi Faith! Hi!' }
+      ],
+      stop: { id: 'healani', name: 'Aunty Healani', at: 168, side: 1, boxes: 3, shirt: '#d9822b', pants: '#3a3340', hair: '#cfcac0', longHair: true, waitSecs: 16,
+        ask: 'Aunty Healani is waving from the pull-off, three boxes of papaya at her feet. Faith pulls over.',
+        faith: 'Somebody stopped for me once. Now I stop. Help Aunty load her papaya, Iziah.',
+        help: 'Tap Help for each box', thanks: 'Mahalo, keiki! These go to the Bayfront market. I ride up front with you two.',
+        alone: 'Faith loads the boxes herself. Next time, give Aunty a hand.' },
+      arrive: 'The Bayfront. Aunty Healani carries her papaya to the market with a wave.',
+      met: 'People you met on the road: {names}. You may see them again.'
+    },
+
+    /* The road test (any time after the KHPA ID, the same day too): Keawe St → a left onto the highway → a right onto Kamehameha
+     * Ave → the crosswalk → parallel parking. limit: the business district limit, 25 mph (in m/s). faults: most faults you can have
+     * and still pass. A critical fault (not yielding in the crosswalk) ends the test. Retakes are free; the certificate fee (the
+     * KHPA Office price) is paid when you pass. */
+    test: {
+      limit: 11.2, faults: 3, inspector: 'Road Inspector',
+      items: [
+        { id: 'check', name: 'Pre-drive check: signals and brakes' },
+        { id: 'speed', name: 'Business district speed (25 mph)' },
+        { id: 'stop', name: 'Full stop at each stop sign' },
+        { id: 'signal', name: 'Signal each turn' },
+        { id: 'yield', name: 'Yield to people in the crosswalk' },
+        { id: 'reverse', name: 'Back into the space' },
+        { id: 'park', name: 'Parallel park in the space' },
+        { id: 'smooth', name: 'Smooth control: no bumps, stay on the road' }
+      ],
+      lines: {
+        hello: "Aloha. I'm the Road Inspector. This is the test for your Motor Vehicle Operator's Certificate. First, show me your signals and brakes.",
+        check: 'Show me: left signal, right signal, then the brake.',
+        go: 'Good. Pull out and head east on Keawe Street. Stop at the stop sign, signal left, and turn onto the highway toward the bay.',
+        turn2: 'Full stop at Kamehameha Avenue. Signal right and turn toward the Bayfront.',
+        walk: 'Watch the crosswalk ahead.',
+        park: 'Pull up past the cones, then back into the space between them and put it in park.',
+        noStop: 'That was a rolling stop. Stop completely behind the line.',
+        noSignal: 'Signal before you turn.',
+        fast: 'Watch your speed: 25 in the business district.',
+        bump: 'Easy. Watch your corners.',
+        offRoad: 'Keep it on the road.',
+        offRoute: "That's not our route. Let's go back and try that part again.",
+        noYield: 'Stop! Always yield to people in the crosswalk. We end the test here. You can try again any time.',
+        noReverse: 'Next time, back into the space.',
+        parkOff: 'Not quite in the space. Try again.',
+        pass: "You passed. Bring this to the counter: your Motor Vehicle Operator's Certificate is ready.",
+        fail: 'Not this time. Practice those and come back: you can retake it any time.'
+      }
+    },
+
+    /* The Kōkua Lift (Chapter 3, Hilo): drive the kauhale truck, pick up people who want to help the kauhale and bring them to the
+     * build, the farm or the stand. secs: the run's clock; pick/drop add time. cab: seats beside you (keiki ride only here);
+     * bed: seats in the bed (seated, side racks on, tailgate shut, only once the cab is full). quick: a drop within this many
+     * seconds of the pickup is a quick drop (+bonus). Rewards per group delivered: trust (capped each run), KC, and the help it
+     * brings: build: lumber, farm: seconds of village boost, stand: KC to the village fund. */
+    lift: {
+      secs: 150, pickSecs: 6, dropSecs: 9, quick: 35, cab: 2, bed: 4, waiting: 4, top: 17, offRoad: 0.65,
+      trustPer: 1, trustMax: 8, kcPer: 2, quickKC: 2, fullKC: 4, smoothKC: 2,
+      help: { build: { lumber: 1, max: 6 }, farm: { boost: 40, max: 300 }, stand: { fund: 4, max: 30 } },
+      drops: { build: 'Kauhale build', farm: 'Kauhale farm', stand: 'Farm stand' },
+      spots: [
+        { id: 'hwyTop', name: 'Highway pull-off, upper', at: [-17.5, 250] },
+        { id: 'hwyMid', name: 'Highway shoulder', at: [-32.5, 120] },
+        { id: 'hwyLow', name: 'Highway bus shelter', at: [-17.5, 28] },
+        { id: 'keawe', name: 'Keawe St, by the KHPA Office', at: [-84, -68] },
+        { id: 'bay', name: 'The Bayfront', at: [22, -94] },
+        { id: 'bayEast', name: 'Kamehameha Ave, east', at: [55, -96] },
+        { id: 'bayWest', name: 'Kamehameha Ave, west', at: [-112, -84] }
+      ],
+      /* met: only after you met them on the ride with Faith (or on any save past Chapter 1). n: people; keiki: one of them is 12 or
+       * under, so needs a cab seat. */
+      groups: [
+        { id: 'keoni', name: 'Uncle Keoni', met: true, n: 1, to: 'stand', hi: 'Faith said you would come! I can sell at the stand.' },
+        { id: 'pua', name: 'Aunty Pua and Makana', met: true, n: 2, keiki: true, to: 'farm', hi: 'Makana rides up front. We pick papaya today!' },
+        { id: 'kawika', name: 'Bruddah Kawika', met: true, n: 1, to: 'build', hi: 'I can swing one hammer, brah.' },
+        { id: 'leilani', name: 'Leilani', met: true, n: 1, to: 'farm', hi: 'Our class is helping at the farm!' },
+        { id: 'healani', name: 'Aunty Healani', met: true, n: 1, to: 'stand', hi: 'Papaya from the farm to the stand, keiki!' },
+        { id: 'crew1', name: 'Kauhale volunteers', n: 3, to: 'build', hi: 'We heard the kauhale needs hands.' },
+        { id: 'crew2', name: 'Uncles from the boat harbor', n: 2, to: 'build', hi: 'Boards and nails, we bring.' },
+        { id: 'crew3', name: 'A kupuna and her moʻopuna', n: 2, keiki: true, to: 'farm', hi: 'My moʻopuna like weeding.' },
+        { id: 'crew4', name: 'Two students from the college', n: 2, to: 'stand', hi: 'We can run the stand for a while.' },
+        { id: 'crew5', name: 'Hale Kula helpers', n: 3, to: 'farm', hi: 'Mulch and water for the papaya!' }
+      ],
+      lines: {
+        start: 'The Kōkua Lift is rolling! Pick up the people waving at the pull-offs and bring them to the kauhale.',
+        cabFull: 'Keiki ride up front: the cab is full. Drop someone off first.',
+        full: 'The truck is full. Drop someone off first.',
+        bedRule: 'In the back: everybody sits, side racks on, tailgate shut.',
+        quick: 'Quick drop!', fullDrop: 'Full truck!', smooth: 'Smooth ride!', bump: 'Easy, the riders!',
+        end: 'Time! Mahalo for the lift.', pledge: 'You told Faith you would stop for the next person waiting. You did.'
+      }
+    }
+  },
+
   fight: {
     startLvl: 2, practiceLvl: 3, featherLvl: 6, ai: 6, crewKC: 5,   // crewKC: a crew-room fight win, once a game day (v3.3)
     firstKC: [0, 8, 10, 12, 15, 18, 22, 26, 32, 40],
@@ -1744,7 +1867,7 @@ window.KHPA_STORY = {
    * coin, up to `perDay` a game day. bizKC: the Hale business filing can also be paid in KC. */
   v28: {
     services: {
-      op: { name: "Motor Vehicle Operator's Certificate", price: 15, desc: 'Lets you run a motor mower. With the mower registered, Uncle Kalani fits a motor: it moves at walking speed and cuts a wider strip.' },
+      op: { name: "Motor Vehicle Operator's Certificate", price: 15, desc: 'Pass the road test with the Road Inspector first (the fee is paid when you pass). Lets you drive the kauhale\'s Kōkua Lift truck in Chapter 3, and with the mower registered, Uncle Kalani fits a motor: it moves at walking speed and cuts a wider strip.' },
       veh: { name: 'Vehicle Registration · your mower', price: 10, desc: 'Registers your mower as a motor vehicle (needed with the operator\'s certificate).' },
       ves: { name: 'Vessel Registration · Uncle Kalani\'s canoe', price: 10, desc: 'Registers the canoe that takes you out to the reef: every finished reef dive pays +5 KC.' },
       moaReg: { name: 'Vital Records · moa registry', price: 10, desc: 'Records your moa (Rooster, Kalakoa and Lava) in the registry: +25% XP at the Hilo Moa Gym.' },
@@ -1767,7 +1890,7 @@ window.KHPA_STORY = {
       head: 'Kingdom of the Hawaiian Islands', dept: 'Department of Interior', issuer: 'KHPA Office · Keawe St, Hilo',
       note: 'A game certificate from Explore the ʻĀina. Not a real license.',
       biz: { title: 'Merchandise License', what: 'Lawn care, mulch, methane and greens for the kupuna' },
-      op: { title: "Motor Vehicle Operator's Certificate", what: 'Running a motor mower' },
+      op: { title: "Motor Vehicle Operator's Certificate", what: 'Driving the Kōkua Lift truck and running a motor mower (road test passed)' },
       veh: { title: 'Vehicle Registration', what: 'A self-propelled lawn mower' },
       ves: { title: 'Vessel Registration', what: "Uncle Kalani's canoe, Ka Lae" },
       moaReg: { title: 'Vital Record · Moa Registry', what: 'Rooster, Kalakoa and Lava' }
@@ -1939,6 +2062,38 @@ window.KHPA_STORY = {
         { label: 'UH CTAHR: ʻAmaʻu, Common Forest Trees of Hawaii', url: 'https://www.ctahr.hawaii.edu/gsp/doc/Forestry/Little_Skolmen_CFT/CFT_Sadleria_cyatheoides.pdf' },
         { label: 'Hawaii Tribune-Herald: Composting and mulching to build healthy soils from scratch', url: 'https://hawaiitribune-herald.com/2018/07/01/features/tropical-gardening-composting-and-mulching-to-build-healthy-soils-from-scratch/' },
         { label: 'Punaweb Forum: Narrow long cracks in pahoehoe', url: 'https://punaweb.org/forum/printthread.php?tid=15367' }
+      ]
+    },
+    /* v5.1 on the road */
+    hitchhike: {
+      title: 'Giving and getting a ride', sub: 'On the road with Faith · the Kōkua Lift',
+      paras: [
+        'In the game, Puna and Hilo neighbors give each other rides, and you return the favor in Chapter 3 with the Kōkua Lift. Two Hawaiʻi laws shape how the game does it.',
+        'Asking for a ride: HRS §291C-77 says that, except as a county ordinance provides otherwise, no person shall stand in, walk along, or otherwise occupy a portion of a highway to solicit a ride. That is why the people in the game wait back on the shoulder and at pull-offs, never in the road.',
+        'Riding in a pickup bed: HRS §291-14 says no one may stand in the bed of a pickup truck while it is moving. A passenger may ride in the bed only if there is no seating left in the cab, the side racks are securely attached and the tailgate is closed, and every passenger in the bed sits on the floor and does not try to hold unlashed cargo.',
+        'Keiki: the same law says a driver may not carry any passenger twelve or under in the bed, except in an emergency that threatens the passenger\'s life, or in a parade, caravan or exhibition that is officially allowed. In the game, keiki always ride in the cab, so a group with keiki needs a free cab seat.',
+        'Lawmakers have proposed tightening the pickup-bed rules several times, for example raising the age to under eighteen (2016) or banning bed passengers of any age (2020), so check the current law before you ride.',
+        'For keiki playing: never hitch alone. Ask your grown-ups first, and ride with people your ʻohana knows.'
+      ],
+      sources: [
+        { label: 'HRS §291C-77: Pedestrians soliciting rides, business, or attention of motorist', url: 'https://data.capitol.hawaii.gov/hrscurrent/Vol05_Ch0261-0319/HRS0291C/HRS_0291C-0077.htm' },
+        { label: 'HRS §291-14: Pickup trucks; passenger restrictions', url: 'https://data.capitol.hawaii.gov/hrscurrent/Vol05_Ch0261-0319/HRS0291/HRS_0291-0014.htm' },
+        { label: 'Hawaiʻi Legislature, SB2143 (2016): raise the age to under eighteen', url: 'https://data.capitol.hawaii.gov/sessions/session2016/Bills/SB2143_.PDF' },
+        { label: 'Hawaiʻi Legislature, HB129 (2020): no bed passengers of any age', url: 'https://data.capitol.hawaii.gov/sessions/session2020/Bills/HB129_.pdf' }
+      ]
+    },
+    roadTest: {
+      title: 'The road test', sub: "KHPA Office · Motor Vehicle Operator's Certificate (game certificate)",
+      paras: [
+        'In the game, the Road Inspector tests you on Keawe Street and Kamehameha Avenue in Hilo, and the certificate is a game certificate.',
+        'The game test follows the real one in Hawaiʻi. For a category 3 license (cars and light trucks), the state rules say the examiner of drivers may ask you to drive through a business district, park parallel to a curb in a space provided, make proper right and left turns, operate the vehicle in reverse, observe traffic signs and signals without hesitation, use proper braking, and signal your intentions when turning or stopping.',
+        'In real life you also pass a vision test and a written knowledge test to get a license. On Hawaiʻi Island, new drivers eighteen and older have a two-week waiting period before a road test. Drivers under eighteen finish driver education and behind-the-wheel training first: Kauaʻi County, for example, asks to see both completion certificates at the road test. Getting your ID and your road test on the same day only happens in the game.'
+      ],
+      sources: [
+        { label: 'Haw. Code R. §19-122-14: On-street skill test for category 3 light motor vehicles', url: 'https://www.law.cornell.edu/regulations/hawaii/Haw-Code-R-SS-19-122-14' },
+        { label: 'Hawaiʻi DOT, HAR 19-122: issuing a Hawaiʻi driver\'s license (vision and knowledge tests)', url: 'https://hidot.hawaii.gov/highways/files/2020/10/19-122-Ramseyer-8-3-20-FB.pdf' },
+        { label: 'Hawaiʻi County road test scheduling: help and waiting periods', url: 'https://hawaiicounty.ehawaii.gov/roadtest/wf/page/help.html' },
+        { label: 'County of Kauaʻi: Road Testing (under-18 certificates)', url: 'https://www.kauai.gov/Government/Departments-Agencies/Finance/Drivers-Licensing-and-Motor-Vehicles/Road-Testing' }
       ]
     },
     /* v4.4 Ras Randy's African Kung Fu (Pāhoa) */

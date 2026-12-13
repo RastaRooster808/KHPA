@@ -366,6 +366,49 @@ Everything new is in `game/moa-fight.js`'s fixed-step simulation, saved and load
 - The box viewer shows pillars and sparks; the readout adds the spark gauge.
 - Test `t92`.
 
+### v5.1: on the road (riding with Faith, the road test, the Kōkua Lift)
+
+Solo's brief: hitchhiking is still a big part of getting around in Hawaiʻi and needs more emphasis. The ride with Faith becomes
+an interactive clip that builds community trust, and in Chapter 3 you return the favor, picking up people in a lift truck. His
+calls: no new meter (everything feeds the community trust the game already has, `save.trust`); Faith drives the ride; the KHPA ID
+and the Motor Vehicle Operator's Certificate can be done the same day; and the certificate needs a driving test with a Road
+Inspector. The code is `game/src/story/on-the-road.js` (one truck model and one driving loop for all three); the words and numbers
+are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real road rules are in two sourced field notes.
+- **Riding with Faith** (Chapter 1, step "Meet Faith at the Highway 130 gate"): Faith waits in her truck at the gate and drives
+  you (no steering). Talk story with two answers each (+1 or +2 trust), a shaka to each of four people waiting on the shoulder
+  as you pass (+1 each, once), and one stop: Aunty Healani's papaya, three boxes you help load (+2). The long road to Hilo is the
+  cloud sky hop; then the highway down into town and a left onto Keawe St to the Bayfront. A card shows the trust from the ride
+  and the people you met; the second button opens the field note. Skip ride jumps to the Bayfront (no more trust). It happens
+  once; later trips before the ID use the old scene.
+- **The road test** (any time after the KHPA ID, the same day too; the clerk says so at the counter): the Road Inspector waits
+  by the test truck on Keawe St. A pre-drive check (left signal, right signal, brake), then: east on Keawe St, a full stop and
+  a signalled left onto the highway, a full stop and a signalled right onto Kamehameha Ave, yield to the neighbor in the
+  crosswalk, pull past the cones and back into the space, Park. It follows the real category 3 on-street test (Haw. Code R.
+  §19-122-14). Up to 3 faults pass (speed over 25 mph, a rolling stop, a missed signal, bumps, leaving the road, parking off,
+  not reversing in); not yielding in the crosswalk ends the test. Off the route, the Inspector takes you back to try that part
+  again. Retakes are free; the certificate's fee (15 KC, unchanged) is paid when you pass, or later if you are short. The
+  counter's row now says Take the road test. The certificate keeps its 30-day term and renewal.
+- **The Kōkua Lift** (Chapter 3, Hilo; needs a valid operator's certificate): the kauhale truck by the farm stand. 2:30 on the
+  clock; four groups wave at seven pull-offs (the people from Faith's ride, plus volunteer crews). Slow down beside them to pick
+  up (+6 s); stop in a ring to drop off (+9 s): the build (+1 lumber), the farm (+40 s of village boost) or the stand (+4 KC to
+  the village fund), each capped per run. +1 trust per group (up to 8 a run), 2 KC each, and bonuses for a quick drop, a smooth
+  ride (no bumps) and a full truck. The rules from HRS §291-14 are the game rules: cab seats fill first; riders sit in the bed
+  (side racks on, tailgate shut) only once the cab is full; keiki 12 and under ride only in the cab, so a family with keiki
+  waits if no cab seat is left. A gold arrow points to the next stop. No jumps or stunts, because riders sit in the bed.
+- **Nobody gets hit**: the truck brakes for people by itself (it stops 1.8 m short and never creeps closer).
+- **Controls**: keyboard W/S or arrows (brake to a stop, hold to reverse), A/D steer, Q/E signals, F park or shaka, 1/2 answer,
+  Esc pause (Skip in the ride). Touch: the TouchKit stick steers (push up to go), round Go, Brake, ◀ ▶ and Park/Shaka buttons;
+  the world stick hides while you drive. Gamepad: the left stick and the right trigger.
+- **Fixes found while building**: five street lamps stood in the pavement (one in Faith's lane on the highway, one in the
+  Kamehameha Ave crosswalk): lamps that land on a road now move to the roadside, none removed. JAH Run moved 1.1 m onto the
+  sidewalk in front of the Golden Shot Bar (he stood half in the lane).
+- **Field notes**: `hitchhike` (HRS §291C-77 on asking for rides from the shoulder; HRS §291-14 on pickup beds and keiki; the bills
+  that tried to tighten it; keiki never hitch alone) and `roadTest` (the real test items, the vision and knowledge tests, waiting
+  periods; same-day is game-only).
+- Tests: `t93.js` (the ride, the road test with an autopilot that passes and one that fails, the crosswalk, off route, bumps,
+  retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
+  keyboard, touch, pause and accessibility).
+
 ### v4.9: Moa Fight frame data (hitboxes, hurtboxes, hit-stop, the Wing Grab, a box viewer)
 
 Solo's brief for the Hilo Moa Gym: the arcade (CPS-1) way of fighting games. Boxes per frame instead of pixel checks; startup,
