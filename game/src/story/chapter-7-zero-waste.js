@@ -30,7 +30,7 @@ function zwKg(n) { return Math.round(n * 10) / 10; }
 /* ---- the chapter's objective (after Chapter 6) ---- */
 function ch7Objective() {
   var v = save.v40, ch = V40.chapter, A = areaAt(px).id, inZ = A === 'zerowaste';
-  if (!v.met) return { id: 'ch7meet', ch: ch, toast: ch, text: inZ ? 'Talk to the Plant Manager by the door' : 'Visit the Zero-Waste Center, up from the Hilo bus stops, and meet the Plant Manager', target: inZ ? 'zwManager' : A === 'hilo' ? 'zwCenter' : null };
+  if (!v.met) return { id: 'ch7meet', ch: ch, toast: ch, text: inZ ? 'Talk to the Plant Manager by the door' : 'Visit the Zero-Waste Center, up from the Hilo pull-offs, and meet the Plant Manager', target: inZ ? 'zwManager' : A === 'hilo' ? 'zwCenter' : null };
   var N = ZW.piles.length, c = zwCleanedN(), M = zwBagMax();
   if (c < N || v.bag > 0) return { id: 'ch7clean', ch: ch, toast: 'New objective', text: 'Clean up the rubbish at Kaimū and on the Hilo bayfront: piles ' + c + '/' + N + ' · bag ' + v.bag + '/' + M + (v.bag >= M || (c >= N && v.bag) ? ' · empty it at the center or the Puna hub bin' : ''), target: 'zwPile' };
   var goal = V40.sortGoal || 30;
@@ -317,7 +317,7 @@ function zwConsider(A, consider) {
   if (A.id === 'hilo') {
     var H = PLACES.zwCenter, d = H.door; consider('zwDoor', H, d.x, d.z, 5, 0.4, 'Hold F to go into the Zero-Waste Center');
     if (v.used.yard == null && v.met) { var Y = PLACES.zwYard; consider('zwYard', Y, Y.x, Y.z, 3.5, 0.5, zwUseReady('yard') ? 'Hold F to lay the glass-sand path and the ash-brick bench' : 'The yard: glass sand and ash bricks from the machines will build a path and a bench here', !zwUseReady('yard')); }
-    if (v.used.bus == null && v.met && (v.out.fuel > 0 || zwRanN())) { var Fu = PLACES.zwFuel; consider('zwFuel', Fu, Fu.x, Fu.z, 3, 0.6, zwUseReady('bus') ? 'Hold F to fuel the Hilo bus with plastic fuel (5 L)' : 'The bus takes 5 L of plastic fuel from the reactor (you have ' + zwKg(v.out.fuel) + ' L)', !zwUseReady('bus')); }
+    if (v.used.bus == null && v.met && (v.out.fuel > 0 || zwRanN())) { var Fu = PLACES.zwFuel; consider('zwFuel', Fu, Fu.x, Fu.z, 3, 0.6, zwUseReady('bus') ? 'Hold F to fuel the Kōkua Lift with plastic fuel (5 L)' : 'The Kōkua Lift takes 5 L of plastic fuel from the reactor (you have ' + zwKg(v.out.fuel) + ' L)', !zwUseReady('bus')); }
   }
   if (A.id === 'puna') { var D = PLACES.zwDrop; consider('zwDrop', D, D.x, D.z, 4.5, 0.4, v.bag ? 'Hold F to empty your rubbish bag into the truck bin (' + v.bag + ' load' + (v.bag === 1 ? '' : 's') + ')' : 'Rubbish drop-off: the truck takes it to the Zero-Waste Center in Hilo', !v.bag); }
   if (A.id === 'puna' || A.id === 'hilo') ZW.piles.forEach(function (p) { if (p.area === A.id && p.on) consider('zwPile', p, p.x, p.z, 3.2, 0.6, full ? 'Your rubbish bag is full (' + zwBagMax() + '/' + zwBagMax() + '): empty it at the center or the Puna hub bin' : 'Hold F to bag the ' + (p.kind === 'nets' ? 'ghost net' : 'washed-up rubbish'), full); });

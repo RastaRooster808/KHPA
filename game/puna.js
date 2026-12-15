@@ -1,4 +1,4 @@
-/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v5.1)
+/* Explore the ʻĀina: Puna, Hilo, Honokaʻa, Kīlauea + Ka Lae prototype (v5.2)
  * BUILT FILE (v3.7): game/puna.js is joined from game/src/ (order in src/manifest.txt) by tools/assemble.py. Edit the src files, then run it.
  * Terrain is synthetic and stylised (not USGS elevation data, not to scale). See README provenance register.
  * Story text, characters and cutscenes live in story.js. Kula Mele games live in kula-mele.js; Honoliʻi Surf in honolii-surf.js;
@@ -536,29 +536,19 @@ function wallSign(text, w, h, fg, bg) {
 }
 // v1.3: a Ko Hawaiʻi Pae ʻĀina bus parked at every bus stop (instead of a sign). It sits just behind the stop with its door side
 // toward you; the destination shows on the front and back. It blocks walking like a building.
-function kingdomBus(p, dest) {
-  var q = at(p, 0, -4.8), g = new THREE.Group(); g.position.set(q.x, groundY(q.x, q.z), q.z); g.rotation.y = p.face;
-  var cream = 0xf3e2c4, navy = 0x14233a, gold = 0xd4af37;
-  var body = box(10, 2.7, 2.6, cream); body.position.y = 2.0; g.add(body);
-  var skirt = box(10.05, 0.7, 2.65, navy); skirt.position.y = 0.95; g.add(skirt);
-  var stripe = box(10.06, 0.16, 2.66, gold); stripe.position.y = 1.38; g.add(stripe);
-  var roof = box(9.6, 0.25, 2.4, 0xe6d2ae); roof.position.y = 3.45; g.add(roof);
-  var win = box(8.2, 0.85, 2.64, 0x1d2b3a); win.position.set(-0.4, 2.55, 0); g.add(win);
-  [-1, 1].forEach(function (end) {   // windshield and rear window
-    var ws = box(0.06, 1.1, 2.2, 0x1d2b3a); ws.position.set(end * 5.01, 2.5, 0); g.add(ws);
-  });
-  var door = box(1.1, 2.1, 0.06, 0x2a3a4a); door.position.set(3.6, 1.55, 1.31); g.add(door);
-  [[-3.3, 1.3], [3.3, 1.3], [-3.3, -1.3], [3.3, -1.3]].forEach(function (w) { var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 14), mat(0x1f1f22)); wh.rotation.x = Math.PI / 2; wh.position.set(w[0], 0.5, w[1]); g.add(wh); });
-  var paint = paintPanel;
-  [1, -1].forEach(function (sd) {   // KO HAWAIʻI PAE ʻĀINA on both sides
-    var side = paint('KO HAWAIʻI PAE ʻĀINA', 7.4, 0.62, '#d4af37', '#14233a', 'bold {px}px Georgia'); side.position.set(-0.6, 1.75, sd * 1.315); if (sd < 0) side.rotation.y = Math.PI; g.add(side);
-  });
-  [1, -1].forEach(function (end) {   // destination boards, front and back
-    var d = paint(dest, 2.0, 0.42, '#ffd34d', '#111111', 'bold {px}px system-ui, sans-serif'); d.position.set(end * 5.035, 3.17, 0); d.rotation.y = end * Math.PI / 2; g.add(d);
-  });
+function kingdomBus(p, dest) {   // v5.2: no buses. Each old stop is a pull-off: a shelter with a bench and a board saying where rides go
+  var q = at(p, 0, -3.2), g = new THREE.Group(); g.position.set(q.x, groundY(q.x, q.z), q.z); g.rotation.y = p.face;
+  var wood = mat(0x6b4a2b), roofM = mat(0x2f4a3a);
+  [[-1.6, -0.7], [1.6, -0.7], [-1.6, 0.7], [1.6, 0.7]].forEach(function (c) { var ps = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 6), wood); ps.position.set(c[0], 1.25, c[1]); g.add(ps); });
+  var rf = box(3.8, 0.12, 2.0, 0x2f4a3a); rf.material = roofM; rf.position.y = 2.55; g.add(rf);
+  var bench = box(2.8, 0.1, 0.5, 0x8a6a48); bench.position.set(0, 0.5, -0.35); g.add(bench);
+  var back = box(2.8, 0.5, 0.06, 0x8a6a48); back.position.set(0, 0.85, -0.6); g.add(back);
+  var board = paintPanel('RIDES TO ' + dest, 3.4, 0.4, '#ffd34d', '#14233a', 'bold {px}px Georgia'); board.position.set(0, 2.85, 0.02); g.add(board);
+  var b2 = paintPanel('RIDES TO ' + dest, 3.4, 0.4, '#ffd34d', '#14233a', 'bold {px}px Georgia'); b2.position.set(0, 2.85, -0.02); b2.rotation.y = Math.PI; g.add(b2);
+  var tip = paintPanel('Wave from the shoulder, never the road', 2.4, 0.22, '#f6efdc', '#2f4a3a', '{px}px system-ui, sans-serif'); tip.position.set(0, 1.9, 0.72); g.add(tip);
   scene.add(g);
-  colliders.push({ x: q.x, z: q.z, face: p.face, hw: 5.2, hd: 1.45, r: 5.6, bus: dest });
-  p.size = [10, 3, 3]; return g;
+  colliders.push({ x: q.x, z: q.z, face: p.face, hw: 1.9, hd: 0.9, r: 2.3, pull: dest });
+  p.size = [4, 3, 2]; return g;
 }
 
 // --- Puna: the Trading Post (Puna's community center) and the native seedling nursery
@@ -3618,7 +3608,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              biz: { cert: false, name: '', day: 0, jobs: 0, earned: 0, taxes: 0, tickets: 0, warned: false, sales: 0, pick: 0, taxDay: -1, taxToday: 0, aloha: 0, back: 0 }, merch: {}, day: 0, music: true,
              v26: { c: {}, done: false },   // v2.6 Nā Kauhale
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
-             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {}, arena: 'island' }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v51: { ride: false, rideTrust: 0, pledge: false, met: {}, waved: {}, passed: false, passDay: -1, tests: 0, lift: { runs: 0, best: 0, groups: 0, people: 0, pledge: false } }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
+             ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {}, arena: 'island' }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v51: { ride: false, rideTrust: 0, pledge: false, met: {}, waved: {}, passed: false, passDay: -1, tests: 0, lift: { runs: 0, best: 0, groups: 0, people: 0, pledge: false } }, v52: { truck: false, idSilver: 0, opCredit: null, helpers: [], talked: {}, pickDay: -1, picks: 0, rides: 0, drives: 0, given: 0, park: null }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
              lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
@@ -3636,7 +3626,7 @@ try {
     if (s0.area === 'hilo') save.area = 'hilo';
     if (s0.story) { save.story.step = s0.story.step | 0; save.story.seen = s0.story.seen || {}; save.story.hilo = !!s0.story.hilo; save.story.chapterDone = !!s0.story.chapterDone; save.story.volcano = !!s0.story.volcano; save.story.ch2Done = !!s0.story.ch2Done; save.story.kupunaAsk = !!s0.story.kupunaAsk; save.story.ch3Done = !!s0.story.ch3Done; }
     if (typeof s0.lumber === 'number') save.lumber = s0.lumber;
-    ['wardrobe', 'mason', 'hula', 'surf', 'rooster', 'lei', 'coop', 'zip', 'heli', 'obs', 'erupt', 'kauhale', 'village', 'coqui', 'crew', 'lore', 'fb', 'kins', 'ch4', 'v25', 'moa', 'reef', 'biz', 'v26', 'svc', 'v29', 'ai', 'v30', 'duke', 'v31', 'kona', 'mf', 'v34', 'v35', 'v36', 'v40', 'v41', 'v44', 'v45', 'v48', 'v51'].forEach(function (k) { if (s0[k] && typeof s0[k] === 'object') Object.keys(save[k]).forEach(function (f) { if (s0[k][f] !== undefined) save[k][f] = s0[k][f]; }); });
+    ['wardrobe', 'mason', 'hula', 'surf', 'rooster', 'lei', 'coop', 'zip', 'heli', 'obs', 'erupt', 'kauhale', 'village', 'coqui', 'crew', 'lore', 'fb', 'kins', 'ch4', 'v25', 'moa', 'reef', 'biz', 'v26', 'svc', 'v29', 'ai', 'v30', 'duke', 'v31', 'kona', 'mf', 'v34', 'v35', 'v36', 'v40', 'v41', 'v44', 'v45', 'v48', 'v51', 'v52'].forEach(function (k) { if (s0[k] && typeof s0[k] === 'object') Object.keys(save[k]).forEach(function (f) { if (s0[k][f] !== undefined) save[k][f] = s0[k][f]; }); });
     if (!Array.isArray(save.wardrobe.owned) || save.wardrobe.owned.indexOf('classic') < 0) save.wardrobe.owned = ['classic'].concat(Array.isArray(save.wardrobe.owned) ? save.wardrobe.owned : []);
     if (!Array.isArray(save.mason.felled)) save.mason.felled = [];
     if (s0.area === 'volcano') save.area = 'volcano';
@@ -3806,8 +3796,8 @@ function objective() {
   if (save.erupt && (save.erupt.run === 'active' || save.erupt.run === 'missed')) {   // v1.9: the eruption run takes over, highlighted
     var A0 = areaAt(px).id, tg = A0 === 'volcano' ? 'volOverlook' : A0 === 'hilo' ? 'hiloBus11' : A0 === 'honokaa' ? 'honBus' : 'hiloRoad';
     return { id: 'eruptRun', ch: 'Eruption run', toast: 'Eruption run', urgent: true, target: tg,
-             text: save.erupt.run === 'active' ? (A0 === 'volcano' ? 'Run to the overlook before the fountains stop · ' : 'Take the Highway 11 bus up to the overlook before the fountains stop · ') + runClock()
-                                                : 'Missed it. The next episode starts in ' + Math.max(0, Math.ceil(eRun.wait)) + ' s: get close to the Highway 11 bus' };
+             text: save.erupt.run === 'active' ? (A0 === 'volcano' ? 'Run to the overlook before the fountains stop · ' : 'Get a ride up Highway 11 to the overlook before the fountains stop · ') + runClock()
+                                                : 'Missed it. The next episode starts in ' + Math.max(0, Math.ceil(eRun.wait)) + ' s: get close to the Highway 11 pull-off' };
   }
   var c4o = ch4Objective(o); if (c4o) return c4o;   // v2.3 Chapter 4
   if (o && o.id === 'ch3homes') {   // v1.7 Chapter 3
@@ -4108,7 +4098,7 @@ function renderBag() {
   });
   nl.hidden = !nl.childNodes.length;
   var w = wearing();
-  $('bag-gear').textContent = (save.khpaId ? 'KHPA bus pass · ' : '') + (save.silver ? 'Silver coins: ' + save.silver + ' · ' : '') + 'Wearing: ' + (w ? w.name + (w.perk ? ' (' + w.perk.text + ')' : '') : 'Iziah Classic') + ' · Lumber: ' + save.lumber + (save.surf.board ? ' · Albizia surfboard' : '') + (save.coop.gift ? ' · Rainbow eggs: ' + save.coop.rainbow : '') + (save.kins.ribbon ? ' · Kins Lei ribbon lei' : '') + (save.zip.best ? ' · Waterfall selfie ' + starText(save.zip.best) : '') + (save.lei.got ? ' · Kukui nut lei' + (save.lei.offered ? '' : ' · Lāʻī lei for the hoʻokupu') : '');
+  $('bag-gear').textContent = (save.khpaId ? 'KHPA ID · ' : '') + (save.v52 && save.v52.truck ? 'Lifted truck (from Faith) · ' : '') + (save.silver ? 'Silver coins: ' + save.silver + ' · ' : '') + 'Wearing: ' + (w ? w.name + (w.perk ? ' (' + w.perk.text + ')' : '') : 'Iziah Classic') + ' · Lumber: ' + save.lumber + (save.surf.board ? ' · Albizia surfboard' : '') + (save.coop.gift ? ' · Rainbow eggs: ' + save.coop.rainbow : '') + (save.kins.ribbon ? ' · Kins Lei ribbon lei' : '') + (save.zip.best ? ' · Waterfall selfie ' + starText(save.zip.best) : '') + (save.lei.got ? ' · Kukui nut lei' + (save.lei.offered ? '' : ' · Lāʻī lei for the hoʻokupu') : '');
   var bm = $('bag-missions'); bm.innerHTML = ''; missions().forEach(function (m) { var li = document.createElement('li'); li.textContent = m.text + (m.done ? ' (done)' : ''); bm.appendChild(li); });
   $('bag-selfie').hidden = !save.zip.photo;
   $('bag-sounds').textContent = 'Sounds: ' + (save.sounds ? 'On' : 'Off'); $('bag-sounds').setAttribute('aria-pressed', save.sounds ? 'true' : 'false');
@@ -4966,7 +4956,7 @@ function surfResult(id, r) {
   var S = STORY.surf.sets.filter(function (q) { return q.id === id; })[0] || {}, lines = [];
   if (r.coins) { save.coins += r.coins; lines.push('+' + r.coins + ' KC from the coins you grabbed.'); }
   if (r.won && !save.surf.paid[id]) { save.surf.paid[id] = true; save.coins += S.reward || 0; save.trust = clamp(save.trust + 3, 0, 100); lines.push('First clear: +' + (S.reward || 0) + ' KC.'); }
-  if (r.won && id === 'boss' && !save.story.volcano) { save.story.volcano = true; lines.push('Take the Highway 11 bus from Hilo to the volcano.'); }
+  if (r.won && id === 'boss' && !save.story.volcano) { save.story.volcano = true; lines.push('Get a ride up Highway 11 from the Hilo pull-off to the volcano.'); }
   if (r.won && id === 'boss' && r.diff === 'hard' && !save.erupt.on) {   // v1.7: beat Sushi on Hard and Kīlauea erupts
     save.erupt.on = true; erupt.t = 0; erupt.k = 0.6; pendingScene = eruptionScene(); lines.push(ERUPT.surfLine || 'You beat Sushi on Hard! Up the mountain, Kīlauea begins to erupt.');
   }
@@ -5119,7 +5109,7 @@ function runAction(name) {
   else if (name === 'chapter2Complete') { if (!save.story.ch2Done) { save.story.ch2Done = true; save.coins += 75; save.trust = clamp(save.trust + 10, 0, 100); persist(); toast('Chapter 2 complete! +75 KC'); } if (save.story.step < 10) setStep(10); }
   else if (name === 'restClock') restClock();
   else if (name === 'chapter3Complete') { if (!save.story.ch3Done) { save.story.ch3Done = true; save.coins += VC.doneKC; save.trust = clamp(save.trust + VC.doneTrust, 0, 100); persist(); toast('Chapter 3 complete! +' + VC.doneKC + ' KC'); } if (save.story.step < 14) setStep(14); }
-  else if (name === 'giveId') { if (!save.khpaId) { save.khpaId = true; save.silver = Math.max(0, (save.silver | 0) - 2); persist(); refreshHUD(); toast('Paid two silver coins: KHPA bus pass issued (in the game). You can ride any Ko Hawaiʻi Pae ʻĀina bus.'); } }
+  else if (name === 'giveId') { if (!save.khpaId) { save.khpaId = true; save.silver = Math.max(0, (save.silver | 0) - 1); if (save.v52) save.v52.idSilver = 1; persist(); refreshHUD(); toast('Paid one silver coin: KHPA ID issued (in the game). Keep the other for your Motor Vehicle Operator\'s Certificate.'); } }
   else if (name === 'manoExit') { manoExit.on = true; manoExit.t0 = null; }   // v2.0
   else if (name === 'manoGone') { manoExit.on = false; }
   else if (name === 'giveSilver') { if (!save.silverGot) { save.silverGot = true; save.silver = (save.silver | 0) + 2; persist(); refreshHUD(); toast('The kupuna gave you two silver coins. They pay for your KHPA bus pass at the office in Hilo.'); } }   // v2.0
@@ -5301,7 +5291,7 @@ function wpTick(dt) {
 }
 function wpHint() {
   var w = save.wp; if (!w) return null;
-  if (w.area !== areaAt(px).id) return 'Your waypoint, ' + w.name + ', is in ' + AREA_NAMES[w.area] + '. Head for the bus stop and ride there.';
+  if (w.area !== areaAt(px).id) return 'Your waypoint, ' + w.name + ', is in ' + AREA_NAMES[w.area] + '. Head for the pull-off and get a ride there.';
   return w.name + ' is ' + Math.round(dist(px, pz, w.x, w.z)) + ' m ' + relDir(w.x, w.z) + '. Follow the gold beam!';
 }
 // Binoculars: labels over what is near you, and a list with distance and direction
@@ -5586,7 +5576,7 @@ function p2Pad() {   // read Player 2's gamepad (and let a waiting Player 2 join
 function pullSapling(o) {   // the albizia pull (shared by both players)
   sapRelax(o); o.alive = false; popSapling(o); save.removed.push(o.id); save.coins += 5; toast('Albizia pulled! +5 KC'); roomDid('albizia'); roosterEvent('albizia');   // v1.9: the root snap
   if (!save.notes.albizia) pendingNote = 'albizia';
-  if (save.removed.length === HONU_GOAL) setTimeout(function () { toast('Honu have been seen at Honokaʻa (bus from Hilo, Hwy 19)'); }, 1200);
+  if (save.removed.length === HONU_GOAL) setTimeout(function () { toast('Honu have been seen at Honokaʻa (a ride up Hwy 19 from Hilo)'); }, 1200);
   if (!sharksPresent()) setTimeout(function () {
     toast('Every albizia sapling in Puna is pulled!');
     if (STORY && STORY.cutscenes.albiziaClear && !save.story.seen.albiziaClear) pendingScene = albiziaClearScene();   // v2.0: a cinematic down the coast to Hilo
@@ -5839,7 +5829,7 @@ function ch4Objective(o) {
   if (!ch4Open() || !(o && o.id === 'done') && !save.ch4.open) return null;
   var ch = C4.title, A = areaAt(px).id, t;
   if (save.v25.sustain) return ch6Objective() || ch5Objective() || { id: 'ch4done', ch: ch, text: 'Chapter 4 complete. The keiki keep Ka Lae going. Kupuna jobs, the Kaimū market and the Hilo Moa Gym are open.', target: null };   // v2.6: then Nā Kauhale
-  if (!save.ch4.arrived) return { id: 'ch4bus', ch: ch, toast: 'Chapter 4', text: A === 'hilo' ? 'Take the Highway 11 bus from Hilo down to Ka Lae (South Point)' : 'Go to Hilo and take the Highway 11 bus to Ka Lae (South Point)', target: A === 'hilo' ? 'hiloBusKalae' : A === 'puna' ? 'hiloRoad' : A === 'honokaa' ? 'honBus' : A === 'volcano' ? 'volBus' : null };
+  if (!save.ch4.arrived) return { id: 'ch4bus', ch: ch, toast: 'Chapter 4', text: A === 'hilo' ? 'Get a ride down Highway 11 from the Hilo pull-off to Ka Lae (South Point)' : 'Go to Hilo and get a ride down Highway 11 to Ka Lae (South Point)', target: A === 'hilo' ? 'hiloBusKalae' : A === 'puna' ? 'hiloRoad' : A === 'honokaa' ? 'honBus' : A === 'volcano' ? 'volBus' : null };
   if (!save.ch4.met) return { id: 'ch4meet', ch: ch, toast: 'New objective', text: 'Meet Uncle Kalani at the community longhouse', target: A === 'kalae' ? 'kalani' : null };
   if (kiCount() < C4.ki) return { id: 'ch4ki', ch: ch, text: 'Plant kī along both sides of the longhouse (' + kiCount() + '/' + C4.ki + ')', target: A === 'kalae' ? 'kalLonghouse' : null };
   var st = save.ch4.stage | 0;
@@ -5866,10 +5856,10 @@ function talkKalani() {
 function ch4Consider(A, consider) {
   if (A.id === 'hilo') {
     var b = PLACES.hiloBusKalae, open = ch4Open();
-    consider('busKalae', b, b.x, b.z, 6, 0.6, !open ? 'Bus to Ka Lae · Highway 11 via Volcano and Kaʻū. It runs from Chapter 4.' : save.khpaId ? 'Hold F to take the bus down Highway 11 to Ka Lae (South Point)' : 'The Ko Hawaiʻi Pae ʻĀina bus needs a KHPA bus pass. Get yours at the KHPA Office on Keawe St.', !open || !save.khpaId);
+    consider('busKalae', b, b.x, b.z, 6, 0.6, !open ? 'Pull-off · Highway 11 via Volcano and Kaʻū to Ka Lae. Rides go from Chapter 4.' : rideText('busKalae'), !open);
   }
   if (A.id !== 'kalae') return;
-  var kb = PLACES.kalBus; consider('kalBus', kb, kb.x, kb.z, 6, 0.6, 'Hold F to take the bus back to Hilo');
+  var kb = PLACES.kalBus; consider('kalBus', kb, kb.x, kb.z, 6, 0.6, rideText('kalBus'));
   var pt = PLACES.kalPoint; consider('kalPoint', pt, pt.x, pt.z, 9, 0.4, 'Hold F to look out from Ka Lae');
   if (save.ch4.met) KAL.ki.forEach(function (k) { if (!save.ch4.ki[k.id]) consider('kiPlant', k, k.x, k.z, 2.6, 0.7, 'Hold F to plant kī'); });
   var d = PLACES.kalDigester, dd = d.door;
@@ -7464,12 +7454,16 @@ function svcNorm() { if (!save.svc || typeof save.svc !== 'object') save.svc = {
 svcNorm();
 function ch2Past() { var st = save.story; return !!(st.ch2Done || st.ch3Done || st.kupunaAsk || (save.ch4 && save.ch4.met) || (save.v25 && save.v25.sustain)); }   // saves from before the flag count too
 if (!save.story.ch2Done && ch2Past()) save.story.ch2Done = true;
-function officeDoorText() { return 'Hold F to go into the KHPA Office' + (save.story.step === 5 ? ' (your ID and bus pass)' : ch2Past() ? ': Registration & Licensing, the Minister, the Attorney General' : ''); }   // v3.4
+function officeDoorText() { return 'Hold F to go into the KHPA Office' + (save.story.step === 5 ? ' (your KHPA ID)' : ch2Past() ? ': Registration & Licensing, the Minister, the Attorney General' : ''); }   // v3.4
 function officeDoorTextOld() { return save.story.step === 5 ? 'Hold F to visit the KHPA Office' : ch2Past() ? 'Hold F for the KHPA Office: Registration & Licensing, certificates, the Treasury window' : (save.ch4.mower || (save.silver | 0) > 0) ? 'Hold F for the KHPA Office: Registration & Licensing' : 'Hold F to visit the KHPA Office'; }
 function motorMower() { return !!(save.svc && save.svc.op && save.svc.veh && save.ch4.mower); }
 function svcBuy(id) {
-  var S = (V28.services || {})[id]; if (!S || save.svc[id]) return; var price = S.price | 0;
-  if (save.coins < price) { toast(S.name + ': ' + price + ' KC'); return; }
+  var S = (V28.services || {})[id]; if (!S || save.svc[id]) return; var price = S.silver ? 0 : S.price | 0;
+  if (S.silver) {   // v5.2: paid in silver (the operator's certificate: the kupuna's second coin, or credit from an old save)
+    if (save.v52 && save.v52.opCredit && id === 'op') save.v52.opCredit = false;
+    else if ((save.silver | 0) < S.silver) { toast(S.name + ': ' + S.silver + ' silver coin' + (S.silver > 1 ? 's' : '') + ' (the Treasury window trades Kanaka Coin for silver)'); return; }
+    else save.silver = (save.silver | 0) - S.silver;
+  } else if (save.coins < price) { toast(S.name + ': ' + price + ' KC'); return; }
   save.coins -= price; save.svc[id] = true; if (!save.svc.days || typeof save.svc.days !== 'object') save.svc.days = {}; save.svc.days[id] = save.day | 0; persist(); refreshHUD(); renderMenu();
   toast(S.name + ': issued (in the game)' + (id === 'veh' || id === 'op' ? (motorMower() ? ' · your mower has a motor now' : '') : ''));
   if ((id === 'op' || id === 'veh') && motorMower()) roosterSay({ i: 'Ho, da mower get one motor now! Walking speed an\' one wider cut. Shoots!', p: 'The mower has a motor now: walking speed and a wider cut!' }, true, true);
@@ -7487,10 +7481,10 @@ function v28RenderMenu(list) {
   var SV = V28.services || {}, sv = save.svc; if (!sv.seen) { sv.seen = true; persist(); }
   $('menu-layer').textContent = 'KHPA Office · Keawe St'; $('menu-h').textContent = 'Registration & Licensing'; $('menu-sub').textContent = 'Certificates, registrations, records and the Treasury window';
   $('menu-foot').textContent = (V28.note || '') + ' You have ' + save.coins + ' KC and ' + silverText(save.silver | 0) + '.';
-  list.appendChild(menuRow('Identification Certificate', save.khpaId ? 'Issued: your KHPA ID and bus pass.' : 'Issued with your bus pass in Chapter 1.', save.khpaId ? 'In your Bag' : '', null));
+  list.appendChild(menuRow('Identification Certificate', save.khpaId ? 'Issued: your KHPA ID (one silver coin).' : 'Issued in Chapter 1 for one silver coin.', save.khpaId ? 'In your Bag' : '', null));
   ['op', 'veh', 'ves', 'moaReg'].forEach(function (id) { var S = SV[id]; if (!S) return; var have = sv[id];
     var test = id === 'op' && !have && !(save.v51 && save.v51.passed);   // v5.1: the operator's certificate needs the road test first
-    list.appendChild(menuRow(S.name + (have ? '' : ' · ' + S.price + ' KC'), S.desc, have ? 'Issued ✓' + (id === 'veh' && !save.ch4.mower ? ' (you get the mower from Uncle Kalani at Ka Lae)' : '') : id === 'op' && !test ? 'Road test passed ✓' : '', have ? 'View certificate' : test ? 'Take the road test' : 'Apply', !have && !test && save.coins < S.price, function () { if (save.svc[id]) openCert(id); else if (id === 'op' && !(save.v51 && save.v51.passed)) { closeOverlay('menu'); menuKind = null; testStart(); } else svcBuy(id); }, 'data-svc', id)); });
+    list.appendChild(menuRow(S.name + (have ? '' : ' · ' + (S.silver ? opFeeText() : S.price + ' KC')), S.desc, have ? 'Issued ✓' + (id === 'veh' && !save.ch4.mower ? ' (you get the mower from Uncle Kalani at Ka Lae)' : '') : id === 'op' && !test ? 'Road test passed ✓' : '', have ? 'View certificate' : test ? 'Take the road test' : 'Apply', !have && !test && (S.silver ? !opCanPay() : save.coins < S.price), function () { if (save.svc[id]) openCert(id); else if (id === 'op' && !(save.v51 && save.v51.passed)) { closeOverlay('menu'); menuKind = null; testStart(); } else svcBuy(id); }, 'data-svc', id)); });
   list.appendChild(menuRow('Business Registration · Merchandise License', bizOk() ? save.biz.name + ': certificate in order.' : 'File your Hale business paperwork: ' + silverText(V5B.feeSilver || 1) + ' or ' + (V28.bizKC || 25) + ' KC.', '', bizOk() ? 'View certificate' : 'File', false, function () { if (bizOk()) openCert('biz'); else openMenu('biz'); }, 'data-svc', 'biz'));
   var W = SV.wallet || { name: 'KHPA Wallet', desc: '' };
   list.appendChild(menuRow(W.name + (sv.wallet ? '' : ' · free'), W.desc, sv.wallet ? 'In your Bag ✓' : '', sv.wallet ? 'Set up' : 'Set it up', sv.wallet, function () { svcBuy('wallet'); }, 'data-svc', 'wallet'));
@@ -8670,8 +8664,8 @@ function snapIdPhoto() {
 }
 function useIdPhoto() {
   var first = !save.v34.photo; save.v34.photo = { bg: IDP.bg, pose: IDP.pose, day: save.day | 0 }; persist(); closeOverlay('idphoto'); refreshHUD();
-  toast(first ? 'ID photo saved. ' + (save.khpaId ? 'It is on your KHPA ID now (Bag → My KHPA certificates).' : 'Now take it to the counter for your ID and bus pass.') : 'New ID photo saved');
-  if (first && save.story.step === 5) setTimeout(function () { roosterSay({ i: 'Ho, looking sharp! Now da counter, fo\' your ID an\' bus pass.', p: 'Looking sharp! Now to the counter for your ID and bus pass.' }, true, true); }, 600);
+  toast(first ? 'ID photo saved. ' + (save.khpaId ? 'It is on your KHPA ID now (Bag → My KHPA certificates).' : 'Now take it to the counter for your KHPA ID.') : 'New ID photo saved');
+  if (first && save.story.step === 5) setTimeout(function () { roosterSay({ i: 'Ho, looking sharp! Now da counter, fo\' your ID.', p: 'Looking sharp! Now to the counter for your ID.' }, true, true); }, 600);
 }
 $('idp-snap').addEventListener('click', snapIdPhoto);
 $('idp-again').addEventListener('click', function () { IDP.shot = false; renderIdPhoto(); $('idp-snap').focus(); });
@@ -8681,7 +8675,7 @@ $('idp-close').addEventListener('click', function () { closeOverlay('idphoto'); 
 var _certList34 = certList; certList = function () {
   var L = _certList34(), C = V28.certs || {};
   if (licHeld('biz') && !bizOk() && !L.some(function (c) { return c.id === 'biz'; })) L.unshift({ id: 'biz', title: (C.biz || {}).title || 'Merchandise License', holderL: 'Company:', holder: save.biz.name, whatL: 'For Business Activity of:', what: (C.biz || {}).what || 'Lawn care, mulch, methane and greens', day: save.biz.day | 0 });
-  if (save.khpaId) L.unshift({ id: 'id', title: 'Identification Certificate', holderL: 'Holder:', holder: 'Iziah' + (save.crew && save.crew.nick ? ' (' + save.crew.nick + ')' : ''), whatL: 'For:', what: 'KHPA ID and bus pass: the Ko Hawaiʻi Pae ʻĀina buses', day: save.v34.photo ? save.v34.photo.day | 0 : 0 });
+  if (save.khpaId) L.unshift({ id: 'id', title: 'Identification Certificate', holderL: 'Holder:', holder: 'Iziah' + (save.crew && save.crew.nick ? ' (' + save.crew.nick + ')' : ''), whatL: 'For:', what: 'KHPA ID: who you are in the Ko Hawaiʻi Pae ʻĀina community', day: save.v34.photo ? save.v34.photo.day | 0 : 0 });
   return L;
 };
 var _renderCert34 = renderCert; renderCert = function () {
@@ -8724,20 +8718,20 @@ function agPlace() {   // the Attorney General works at his desk here whenever y
 /* ---- the counter, the booth and the board ---- */
 function deskPrompt() {
   var st = save.story.step;
-  if (st < 5) return 'KHPA Clerk · the counter: ID and bus passes, Registration & Licensing';
-  if (st === 5) return save.v34.photo ? 'Hold F for your KHPA ID and bus pass' : 'Hold F: the clerk needs your ID photo first';
+  if (st < 5) return 'KHPA Clerk · the counter: KHPA IDs, Registration & Licensing';
+  if (st === 5) return save.v34.photo ? 'Hold F for your KHPA ID' : 'Hold F: the clerk needs your ID photo first';
   var due = LIC.filter(function (k) { return licHeld(k) && licDue(k); });
   return 'Hold F for Registration & Licensing' + (due.length ? ' · renewals due: ' + due.map(licName).join(', ') : '');
 }
 function deskAct() {
   var st = save.story.step;
-  if (st < 5) { say('offClerk', st === 4 ? 'Aloha! Come back with the kupuna\'s two silver coins and we make your bus pass.' : 'Aloha! The KHPA Office issues the ID and bus pass. Come back when you are ready.'); return; }
+  if (st < 5) { say('offClerk', st === 4 ? 'Aloha! Come back with the kupuna\'s silver coins and we make your KHPA ID.' : 'Aloha! The KHPA Office issues the KHPA ID. Come back when you are ready.'); return; }
   if (st === 5) {
     if (!save.v34.photo) { say('offClerk', 'Aloha! First we need your photo for the ID. The photo booth is over there, by the window.'); return; }
     playCutscene('officeId', function () { setStep(6); setTimeout(function () { toast('Surfers are out at Honoliʻi'); }, 2400); }, 'offClerk'); return;
   }
   if (ch2Past()) openMenu('khpa'); else if (save.ch4.mower || (save.silver | 0) > 0) openMenu('biz');
-  else say('offClerk', 'More KHPA services open after Chapter 2. Your ID and bus pass are in your Bag.');
+  else say('offClerk', 'Your KHPA ID is in your Bag. The Road Inspector is out front for your road test, and more KHPA services open after Chapter 2.');
 }
 function v34Consider(A, consider) {
   if (A.id !== 'office') return;
@@ -8795,7 +8789,7 @@ function agMenu(list) {
   $('menu-layer').textContent = areaAt(px).id === 'office' ? 'KHPA Office' : 'KHPA Reading Room'; $('menu-h').textContent = 'Office of the Attorney General';
   $('menu-sub').textContent = (G.hello || ['Aloha.'])[v.hi % Math.max(1, (G.hello || []).length)];
   $('menu-foot').textContent = 'Advice about the game\'s certificates (game fiction, not legal advice). Renewals are at the counter in the KHPA Office.';
-  var idLine = save.khpaId ? (v.photo ? 'Your ID and bus pass, with your photo. It does not lapse.' : 'Your ID and bus pass. It needs a photo: the booth is in the KHPA Office lobby.') : 'Not yet: the KHPA Office issues it with your bus pass.';
+  var idLine = save.khpaId ? (v.photo ? 'Your KHPA ID, with your photo. It does not lapse.' : 'Your KHPA ID. It needs a photo: the booth is in the KHPA Office lobby.') : 'Not yet: the KHPA Office issues it for one silver coin.';
   list.appendChild(menuRow('License check-up · Identification Certificate', idLine, save.khpaId ? (v.photo ? '✓' : 'photo needed') : '', null));
   LIC.forEach(function (k) { var held = licHeld(k), price = k === 'biz' ? (V28.bizKC || 25) : (((V28.services || {})[k]) || {}).price | 0;
     list.appendChild(menuRow('License check-up · ' + licName(k), held ? licStatus(k) + ' It ' + LIC_WHAT[k].does + '. If it lapses, ' + LIC_WHAT[k].lapse + '.' : 'Not held. It ' + LIC_WHAT[k].does + (price ? ' (' + price + ' KC at the counter).' : '.'), held ? (licValid(k) ? (licDue(k) ? 'renew soon' : '✓') : 'lapsed') : '', null)); });
@@ -8862,7 +8856,7 @@ var _popoStop34 = popoStop; popoStop = function () {
 /* ---- objectives and missions ---- */
 var _objective34 = objective; objective = function () {
   var o = _objective34();
-  if (o && o.id === 'office' && save.story.step === 5 && areaAt(px).id === 'office') return save.v34.photo ? { id: 'officeDesk', ch: o.ch, toast: o.toast, text: 'Get your KHPA ID and bus pass at the counter', target: 'offDesk' } : { id: 'officePhoto', ch: o.ch, toast: o.toast, text: 'Take your ID photo at the photo booth', target: 'offBooth' };
+  if (o && o.id === 'office' && save.story.step === 5 && areaAt(px).id === 'office') return save.v34.photo ? { id: 'officeDesk', ch: o.ch, toast: o.toast, text: 'Get your KHPA ID at the counter', target: 'offDesk' } : { id: 'officePhoto', ch: o.ch, toast: o.toast, text: 'Take your ID photo at the photo booth', target: 'offBooth' };
   return o;
 };
 function v34Missions(out) {
@@ -9722,7 +9716,7 @@ function zwKg(n) { return Math.round(n * 10) / 10; }
 /* ---- the chapter's objective (after Chapter 6) ---- */
 function ch7Objective() {
   var v = save.v40, ch = V40.chapter, A = areaAt(px).id, inZ = A === 'zerowaste';
-  if (!v.met) return { id: 'ch7meet', ch: ch, toast: ch, text: inZ ? 'Talk to the Plant Manager by the door' : 'Visit the Zero-Waste Center, up from the Hilo bus stops, and meet the Plant Manager', target: inZ ? 'zwManager' : A === 'hilo' ? 'zwCenter' : null };
+  if (!v.met) return { id: 'ch7meet', ch: ch, toast: ch, text: inZ ? 'Talk to the Plant Manager by the door' : 'Visit the Zero-Waste Center, up from the Hilo pull-offs, and meet the Plant Manager', target: inZ ? 'zwManager' : A === 'hilo' ? 'zwCenter' : null };
   var N = ZW.piles.length, c = zwCleanedN(), M = zwBagMax();
   if (c < N || v.bag > 0) return { id: 'ch7clean', ch: ch, toast: 'New objective', text: 'Clean up the rubbish at Kaimū and on the Hilo bayfront: piles ' + c + '/' + N + ' · bag ' + v.bag + '/' + M + (v.bag >= M || (c >= N && v.bag) ? ' · empty it at the center or the Puna hub bin' : ''), target: 'zwPile' };
   var goal = V40.sortGoal || 30;
@@ -10009,7 +10003,7 @@ function zwConsider(A, consider) {
   if (A.id === 'hilo') {
     var H = PLACES.zwCenter, d = H.door; consider('zwDoor', H, d.x, d.z, 5, 0.4, 'Hold F to go into the Zero-Waste Center');
     if (v.used.yard == null && v.met) { var Y = PLACES.zwYard; consider('zwYard', Y, Y.x, Y.z, 3.5, 0.5, zwUseReady('yard') ? 'Hold F to lay the glass-sand path and the ash-brick bench' : 'The yard: glass sand and ash bricks from the machines will build a path and a bench here', !zwUseReady('yard')); }
-    if (v.used.bus == null && v.met && (v.out.fuel > 0 || zwRanN())) { var Fu = PLACES.zwFuel; consider('zwFuel', Fu, Fu.x, Fu.z, 3, 0.6, zwUseReady('bus') ? 'Hold F to fuel the Hilo bus with plastic fuel (5 L)' : 'The bus takes 5 L of plastic fuel from the reactor (you have ' + zwKg(v.out.fuel) + ' L)', !zwUseReady('bus')); }
+    if (v.used.bus == null && v.met && (v.out.fuel > 0 || zwRanN())) { var Fu = PLACES.zwFuel; consider('zwFuel', Fu, Fu.x, Fu.z, 3, 0.6, zwUseReady('bus') ? 'Hold F to fuel the Kōkua Lift with plastic fuel (5 L)' : 'The Kōkua Lift takes 5 L of plastic fuel from the reactor (you have ' + zwKg(v.out.fuel) + ' L)', !zwUseReady('bus')); }
   }
   if (A.id === 'puna') { var D = PLACES.zwDrop; consider('zwDrop', D, D.x, D.z, 4.5, 0.4, v.bag ? 'Hold F to empty your rubbish bag into the truck bin (' + v.bag + ' load' + (v.bag === 1 ? '' : 's') + ')' : 'Rubbish drop-off: the truck takes it to the Zero-Waste Center in Hilo', !v.bag); }
   if (A.id === 'puna' || A.id === 'hilo') ZW.piles.forEach(function (p) { if (p.area === A.id && p.on) consider('zwPile', p, p.x, p.z, 3.2, 0.6, full ? 'Your rubbish bag is full (' + zwBagMax() + '/' + zwBagMax() + '): empty it at the center or the Puna hub bin' : 'Hold F to bag the ' + (p.kind === 'nets' ? 'ghost net' : 'washed-up rubbish'), full); });
@@ -10713,7 +10707,9 @@ function v51Chime() { v51Tone(660, 0.18, 'triangle', 0.05); setTimeout(function 
 /* ---- the truck: a pickup made of boxes. Local +z is forward, +x is the driver's (left) side. ---- */
 function v51Lam(c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || 0 }); }
 function makeTruck(o) {
-  var g = new THREE.Group(), body = v51Lam(o.color), dark = v51Lam(0x1c1c20), bedM = v51Lam(0x3a3430);
+  var root = new THREE.Group(), g = new THREE.Group(), body = v51Lam(o.color), dark = v51Lam(0x1c1c20), bedM = v51Lam(0x3a3430);
+  var L = o.lifted ? 0.72 : 0, R = o.lifted ? 0.74 : 0.42, TW = o.lifted ? 1.08 : 0.92;   // v5.2: lift height, tire radius, track
+  g.position.y = L; root.add(g);
   function bx(w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; }
   bx(1.94, 0.46, 5.3, dark, 0, 0.72, 0);                       // chassis and bumpers
   bx(2.0, 0.78, 1.95, body, 0, 1.36, 1.2);                     // cab, below the windows
@@ -10724,24 +10720,41 @@ function makeTruck(o) {
   bx(1.98, 0.08, 2.9, bedM, 0, 1.0, -1.17);                    // bed floor (its top at 1.04)
   bx(0.08, 0.5, 2.9, body, 0.96, 1.29, -1.17); bx(0.08, 0.5, 2.9, body, -0.96, 1.29, -1.17);   // bed sides
   bx(2.0, 0.5, 0.08, body, 0, 1.29, 0.22); bx(2.0, 0.5, 0.08, body, 0, 1.29, -2.6);           // front wall, tailgate (shut)
-  if (o.racks) {   // side racks: wooden stakes and rails, securely attached
-    var wd = v51Lam(0x8a6a45);
-    [-2.55, -1.7, -0.85, 0.15].forEach(function (zz) { bx(0.08, 0.5, 0.08, wd, 0.96, 1.78, zz); bx(0.08, 0.5, 0.08, wd, -0.96, 1.78, zz); });
-    bx(0.07, 0.07, 2.85, wd, 0.96, 2.0, -1.2); bx(0.07, 0.07, 2.85, wd, -0.96, 2.0, -1.2); bx(1.95, 0.07, 0.07, wd, 0, 2.0, -2.6);
-  }
   var hl = v51Lam(0xfff6d8, 0x5a4a20); bx(0.34, 0.14, 0.05, hl, 0.66, 1.18, 3.08); bx(0.34, 0.14, 0.05, hl, -0.66, 1.18, 3.08);
   var tail = v51Lam(0x8a1010, 0x200000); bx(0.24, 0.2, 0.05, tail, 0.78, 1.25, -2.66); bx(0.24, 0.2, 0.05, tail, -0.78, 1.25, -2.66);
   var bl = { L: [], R: [] };
   [1, -1].forEach(function (sd) { [3.07, -2.66].forEach(function (zz) { var m = new THREE.MeshLambertMaterial({ color: 0x7a5418, emissive: 0x000000 }); bx(0.16, 0.12, 0.06, m, sd * 0.9, 1.42, zz); (sd > 0 ? bl.L : bl.R).push(m); }); });
-  var wheels = [], tireG = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14), hubG = new THREE.CylinderGeometry(0.2, 0.2, 0.32, 8), tireM = v51Lam(0x141416), hubM = v51Lam(0xbfbab0);
-  [[0.92, 1.72, 1], [-0.92, 1.72, 1], [0.92, -1.62, 0], [-0.92, -1.62, 0]].forEach(function (w) {
-    var piv = new THREE.Group(), spin = new THREE.Group(); piv.position.set(w[0], 0.42, w[1]); piv.add(spin); g.add(piv);
+  var wheels = [], TWd = o.lifted ? 0.5 : 0.3, tireG = new THREE.CylinderGeometry(R, R, TWd, 18), hubG = new THREE.CylinderGeometry(R * 0.5, R * 0.5, TWd + 0.02, 10), tireM = v51Lam(0x141416), hubM = v51Lam(o.lifted ? 0x2b2b30 : 0xbfbab0);
+  var lugG = o.lifted ? new THREE.BoxGeometry(TWd + 0.04, 0.16, 0.2) : null;
+  [[TW, 1.72, 1], [-TW, 1.72, 1], [TW, -1.62, 0], [-TW, -1.62, 0]].forEach(function (w) {
+    var piv = new THREE.Group(), spin = new THREE.Group(); piv.position.set(w[0], R, w[1]); piv.add(spin); root.add(piv);
     var t = new THREE.Mesh(tireG, tireM); t.rotation.z = Math.PI / 2; spin.add(t); var hb = new THREE.Mesh(hubG, hubM); hb.rotation.z = Math.PI / 2; spin.add(hb);
+    if (lugG) for (var k = 0; k < 12; k++) { var a = k / 12 * Math.PI * 2, lug = new THREE.Mesh(lugG, tireM); lug.position.set(0, Math.cos(a) * R, Math.sin(a) * R); lug.rotation.x = -a; spin.add(lug); }   // mud-tire tread
     wheels.push({ piv: piv, spin: spin, front: !!w[2] });
   });
+  if (o.lifted) {   // what shows under a lifted truck: frame rails, axles, links, shocks; fender flares, step bars and a light bar on top
+    var frame = v51Lam(0x232326), shock = v51Lam(0xd9822b), mb = function (w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); root.add(b); return b; };
+    mb(0.14, 0.18, 5.1, frame, 0.55, L + 0.38, 0); mb(0.14, 0.18, 5.1, frame, -0.55, L + 0.38, 0);
+    [1.72, -1.62].forEach(function (az) { var ax = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, TW * 2, 8), frame); ax.rotation.z = Math.PI / 2; ax.position.set(0, R, az); root.add(ax);
+      var df = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), frame); df.position.set(0, R, az); root.add(df);
+      [0.55, -0.55].forEach(function (sx) { var lk = mb(0.08, 0.08, 1.2, frame, sx, (R + L + 0.38) / 2, az + (az > 0 ? -0.6 : 0.6)); lk.rotation.x = (az > 0 ? 1 : -1) * Math.atan2(L + 0.38 - R, 1.2);
+        var sh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, L + 0.3, 8), shock); sh.position.set(sx * 1.25, R + (L + 0.3) / 2, az + 0.25); sh.rotation.x = 0.18; root.add(sh); }); });
+    [1.72, -1.62].forEach(function (az) { [1, -1].forEach(function (sd) { bx(0.22, 0.12, 1.5, dark, sd * 1.02, 0.95, az); }); });   // fender flares
+    [1, -1].forEach(function (sd) { bx(0.16, 0.12, 1.7, dark, sd * 1.06, 0.45, 0.9); });                                         // step bars
+    bx(1.5, 0.12, 0.14, v51Lam(0xfff6d8, 0x5a4a20), 0, 2.52, 1.9); bx(1.6, 0.06, 0.2, dark, 0, 2.46, 1.9);                    // light bar
+  }
   if (o.text) [1, -1].forEach(function (sd) { var p = paintPanel(o.text, 1.7, 0.34, o.fg || '#f6efdc', o.bg || '#1f3557', 'bold {px}px Georgia'); p.position.set(sd * 1.006, 1.38, 1.2); p.rotation.y = sd * Math.PI / 2; g.add(p); });
-  g.rotation.order = 'YXZ'; g.visible = false; scene.add(g);
-  return { g: g, wheels: wheels, blink: bl, tail: tail, seats: { drv: [0.5, 1.1, 1.05], cab: [[0, 1.1, 1.05], [-0.5, 1.1, 1.05]], bed: [[0.5, 1.04, -0.55], [-0.5, 1.04, -0.55], [0.5, 1.04, -1.85], [-0.5, 1.04, -1.85]] }, figs: [], x: 0, z: 0, h: 0 };
+  root.rotation.order = 'YXZ'; root.visible = false; scene.add(root);
+  var T = { g: root, body: g, wheels: wheels, blink: bl, tail: tail, r: R, lift: L, o: o, seats: { drv: [0.5, 1.1 + L, 1.05], cab: [[0, 1.1 + L, 1.05], [-0.5, 1.1 + L, 1.05]], bed: [[0.5, 1.04 + L, -0.55], [-0.5, 1.04 + L, -0.55], [0.5, 1.04 + L, -1.85], [-0.5, 1.04 + L, -1.85]] }, figs: [], x: 0, z: 0, h: 0 };
+  if (o.racks) truckRacks(T);
+  return T;
+}
+function truckRacks(T) {   // v5.2: side racks (securely attached) and the Kōkua Lift lettering, added when Faith's truck becomes Iziah's
+  if (T.racked) return; T.racked = true; var g = T.body, wd = v51Lam(0x8a6a45);
+  function bx(w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; }
+  [-2.55, -1.7, -0.85, 0.15].forEach(function (zz) { bx(0.08, 0.5, 0.08, wd, 0.96, 1.78, zz); bx(0.08, 0.5, 0.08, wd, -0.96, 1.78, zz); });
+  bx(0.07, 0.07, 2.85, wd, 0.96, 2.0, -1.2); bx(0.07, 0.07, 2.85, wd, -0.96, 2.0, -1.2); bx(1.95, 0.07, 0.07, wd, 0, 2.0, -2.6);
+  if (T.o.liftText) [1, -1].forEach(function (sd) { var p = paintPanel(T.o.liftText, 1.7, 0.34, '#f4d35e', '#22361f', 'bold {px}px Georgia'); p.position.set(sd * 1.006, 1.38, 1.2); p.rotation.y = sd * Math.PI / 2; g.add(p); });
 }
 // A seated rider: a simple figure that fits on the bench or the bed floor (keiki are smaller)
 function seatFig(d, kid) {
@@ -10763,9 +10776,10 @@ function truckSeat(T, kind, i, d, kid) {   // put a seated figure on a seat: 'dr
 function truckClear(T) { T.figs.forEach(function (f) { T.g.remove(f); }); T.figs = []; }
 function truckPlace(T, x, z, h) { T.x = x; T.z = z; T.h = h; var y = groundY(x, z); T.g.position.set(x, y, z); T.g.rotation.set(0, h, 0); T.g.visible = true; }
 function v51Truck(id) {
+  if (id === 'lift' || id === 'iziah') id = 'faith';   // v5.2: Faith's lifted truck becomes Iziah's, the Kōkua Lift
   if (DRV.trucks[id]) return DRV.trucks[id];
-  var o = id === 'faith' ? { color: 0x2f7f86 } : id === 'test' ? { color: 0xe8e6df, text: 'KHPA ROAD TEST', fg: '#f6efdc', bg: '#1f3557' } : { color: 0x3f6b3a, racks: true, text: 'KŌKUA LIFT · KAUHALE', fg: '#f4d35e', bg: '#22361f' };
-  return (DRV.trucks[id] = makeTruck(o));
+  var o = id === 'faith' ? { color: 0x2f7f86, lifted: true, liftText: 'KŌKUA LIFT' } : id === 'test' ? { color: 0xe8e6df, text: 'KHPA ROAD TEST', fg: '#f6efdc', bg: '#1f3557' } : { color: id.color || 0xe8e6df, lifted: !!id.lifted };
+  var T = makeTruck(o); if (typeof id === 'string') DRV.trucks[id] = T; if (id === 'faith' && save.v52 && save.v52.truck) truckRacks(T); return T;
 }
 var IZ_LOOK = { shirt: '#2f6b3a', pants: '#2b2b30', hair: '#1d1410' };
 var FAITH_LOOK = (STORY && STORY.npcs && STORY.npcs.faith) || { shirt: '#7b2d4b', pants: '#7b2d4b', hair: '#1d1410', longHair: true };
@@ -10838,7 +10852,7 @@ function drvUI() {
     '<div id="drv-pad"></div><div id="drv-keys" class="panel"></div>' +
     '<div id="drv-card" class="panel" role="dialog" aria-modal="true" aria-labelledby="drv-card-h" hidden><h2 id="drv-card-h"></h2><div id="drv-card-b"></div><div class="row" id="drv-card-btns"></div></div>';
   document.body.appendChild(root);
-  $('drv-quit').addEventListener('click', function () { if (DRV.mode === 'ride') rideSkip(); else drvPause(true); });
+  $('drv-quit').addEventListener('click', function () { if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.skip(); } else if (DRV.mode === 'ride') rideSkip(); else drvPause(true); });
   DRV.ui = root; return root;
 }
 function drvText(id, t) { var el = $(id); if (el && el.textContent !== t) el.textContent = t; }
@@ -10874,7 +10888,7 @@ function drvPad(mode) {
     DRV.tk.act = o('Shaka', 132, 18, 84, function () { drvAction(); });
     DRV.tk.sl = o('◀', 132, lefty ? 112 : 200, 62, function () { drvSignal(-1); }); DRV.tk.sr = o('▶', 132, lefty ? 200 : 112, 62, function () { drvSignal(1); });
   }
-  var T = DRV.tk; T.on = true; host.hidden = false; var drive = mode !== 'ride';
+  var T = DRV.tk; T.on = true; host.hidden = false; var drive = mode !== 'ride' && mode !== 'trip';
   T.stick.show(drive); T.go.show(drive); T.brake.show(drive); T.sl.show(mode === 'test'); T.sr.show(mode === 'test');
   T.act.show(mode !== 'lift'); T.act.setLabel(mode === 'test' ? 'Park' : 'Shaka');
   var s = $('stick'); if (s) s.classList.add('tk-hide');
@@ -10895,17 +10909,17 @@ function truckSpot(x, z, h) {   // the nearest place the whole truck fits
 }
 function drvBegin(mode, T, x, z, h) {
   drvUI(); DRV.on = true; DRV.mode = mode; DRV.truck = T; DRV.x = x; DRV.z = z; DRV.h = h; DRV.v = 0; DRV.st = 0; DRV.hold = 0; DRV.t = 0; DRV.sig = 0; DRV.blink = 0;
-  DRV.paused = false; DRV.card = false; DRV.say = null; DRV.bumpT = 0; DRV.cam = null; DRV.later = []; DRV.y = groundY(x, z); truckPlace(T, x, z, h);
+  DRV.paused = false; DRV.card = false; DRV.say = null; DRV.bumpT = 0; DRV.cam = null; DRV.later = []; DRV.camShot = null; DRV.camFix = null; DRV.y = groundY(x, z); truckPlace(T, x, z, h);
   player.visible = false; if (rooster && rooster.g) rooster.g.visible = false; keys = {}; if (typeof clearLook === 'function') clearLook(); hideShaka();
   document.body.classList.add('flying', 'driving'); DRV.ui.hidden = false; $('drv-say').hidden = true; drvCardClose(); $('drv-side').hidden = true;
-  drvText('drv-quit', mode === 'ride' ? 'Skip ride' : 'Pause'); drvPad(mode);
-  drvText('drv-keys', mode === 'ride' ? 'F or Space: shaka · 1 / 2: answer · Esc: skip the ride'
+  drvText('drv-quit', mode === 'ride' || mode === 'trip' ? 'Skip ride' : 'Pause'); drvPad(mode);
+  drvText('drv-keys', mode === 'trip' ? 'F or Space: pick up / shaka · 1 / 2: answer · Esc: skip the ride' : mode === 'ride' ? 'F or Space: shaka · 1 / 2: answer · Esc: skip the ride'
     : mode === 'test' ? 'W/S or ↑/↓: go and brake (hold to reverse) · A/D or ←/→: steer · Q / E: signal · F: park · Esc: pause'
       : 'W/S or ↑/↓: go and brake (hold to reverse) · A/D or ←/→: steer · Esc: pause');
   px = x; pz = z; heading = h;
 }
 function drvEnd(exit) {
-  if (!DRV.on) return; DRV.on = false; DRV.mode = ''; DRV.say = null; drvCardClose();
+  if (!DRV.on) return; DRV.on = false; DRV.mode = ''; DRV.say = null; DRV.camShot = null; DRV.camFix = null; DRV.hook = null; drvCardClose();
   document.body.classList.remove('flying', 'driving'); if (DRV.ui) DRV.ui.hidden = true; if (DRV.arrow) DRV.arrow.visible = false;
   var s = $('stick'); if (s) s.classList.remove('tk-hide'); if (DRV.tk) { DRV.tk.on = false; DRV.tk.stick.reset(); }
   if (exit) { var fs = freeSpot(exit.x, exit.z); px = fs.x; pz = fs.z; heading = exit.face || 0; }
@@ -10918,13 +10932,13 @@ function drvPause(on) {
   if (on) { DRV.paused = true; drvCard('Paused', '<p>' + (DRV.mode === 'test' ? 'The Road Inspector waits.' : 'The riders wait.') + '</p>', [{ t: 'Keep driving', go: function () { DRV.paused = false; } }, { t: DRV.mode === 'test' ? 'End the test' : 'End the run', go: function () { DRV.paused = false; if (DRV.mode === 'test') testQuit(); else liftFinish(true); } }]); }
 }
 function drvSignal(d) { if (DRV.mode !== 'test') return; DRV.sig = DRV.sig === d ? 0 : d; DRV.blink = 0; if (DRV.T) { if (d < 0) DRV.T.chk.L = true; else DRV.T.chk.R = true; } }
-function drvAction() { if (!DRV.on || DRV.paused || DRV.card) return; if (DRV.mode === 'ride') rideAction(); else if (DRV.mode === 'test') testPark(); }
+function drvAction() { if (!DRV.on || DRV.paused || DRV.card) return; if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.act(); } else if (DRV.mode === 'ride') rideAction(); else if (DRV.mode === 'test') testPark(); }
 function drvKey(e) {   // keydown while driving (steering keys are kept in keys[] by the caller)
   var a = document.activeElement, onBtn = a && a.tagName === 'BUTTON' && DRV.ui && DRV.ui.contains(a);
   if (e.repeat) return true;
   if (DRV.card) { if (e.code === 'Escape') { var b = $('drv-card-btns').querySelector('button'); if (b) b.click(); } return onBtn && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab'); }
   if (onBtn && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab')) return true;   // let the focused button take it
-  if (e.code === 'Escape') { if (DRV.mode === 'ride') rideSkip(); else drvPause(true); }
+  if (e.code === 'Escape') { if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.skip(); } else if (DRV.mode === 'ride') rideSkip(); else drvPause(true); }
   else if (e.code === 'Digit1' || e.code === 'Numpad1') drvChoose(0);
   else if (e.code === 'Digit2' || e.code === 'Numpad2') drvChoose(1);
   else if (e.code === 'KeyQ') drvSignal(-1);
@@ -10978,19 +10992,26 @@ function drvPose(dt) {
   var yc = groundY(V.x, V.z), yf = groundY(V.x + f.x * 1.8, V.z + f.z * 1.8), yb = groundY(V.x - f.x * 1.7, V.z - f.z * 1.7), yl = groundY(V.x - r.x * 0.9, V.z - r.z * 0.9), yr = groundY(V.x + r.x * 0.9, V.z + r.z * 0.9);
   V.y = Math.max(yc, (yf + yb) / 2); T.x = V.x; T.z = V.z; T.h = V.h;
   T.g.position.set(V.x, V.y, V.z); T.g.rotation.set(-Math.atan2(yf - yb, 3.5), V.h, Math.atan2(yl - yr, 1.8)); T.g.visible = true;
-  T.wheels.forEach(function (w) { w.spin.rotation.x += V.v * dt / 0.42; if (w.front) w.piv.rotation.y = -V.st * 0.5; });
+  T.wheels.forEach(function (w) { w.spin.rotation.x += V.v * dt / (T.r || 0.42); if (w.front) w.piv.rotation.y = -V.st * 0.5; });
   V.blink += dt; var on = V.sig && (V.blink % 0.8) < 0.4;
   if (V.sig && Math.floor((V.blink - dt) / 0.4) !== Math.floor(V.blink / 0.4)) v51Tone(on ? 1400 : 1100, 0.03, 'square', 0.02);
   T.blink.L.forEach(function (m) { m.emissive.setHex(on && V.sig < 0 ? 0xffa020 : 0x000000); }); T.blink.R.forEach(function (m) { m.emissive.setHex(on && V.sig > 0 ? 0xffa020 : 0x000000); });
   T.tail.emissive.setHex(V.brake || V.v < -0.2 ? 0xc01010 : 0x200000);
 }
+var CAMS = {   // v5.2 the camera program's angles: back (behind the truck; negative is ahead), up, side (right), look ahead
+  chase: { b: 9.6, u: 4.6, s: 0, la: 6 }, ride: { b: 8.2, u: 3.5, s: 1.1, la: 6 }, front: { b: -10.5, u: 1.7, s: -2.6, la: 0 },
+  side: { b: 0.6, u: 2.3, s: 7.8, la: 2.5 }, high: { b: 16, u: 11, s: 4, la: 9 }, low: { b: 6.5, u: 1.1, s: -2.2, la: 7 } };
 function drvCamera(dt) {   // a chase camera on a spring; the ride sits a little to the passenger side, like riding along
-  var V = DRV; if (!V.on) return; var f = fwdOf(V.h), r = rightOf(V.h), ride = V.mode === 'ride', back = ride ? 8.2 : 9.6, up = ride ? 3.5 : 4.3, side = ride ? 1.1 : 0;
-  var tx = V.x - f.x * back + r.x * side, tz = V.z - f.z * back + r.z * side, ty = V.y + up;
+  var V = DRV; if (!V.on) return;
   if (!V.cam) V.cam = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z };
-  var C = V.cam, k = 1 - Math.exp(-dt * 3.4), kl = 1 - Math.exp(-dt * 6);
-  C.x += (tx - C.x) * k; C.z += (tz - C.z) * k; C.y += (ty - C.y) * k; C.y = Math.max(C.y, groundY(C.x, C.z) + 1.6);
-  var lx = V.x + f.x * 6, lz = V.z + f.z * 6, ly = V.y + 1.4; C.lx += (lx - C.lx) * kl; C.ly += (ly - C.ly) * kl; C.lz += (lz - C.lz) * kl;
+  var C = V.cam, k = 1 - Math.exp(-dt * (V.camShot ? 2.4 : 3.4)), kl = 1 - Math.exp(-dt * 6), tx, ty, tz, lx, ly, lz;
+  if (V.camFix) { var F = V.camFix; tx = F.x; ty = F.y; tz = F.z; lx = F.lx; ly = F.ly; lz = F.lz; }   // a fixed framing (waving at the pull-off)
+  else {
+    var f = fwdOf(V.h), r = rightOf(V.h), A = CAMS[V.camShot] || (V.mode === 'ride' ? CAMS.ride : CAMS.chase), up = A.u + (V.truck && V.truck.lift ? 0.4 : 0);
+    tx = V.x - f.x * A.b + r.x * A.s; tz = V.z - f.z * A.b + r.z * A.s; ty = V.y + up; lx = V.x + f.x * A.la; lz = V.z + f.z * A.la; ly = V.y + 1.4 + (V.truck && V.truck.lift ? 0.5 : 0);
+  }
+  C.x += (tx - C.x) * k; C.z += (tz - C.z) * k; C.y += (ty - C.y) * k; C.y = Math.max(C.y, groundY(C.x, C.z) + 0.9);
+  C.lx += (lx - C.lx) * kl; C.ly += (ly - C.ly) * kl; C.lz += (lz - C.lz) * kl;
   setCam(C.x, C.y, C.z, C.lx, C.ly, C.lz);
 }
 function drvArrow(tx, tz) {
@@ -11007,13 +11028,13 @@ function drvLater(secs, fn) { (DRV.later = DRV.later || []).push({ t: secs, fn: 
 function drvTick(dt, inp) {
   if (!DRV.on || DRV.paused || DRV.card) return; DRV.t += dt; DRV.bumpT = Math.max(0, DRV.bumpT - dt); drvSayTick(dt);
   if (DRV.later && DRV.later.length) { var due = []; DRV.later = DRV.later.filter(function (q) { q.t -= dt; if (q.t <= 0) { due.push(q.fn); return false; } return true; }); due.forEach(function (fn) { if (DRV.on) fn(); }); }
-  if (DRV.mode === 'ride') rideTick(dt); else if (DRV.mode === 'test') { var TT = DRV.T; if (TT && (TT.crit || TT.end)) { DRV.v = 0; DRV.brake = true; } else drvPhysics(dt, TT && TT.phase === 'check' ? { s: inp.s, t: Math.min(0, inp.t) } : inp, 14); if (DRV.on) testTick(dt, inp); } else if (DRV.mode === 'lift') { drvPhysics(dt, inp, V51.lift.top || 17); if (DRV.on) liftTick(dt); }
+  if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.tick(dt, inp); } else if (DRV.mode === 'ride') rideTick(dt); else if (DRV.mode === 'test') { var TT = DRV.T; if (TT && (TT.crit || TT.end)) { DRV.v = 0; DRV.brake = true; } else drvPhysics(dt, TT && TT.phase === 'check' ? { s: inp.s, t: Math.min(0, inp.t) } : inp, 14); if (DRV.on) testTick(dt, inp); } else if (DRV.mode === 'lift') { drvPhysics(dt, inp, V51.lift.top || 17); if (DRV.on) liftTick(dt); }
   if (!DRV.on) return; drvPose(dt); px = DRV.x; pz = DRV.z; heading = DRV.h; drvHUD();
 }
 function drvHUD() {
   var mph = Math.round(Math.abs(DRV.v) * 2.237), sp = $('drv-speed');
   if (sp) { drvText('drv-speed', mph + ' mph' + (DRV.v < -0.2 ? ' · R' : '')); sp.classList.toggle('over', DRV.mode === 'test' && Math.abs(DRV.v) > (V51.test.limit || 11.2) + 0.9); }
-  if (DRV.mode === 'ride') rideHUD(); else if (DRV.mode === 'test') testHUD(); else if (DRV.mode === 'lift') liftHUD();
+  if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.hud(); } else if (DRV.mode === 'ride') rideHUD(); else if (DRV.mode === 'test') testHUD(); else if (DRV.mode === 'lift') liftHUD();
 }
 function v51RigTick(dt) {   // roadside people: wave (shaka) when a truck is near
   DRV.people.forEach(function (P) {
@@ -11119,7 +11140,7 @@ function rideLoaded(helped) {
   var R = DRV.R, S = RD.stop; if (R.stop === 'loaded' || R.stop === 'done') return; R.stop = 'loaded'; R.goT = 0; R.helped = helped; save.v51.met[S.id] = true;
   var g = helped ? v51Trust(RD.help || 2) : 0; R.gain += g; persist();
   v51Drop(R.people[S.id]); R.people[S.id] = null; truckSeat(DRV.truck, 'cab', 0, S);
-  R.boxes.forEach(function (B, i) { scene.remove(B.m); var b = box(0.55, 0.38, 0.42, 0xd9a632); b.position.set(0, 1.23, -0.9 - i * 0.75); DRV.truck.g.add(b); DRV.truck.figs.push(b); });
+  R.boxes.forEach(function (B, i) { scene.remove(B.m); var b = box(0.55, 0.38, 0.42, 0xd9a632); b.position.set(0, 1.23 + (DRV.truck.lift || 0), -0.9 - i * 0.75); DRV.truck.g.add(b); DRV.truck.figs.push(b); });
   drvSay(S.name, helped ? S.thanks : S.alone, null, 4); if (g) toast('Helped ' + S.name + ' · community trust +' + g, true); if (helped) v51Chime();
 }
 function rideAlone() { var R = DRV.R; R.boxes.forEach(function (B) { if (B.t < 0) { B.t = 0; B.f = { x: B.m.position.x, y: B.m.position.y, z: B.m.position.z }; } }); R.boxN = R.boxes.length; }
@@ -11274,7 +11295,7 @@ function testDone() {
   (RT51.items || []).forEach(function (it) { var s = T.items[it.id]; li += '<li>' + (s.n ? '✗ ' : '✓ ') + v51Esc(it.name) + (s.n ? ' (' + s.n + ' fault' + (s.n > 1 ? 's' : '') + ')' : '') + '</li>'; });
   if (pass) { save.v51.passed = true; save.v51.passDay = save.day | 0; persist(); }
   var b = pass ? [{ t: 'Get my certificate', go: function () { testFinish(true); } }] : [{ t: 'Try again', go: function () { testFinish(false); testStart(); } }, { t: 'Done for now', go: function () { testFinish(false); } }];
-  drvCard(pass ? 'You passed the road test' : 'Not this time', '<p>' + v51Esc(pass ? RTL.pass : T.crit ? RTL.noYield : RTL.fail) + '</p><ul>' + li + '</ul><p class="drv-dim">Faults ' + n + ' (up to ' + (RT51.faults || 3) + ' to pass).' + (pass ? ' Fee: ' + S.price + ' KC at the counter.' : ' Retakes are free.') + '</p>', b);
+  drvCard(pass ? 'You passed the road test' : 'Not this time', '<p>' + v51Esc(pass ? RTL.pass : T.crit ? RTL.noYield : RTL.fail) + '</p><ul>' + li + '</ul><p class="drv-dim">Faults ' + n + ' (up to ' + (RT51.faults || 3) + ' to pass).' + (pass ? ' Fee: ' + opFeeText() + '.' : ' Retakes are free.') + '</p>', b);
 }
 function testFinish(pass) {
   var C = DRV.course, p = testStartPt(); if (C) C.cones.forEach(function (c) { c.g.visible = false; }); DRV.cones = null;
@@ -11282,16 +11303,16 @@ function testFinish(pass) {
   var T = DRV.truck; drvEnd({ x: p.x + 0, z: p.z + 3.4, face: Math.PI }); if (T) { truckClear(T); truckPlace(T, p.x, p.z, p.h); } v51Parked(0); if (DRV.insp) DRV.insp.g.visible = true;
   if (pass) testPay();
 }
-function testPay() {   // the certificate fee is paid once you pass; svcBuy issues it (and starts its term)
-  if (save.svc.op) return; var S = (V28.services || {}).op || { price: 15 };
-  if (save.coins < (S.price | 0)) { toast('Road test passed! Bring ' + S.price + ' KC to the Road Inspector or the counter for your certificate.'); return; }
+function testPay() {   // the certificate fee (one silver coin, v5.2) is paid once you pass; svcBuy issues it (and starts its term)
+  if (save.svc.op) return;
+  if (!opCanPay()) { toast('Road test passed! Bring one silver coin to the Road Inspector or the counter for your certificate (the Treasury window trades Kanaka Coin for silver).'); return; }
   svcBuy('op'); if (save.svc.op) setTimeout(function () { if (!DRV.on && !cs) openCert('op'); }, 600);
 }
 function testQuit() { if (DRV.T) DRV.T.end = true; testFinish(false); toast('Road test ended. The Road Inspector is by the test truck on Keawe St whenever you are ready.'); }
 
 /* ============================== THE KŌKUA LIFT ============================== */
 var LF = V51.lift || {}, LFL = LF.lines || {};
-function liftOpen() { return (save.story.step | 0) >= 11 || !!(save.kauhale && save.kauhale.met); }
+function liftOpen() { return ((save.story.step | 0) >= 10 || !!(save.kauhale && save.kauhale.met)) && !!(save.v52 && save.v52.truck); }   // v5.2: with Iziah's own truck (from Faith)
 var LHOME = null;
 function liftHome() { if (LHOME) return LHOME; var S = PLACES.kauhaleStand; if (!S) return null; var q = at(S, -9, 3), h = S.face + Math.PI / 2, fs = truckSpot(q.x, q.z, h); return (LHOME = { x: fs.x, z: fs.z, h: h }); }
 function liftDrops() {
@@ -11314,7 +11335,7 @@ function liftStart() {
   if (DRV.on || cs) return false; if (!liftOpen()) return false;
   if (!licHeld('op')) { toast('The Kōkua Lift needs a Motor Vehicle Operator\'s Certificate: take the road test at the KHPA Office on Keawe St'); return false; }
   if (!licValid('op')) { toast('Your Motor Vehicle Operator\'s Certificate has lapsed: renew it at the KHPA Office'); return false; }
-  var h = liftHome(); if (!h) return false; var T = v51Truck('lift'); truckClear(T); DRV.izFig = truckSeat(T, 'drv', 0, IZ_LOOK);
+  var T = v51Truck('lift'), h = T.parked && T.area === 'hilo' ? { x: T.x, z: T.z, h: T.h } : liftHome(); if (!h) return false; truckClear(T); DRV.izFig = truckSeat(T, 'drv', 0, IZ_LOOK);
   liftDrops(); drvBegin('lift', T, h.x, h.z, h.h);
   var L = DRV.L = { time: LF.secs || 150, spots: liftSpots(), wait: [], load: [], seats: { cab: [], bed: [] }, done: 0, people: 0, gain: 0, kc: 0, lumber: 0, boost: 0, fund: 0, bumped: false, seed: 7 + save.v51.lift.runs * 31, queue: [], next: 0, combo: 0, best: [] };
   L.queue = liftPool(L); for (var i = 0; i < (LF.waiting || 4); i++) liftSpawn();
@@ -11376,6 +11397,7 @@ function liftDeliver(off, D) {
     if (L.gain < (LF.trustMax || 8)) L.gain += v51Trust(Math.min(LF.trustPer || 1, (LF.trustMax || 8) - L.gain));
     if (DRV.t - r.t0 < (LF.quick || 35)) { kc += LF.quickKC || 2; L.time += 3; msgs.push(LFL.quick || 'Quick drop!'); }
     if (r.smooth) { kc += LF.smoothKC || 2; msgs.push(LFL.smooth || 'Smooth ride!'); }
+    if (D.id === 'build' && save.v52) { var hp = save.v52.helpers; if (hp.indexOf(r.g.name) < 0) hp.push(r.g.name); if (hp.length > 8) hp.shift(); }   // v5.2: they raise the next home
     if (D.id === 'build' && H.build && L.lumber < H.build.max) { var lb = Math.min(H.build.lumber || 1, H.build.max - L.lumber); L.lumber += lb; save.lumber = (save.lumber | 0) + lb; }
     if (D.id === 'farm' && H.farm && L.boost < H.farm.max) { var bs = Math.min(H.farm.boost || 40, H.farm.max - L.boost); L.boost += bs; save.village.boost = (save.village.boost || 0) + bs; }
     if (D.id === 'stand' && H.stand && L.fund < H.stand.max) { var fd = Math.min(H.stand.fund || 4, H.stand.max - L.fund); L.fund += fd; save.village.fund = (save.village.fund | 0) + fd; }
@@ -11413,14 +11435,14 @@ function liftFinish(quit) {
 }
 function liftClose() {
   var L = DRV.L; if (L) { L.wait.forEach(function (w) { v51Drop(w.P); scene.remove(w.ring); }); } var D = DRV.drops; if (D) for (var k in D) { D[k].ring.visible = false; D[k].tag.visible = false; }
-  var T = DRV.truck, h = liftHome(); DRV.L = null; var r = h ? rightOf(h.h) : { x: 0, z: 0 }; drvEnd(h ? { x: h.x + r.x * 2.6, z: h.z + r.z * 2.6, face: h.h } : null); if (T && h) { truckClear(T); truckPlace(T, h.x, h.z, h.h); }
+  var T = DRV.truck, h = liftHome(); DRV.L = null; var r = h ? rightOf(h.h) : { x: 0, z: 0 }; drvEnd(h ? { x: h.x + r.x * 2.6, z: h.z + r.z * 2.6, face: h.h } : null); if (T && h) { truckClear(T); truckPlace(T, h.x, h.z, h.h); if (save.v52) { save.v52.park = { area: 'hilo', x: h.x, z: h.z, h: h.h }; persist(); } }
 }
 
 /* ---- the parked trucks, the Road Inspector, and their prompts ---- */
 function v51Parked(dt) {
   var A = areaAt(px).id;
-  var F = DRV.trucks.faith || (rideReady() ? v51Truck('faith') : null);
-  if (F && !(DRV.on && DRV.truck === F) && !DRV.leave) {
+  var F = (save.v52 && save.v52.truck) ? null : DRV.trucks.faith || (rideReady() ? v51Truck('faith') : null);
+  if (F && !(DRV.on && DRV.truck === F) && !DRV.leave && !F.held) {
     if (rideReady() && A === 'puna') { if (!F.parked) { var P = ridePaths(), a = pathPt(P.puna, 0); truckClear(F); truckSeat(F, 'drv', 0, FAITH_LOOK); truckPlace(F, a.x, a.z, pathHead(P.puna, 0)); F.parked = true; } }
     else if (F.parked) { F.g.visible = false; F.parked = false; }
   }
@@ -11432,18 +11454,17 @@ function v51Parked(dt) {
     var TT = v51Truck('test'); if (!TT.parked) { var p = testStartPt(); truckPlace(TT, p.x, p.z, p.h); TT.parked = true; }
     if (!DRV.insp) { var p2 = testStartPt(); DRV.insp = v51People({ name: RT51.inspector || 'Road Inspector', shirt: '#f2f0ea', pants: '#1f3557', hair: '#2a2220', head: 'cap' }, 1, -1, p2.x - 3.4, p2.z + 3.2, Math.PI / 2 + 0.6, RT51.inspector || 'Road Inspector'); DRV.insp.waveR = 0; }
   }
-  if (liftOpen() && A === 'hilo' && !(DRV.on && DRV.mode === 'lift')) { var LT = v51Truck('lift'); if (!LT.parked) { var h = liftHome(); if (h) { truckPlace(LT, h.x, h.z, h.h); LT.parked = true; } } }
 }
 FRAME_HOOKS.push(function (dt) { if (!started) return; v51Parked(Math.min(dt, 0.1)); if (!DRV.on) v51RigTick(dt); });
 var _v30Consider51 = v30Consider; v30Consider = function (A, consider) {
   _v30Consider51(A, consider); if (DRV.on) return;
   if (A.id === 'hilo' && save.khpaId && DRV.insp) {
     var I = DRV.insp, S = (V28.services || {}).op || { price: 15 };
-    if (!save.svc.op) consider('roadTest', DRV.insp, I.x, I.z, 3.2, 0.4, save.v51.passed ? 'Hold F to pay the ' + S.price + ' KC fee for your Motor Vehicle Operator\'s Certificate (road test passed)' : 'Hold F: road test with the Road Inspector (Motor Vehicle Operator\'s Certificate)');
+    if (!save.svc.op) consider('roadTest', DRV.insp, I.x, I.z, 3.2, 0.4, save.v51.passed ? 'Hold F to pay ' + opFeeText() + ' for your Motor Vehicle Operator\'s Certificate (road test passed)' : 'Hold F: road test with the Road Inspector (Motor Vehicle Operator\'s Certificate)');
     else consider('roadTestTalk', DRV.insp, I.x, I.z, 3.2, 0.3, licValid('op') ? 'Talk with the Road Inspector' : 'Road Inspector: your certificate has lapsed (renew at the counter)');
   }
-  if (A.id === 'hilo' && liftOpen() && DRV.trucks.lift && DRV.trucks.lift.parked) {
-    var LT = DRV.trucks.lift; consider('kokuaLift', LT, LT.x, LT.z, 4.2, 0.4, !licHeld('op') ? 'Kōkua Lift: pass the road test at the KHPA Office first' : !licValid('op') ? 'Kōkua Lift: renew your operator\'s certificate at the KHPA Office' : 'Hold F to drive the Kōkua Lift (pick up helpers for the kauhale)');
+  if (A.id === 'hilo' && liftOpen() && DRV.trucks.faith && DRV.trucks.faith.parked && DRV.trucks.faith.area === 'hilo') {
+    var LT = DRV.trucks.faith; consider('kokuaLift', LT, LT.x, LT.z, 4.2, 0.4, !licHeld('op') ? 'Kōkua Lift: pass the road test at the KHPA Office first' : !licValid('op') ? 'Kōkua Lift: renew your operator\'s certificate at the KHPA Office' : 'Hold F to drive the Kōkua Lift (pick up helpers for the kauhale)');
   }
 };
 var _v30Act51 = v30Act; v30Act = function (t) {
@@ -11457,7 +11478,7 @@ ACT_VERB.roadTest = 'Drive'; ACT_VERB.roadTestTalk = 'Talk'; ACT_VERB.kokuaLift 
 var _blocked51 = blocked; blocked = function () { return DRV.on || _blocked51(); };
 var _missions51 = missions; missions = function () {
   var out = _missions51();
-  if (save.khpaId && !save.svc.op) out.push({ text: save.v51.passed ? 'Road test passed: pay the fee for your Motor Vehicle Operator\'s Certificate (Road Inspector, Keawe St, Hilo)' : 'Road test with the Road Inspector on Keawe St, Hilo: earn your Motor Vehicle Operator\'s Certificate', done: false });
+  if (save.khpaId && !save.svc.op) out.push({ text: save.v51.passed ? 'Road test passed: pay ' + opFeeText() + ' for your Motor Vehicle Operator\'s Certificate (Road Inspector, Keawe St, Hilo)' : 'Road test with the Road Inspector on Keawe St, Hilo: earn your Motor Vehicle Operator\'s Certificate', done: false });
   if (liftOpen()) out.push({ text: 'Kōkua Lift (the kauhale, Hilo): bring helpers to the kauhale' + (save.v51.lift.runs ? ' · best ' + save.v51.lift.best + ' groups' : ''), done: false });
   return out;
 };
@@ -11466,6 +11487,337 @@ DEBUG_EXTRA.push({ DRV: DRV, V51: V51, rideStart: rideStart, rideSkip: rideSkip,
   drvCardBtn: function (i) { var b = $('drv-card-btns') && $('drv-card-btns').querySelectorAll('button')[i | 0]; if (b) b.click(); return !!b; }, zKam: zKam, zKeawe: zKeawe, licValid: licValid, liftSpawn: liftSpawn,
   drvFoot: drvFoot, truckSpot: truckSpot, testStartPt: testStartPt, liftHome: liftHome, liftSpots: liftSpots, walkable: walkable, onRoad: onRoad, groundY: groundY, pathPt: pathPt, pathHead: pathHead, v51Parked: v51Parked, cols51: function () { return colliders; },
   blockedNow: function () { return blocked(); }, touch51: touch, act51: function (t) { act(t); }, targets51: function () { var out = []; v30Consider(areaAt(px), function (type, obj, x, z, r, pr, text) { out.push({ type: type, text: text, x: x, z: z }); }); return out; } });
+/* ============================== v5.2 NO BUSES: rides, Faith's truck, driving between towns, raising the kauhale homes ============================== */
+// Solo's call: buses are pointless. Every old stop is a pull-off. Until Iziah has wheels you wave from the shoulder and somebody
+// you know stops (the more community trust, the sooner); each ride is a short drive with talk story, the cloud hop, and the drive
+// in. In Chapter 3 Faith gives Iziah her lifted truck (then hitches home herself); from then on he drives every trip, with a
+// camera program on the road, and can pull over for people waiting. The kauhale homes go up in a cutscene with the helpers you
+// brought in the Kōkua Lift. The kupuna's two silver coins pay for the KHPA ID and the Motor Vehicle Operator's Certificate.
+// Saved in save.v52. The trucks and the driving loop are in on-the-road.js (DRV, mode 'trip' uses DRV.hook).
+var V52 = (STORY && STORY.v52) || { passes: [{ trust: 0, n: 1 }], passers: [0xe8e6df], drivers: [], handover: [], pickups: { chance: 0, riders: [] }, homes: {} };
+function v52Norm() {
+  var v = save.v52; if (!v || typeof v !== 'object') v = save.v52 = {};
+  v.truck = !!v.truck; v.idSilver = v.idSilver | 0; if (!Array.isArray(v.helpers)) v.helpers = []; if (!v.talked || typeof v.talked !== 'object' || Array.isArray(v.talked)) v.talked = {};
+  if (typeof v.pickDay !== 'number') v.pickDay = -1; ['picks', 'rides', 'drives', 'given'].forEach(function (k) { v[k] = v[k] | 0; });
+  if (v.opCredit == null) v.opCredit = !!(save.khpaId && !v.idSilver && !(save.svc && save.svc.op));   // an old save paid both coins for the old bus pass
+  v.opCredit = !!v.opCredit; if (v.park && (typeof v.park !== 'object' || typeof v.park.x !== 'number' || typeof v.park.area !== 'string')) v.park = null;
+}
+v52Norm();
+function opCanPay() { return !save.svc.op && !!(save.v52.opCredit || (save.silver | 0) >= 1); }
+function opFeeText() { return save.v52 && save.v52.opCredit ? 'the second silver coin you already paid' : 'one silver coin'; }
+
+/* ---- the routes: each pull-off, where it goes, the teleport that moves you, and the old scene's arrival beats ---- */
+var TRAVEL = {
+  road: { from: 'hiloRoad', to: 'hilo', toName: 'Hilo', fromName: 'Puna', act: 'toHilo', scene: 'toHilo', after: function () { if (save.story.step === 3) setStep(4); } },
+  bus: { from: 'hiloBus', to: 'puna', toName: 'Puna', fromName: 'Hilo', act: 'toPuna', scene: 'toPuna' },
+  bus19: { from: 'hiloBus19', to: 'honokaa', toName: 'Honokaʻa', fromName: 'Hilo', act: 'toHonokaa', scene: 'toHonokaa' },
+  busHilo: { from: 'honBus', to: 'hilo', toName: 'Hilo', fromName: 'Honokaʻa', act: 'toHiloFrom19', scene: 'toHiloFrom19' },
+  bus11: { from: 'hiloBus11', to: 'volcano', toName: 'the volcano', fromName: 'Hilo', act: 'toVolcano', scene: 'toVolcano', after: function () { storyTick(); } },
+  volBus: { from: 'volBus', to: 'hilo', toName: 'Hilo', fromName: 'Kīlauea', act: 'toHiloFrom11', scene: 'toHiloFrom11' },
+  busKalae: { from: 'hiloBusKalae', to: 'kalae', toName: 'Ka Lae', fromName: 'Hilo', act: 'toKalae', scene: 'toKalae', after: function () { if (!save.ch4.arrived) { save.ch4.arrived = true; persist(); refreshHUD(); } } },
+  kalBus: { from: 'kalBus', to: 'hilo', toName: 'Hilo', fromName: 'Ka Lae', act: 'fromKalae', scene: 'fromKalae' }
+};
+var PULL_AT = { puna: 'hiloRoad', hilo: 'hiloBus', honokaa: 'honBus', volcano: 'volBus', kalae: 'kalBus' };   // where Iziah's truck waits in each area
+function canDrive() { return !!(save.v52.truck && licValid('op')); }
+function rideText(type) {
+  var T = TRAVEL[type]; if (!T) return '';
+  if (!save.khpaId && (type === 'road' || type === 'bus')) return type === 'road' ? 'Hold F to ride to Hilo with Faith' : 'Hold F to ride back to Puna with Faith';
+  if (canDrive()) return 'Hold F to drive your truck to ' + T.toName;
+  return 'Hold F to wave for a ride to ' + T.toName + (save.v52.truck ? (licHeld('op') ? ' (renew your certificate to drive your truck)' : ' (pass the road test to drive your truck)') : '');
+}
+
+/* ---- roads: a lane-following path through a point (the nearest road ribbon in the same area) ---- */
+function nearestRoad(x, z) {
+  var best = null;
+  roadLines.forEach(function (L) { if (Math.abs(L[0][0] - x) > 1200 || L.length < 2) return;
+    for (var i = 1; i < L.length; i++) { var ax = L[i - 1][0], az = L[i - 1][1], dx = L[i][0] - ax, dz = L[i][1] - az, ll = dx * dx + dz * dz || 1, t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), cx = ax + dx * t, cz = az + dz * t, d = Math.hypot(x - cx, z - cz);
+      if (!best || d < best.d) best = { L: L, i: i, t: t, d: d, cx: cx, cz: cz }; } });
+  return best;
+}
+function roadPath(x, z, before, after) {   // returns { p: path (see v51Path), sPull: distance to the point nearest (x, z) }
+  var B = nearestRoad(x, z); if (!B || B.d > 45) return null; var L = B.L;
+  var AR = areaAt(x);
+  function walk(dir, need) {   // points from the projection along the ribbon, dir +1 / -1, until `need` metres; past a road's end
+    var out = [], last = [B.cx, B.cz], prev = null, len = 0, j = dir > 0 ? B.i : B.i - 1;   // (a gate) it carries straight on, inside the area
+    while (len < need && j >= 0 && j < L.length) { var q = L[j], d = dist(last[0], last[1], q[0], q[1]); if (d > 0.05) { out.push([q[0], q[1]]); len += d; prev = last; last = q; } j += dir; }
+    if (len < need) { var ref = prev || (dir > 0 ? L[Math.max(0, B.i - 1)] : L[Math.min(L.length - 1, B.i)]), ux = last[0] - ref[0], uz = last[1] - ref[1], ul = Math.hypot(ux, uz);
+      if (ul > 0.01) { ux /= ul; uz /= ul; while (len < need) { var nx = last[0] + ux * 5, nz = last[1] + uz * 5; if (Math.abs(nx - AR.ox) > AR.half - 14 || Math.abs(nz) > AR.half - 14) break; out.push([nx, nz]); len += 5; last = [nx, nz]; } } }
+    return { pts: out, len: len };
+  }
+  var dir = 1, f = walk(1, after), b = walk(-1, before), f2 = walk(-1, after), b2 = walk(1, before);
+  if (Math.min(1, f2.len / after) + Math.min(1, b2.len / before) > Math.min(1, f.len / after) + Math.min(1, b.len / before) + 0.05) { dir = -1; f = f2; b = b2; }
+  var raw = b.pts.slice().reverse().concat([[B.cx, B.cz]]).concat(f.pts), w = L.w || 6, ln = Math.min(1.9, w / 4), pts = [];
+  for (var k = 0; k < raw.length; k++) {   // keep to the right-hand lane
+    var a = raw[Math.max(0, k - 1)], c = raw[Math.min(raw.length - 1, k + 1)], h = Math.atan2(c[0] - a[0], c[1] - a[1]), r = rightOf(h);
+    pts.push([raw[k][0] + r.x * ln, raw[k][1] + r.z * ln]);
+  }
+  if (pts.length < 2) return null; var P = v51Path(pts), sp = 0; for (var m = 0; m < b.pts.length; m++) sp += dist(raw[m][0], raw[m][1], raw[m + 1][0], raw[m + 1][1]);
+  return { p: P, sPull: sp, dir: dir };
+}
+function pathPose(P, s) { var a = pathPt(P, s); return { x: a.x, z: a.z, h: pathHead(P, s) }; }
+
+/* ---- trucks driving by themselves (cars passing the pull-off, Keoni giving Faith a ride home, a ride driving on) ---- */
+var PROPS = [];
+function propDrive(T, P, s0, s1, v, o) { o = o || {}; var q = { T: T, P: P, s: s0, end: s1, v: v, vNow: o.v0 != null ? o.v0 : v, stop: !!o.stop, hide: o.hide !== false, onEnd: o.onEnd || null, delay: o.delay || 0, tag: o.tag || '' }; PROPS.push(q); return q; }
+function propTick(dt) {
+  for (var i = PROPS.length - 1; i >= 0; i--) {
+    var q = PROPS[i]; if (q.delay > 0) { q.delay -= dt; continue; }
+    var want = q.stop ? Math.min(q.v, Math.sqrt(Math.max(0, 2 * 2.8 * (q.end - q.s)))) : q.v; q.vNow += clamp(want - q.vNow, -4 * dt, 3 * dt); q.s = Math.min(q.end, q.s + Math.max(0, q.vNow) * dt);
+    var a = pathPose(q.P, q.s); truckPlace(q.T, a.x, a.z, a.h); q.T.wheels.forEach(function (w) { w.spin.rotation.x += q.vNow * dt / (q.T.r || 0.42); });
+    if (q.s >= q.end - 0.05 && (!q.stop || q.vNow < 0.1)) { PROPS.splice(i, 1); if (q.hide) q.T.g.visible = false; if (q.onEnd) q.onEnd(); }
+  }
+}
+var PASS_CARS = [];
+function passCar(i) {
+  if (!PASS_CARS[i]) { var c = (V52.passers || [0xe8e6df])[i % (V52.passers || [1]).length]; PASS_CARS[i] = makeTruck({ color: c, lifted: i % 2 === 0 }); }
+  return PASS_CARS[i];
+}
+var DRIVER_CARS = {};
+function driverCar(d) { if (!DRIVER_CARS[d.id]) DRIVER_CARS[d.id] = makeTruck({ color: d.color || 0xe8e6df, lifted: !!d.lifted }); return DRIVER_CARS[d.id]; }
+
+/* ============================== A TRIP: hitch a ride, or drive your truck ============================== */
+var TRIP = null;
+function pickDriver() {
+  var pool = (V52.drivers || []).filter(function (d) { return !save.v51 || !save.v51.ride || save.v51.met[d.id]; });
+  if (!pool.length) pool = V52.drivers || []; return pool.length ? pool[save.v52.rides % pool.length] : null;
+}
+function tripPasses() { var n = 0, rows = V52.passes || []; for (var i = 0; i < rows.length; i++) if ((save.trust | 0) >= rows[i].trust) { n = rows[i].n; break; } return n; }
+function faithPending() { return !save.v52.truck && (save.story.step | 0) >= 10 && !!save.khpaId; }
+function tripStart(type) {
+  var T = TRAVEL[type]; if (!T || DRV.on || cs) return false; var P = PLACES[T.from]; if (!P) return false;
+  var own = canDrive(), faith = !own && faithPending() && T.to === 'hilo', road = roadPath(P.x, P.z, 55, 70);
+  if (!road) { playCutscene(T.scene, T.after); return true; }
+  var drv = own ? null : faith ? { id: 'faith', name: 'Faith', hi: (V52.faithDrives || {}).hi, talk: (V52.faithDrives || {}).talk } : pickDriver();
+  if (!own && !drv) { playCutscene(T.scene, T.after); return true; }
+  var car = own ? v51Truck('iziah') : faith ? v51Truck('faith') : driverCar(drv), look = faith ? FAITH_LOOK : drv;
+  var stand = { x: px, z: pz, h: heading }, start = pathPose(road.p, own ? road.sPull : 0);
+  truckClear(car); car.held = true; car.parked = false;
+  if (own) DRV.izFig = truckSeat(car, 'drv', 0, IZ_LOOK); else { truckSeat(car, 'drv', 0, look); }
+  drvBegin('trip', car, start.x, start.z, start.h);
+  TRIP = { type: type, T: T, own: own, faith: faith, drv: drv, car: car, road: road, s: own ? road.sPull : 0, phase: own ? 'board' : 'wave', t: 0, pt: 0, stand: stand, camQ: [], arr: null, pick: null, rider: null, said: {} };
+  DRV.hook = TRIP_HOOK; drvText('drv-title', own ? 'Driving to ' + T.toName : faith ? 'Riding with Faith' : 'Asking for a ride'); drvText('drv-info', T.fromName + ' → ' + T.toName); drvText('drv-time', '');
+  if (own) { DRV.camShot = 'low'; tripCams([['low', 2.2], ['side', 2.8], ['chase', 0]]); player.visible = false; drvSay('', 'Your truck. ' + T.toName + ' is up the road.', null, 3); v51Tone(140, 0.5, 'sawtooth', 0.03); }
+  else {   // wave from the shoulder: cars go by, then someone you know pulls over
+    DRV.truck = null; car.g.visible = false; player.visible = true; DRV.x = stand.x; DRV.z = stand.z; DRV.h = stand.h;
+    var Q = pathPose(road.p, road.sPull), d = fwdOf(Q.h), ax = stand.x - Q.x, az = stand.z - Q.z, al = Math.hypot(ax, az) || 1;
+    DRV.camFix = { x: stand.x + ax / al * 4 + d.x * 3.5, y: groundY(stand.x, stand.z) + 2.3, z: stand.z + az / al * 4 + d.z * 3.5, lx: Q.x - d.x * 16, ly: groundY(Q.x, Q.z) + 1.3, lz: Q.z - d.z * 16 };
+    var n = faith ? 0 : tripPasses(); TRIP.passN = n;
+    for (var i = 0; i < n; i++) propDrive(passCar(i), road.p, Math.max(0, road.sPull - 40), road.p.len, 15, { delay: 0.5 + i * 1.8, tag: 'trip' });
+    TRIP.carDelay = 0.7 + n * 1.8; TRIP.carS = Math.max(0, road.sPull - 30); TRIP.carV = 10;
+    drvSay('', n ? 'Wave from the shoulder. Not everybody can stop.' : 'Wave from the shoulder…', null, 3);
+  }
+  return true;
+}
+function tripCams(list) { TRIP.camQ = list.map(function (c) { return { shot: c[0], secs: c[1] }; }); TRIP.camT = 0; DRV.camShot = TRIP.camQ.length ? TRIP.camQ[0].shot : null; }
+function tripCamTick(dt) {
+  var Q = TRIP.camQ; if (!Q.length) return; TRIP.camT += dt;
+  if (Q[0].secs > 0 && TRIP.camT >= Q[0].secs && Q.length > 1) { Q.shift(); TRIP.camT = 0; } DRV.camShot = Q[0].shot;
+}
+function tripTalk() {   // the driver says hello, then one talk-story moment (+trust the first time with each driver)
+  var R = TRIP, d = R.drv; if (!d) return; drvSay(d.name, (d.hi || 'Hop in!').replace('{to}', R.T.toName), null, 3.4);
+  if (d.talk) drvLater(3.2, function () {
+    if (!TRIP || TRIP !== R) return; drvSay(d.name, d.talk.text, d.talk.choices, 0); DRV.say.t = 14;
+    DRV.say.onPick = function (c) { var g = 0; if (!save.v52.talked[d.id]) { save.v52.talked[d.id] = 1; g = v51Trust(c.trust | 0); } persist(); drvSay(d.name, c.reply, null, 3.6); if (g) toast('Community trust +' + g, true); };
+  });
+}
+var TRIP_HOOK = {
+  tick: function (dt) {
+    var R = TRIP; if (!R) return; R.t += dt; R.pt += dt; tripCamTick(dt);
+    if (R.phase === 'wave') {   // shaka at the cars; the last one slows and stops by you
+      if (typeof shakaFx !== 'undefined') shakaFx.me = Math.max(shakaFx.me || 0, 0.4);
+      R.carDelay -= dt; if (R.carDelay > 0) return;
+      var want = Math.min(R.carV, Math.sqrt(Math.max(0, 2 * 2.8 * (R.road.sPull - R.carS)))); R.v = R.v == null ? R.carV : R.v; R.v += clamp(want - R.v, -4 * dt, 3 * dt); R.carS = Math.min(R.road.sPull, R.carS + Math.max(0, R.v) * dt);
+      var a = pathPose(R.road.p, R.carS); truckPlace(R.car, a.x, a.z, a.h); R.car.wheels.forEach(function (w) { w.spin.rotation.x += R.v * dt / (R.car.r || 0.42); });
+      if (DRV.camFix) { var k = Math.min(1, dt * 2.5); DRV.camFix.lx += (a.x - DRV.camFix.lx) * k; DRV.camFix.lz += (a.z - DRV.camFix.lz) * k; }
+      if (R.carS >= R.road.sPull - 0.05 && R.v < 0.12) { R.phase = 'meet'; R.pt = 0; DRV.truck = R.car; DRV.x = a.x; DRV.z = a.z; DRV.h = a.h; DRV.v = 0; R.s = R.road.sPull; tripTalk(); }
+      return;
+    }
+    if (R.phase === 'meet') { DRV.v = 0; if (R.pt > 1.5) { R.phase = 'out'; R.pt = 0; player.visible = false; DRV.izFig = truckSeat(R.car, 'cab', 1, IZ_LOOK); DRV.camFix = null; DRV.cam = null; tripCams([['side', 2.4], ['ride', 0]]); } return; }
+    if (R.phase === 'board') { DRV.v = 0; if (R.pt > 1.6) { R.phase = 'out'; R.pt = 0; } return; }
+    if (R.phase === 'out') {
+      var P = R.road.p; DRV.v += clamp(12 - DRV.v, -4 * dt, 2.6 * dt); R.s = Math.min(P.len, R.s + DRV.v * dt); var o = pathPose(P, R.s); DRV.x = o.x; DRV.z = o.z; DRV.h = o.h;
+      if (R.s >= P.len - 0.3 || R.pt > 9) tripHop();
+      return;
+    }
+    if (R.phase === 'in') {
+      var A = R.arr, Pp = A.p, stopAt = A.sPull, pk = R.pick;
+      if (pk && pk.state === 'yes') stopAt = Math.min(stopAt, pk.s - 1);
+      var w = Math.min(11, Math.sqrt(Math.max(0, 2 * 2.6 * (stopAt - 0.3 - R.s)))); DRV.v += clamp(w - DRV.v, -4 * dt, 2.6 * dt); if (DRV.v < 0) DRV.v = 0; R.s = Math.min(Pp.len, R.s + DRV.v * dt);
+      var o2 = pathPose(Pp, R.s); DRV.x = o2.x; DRV.z = o2.z; DRV.h = o2.h;
+      if (pk && pk.state === 'yes' && R.s >= stopAt - 0.45 && DRV.v < 0.15) tripBoardRider();
+      if (pk && !pk.state && R.s > pk.s - 2) { pk.state = 'passed'; if (pk.P) pk.P.sh = 2; }
+      if (R.s >= A.sPull - 0.45 && DRV.v < 0.15 && (!pk || pk.state !== 'yes')) { R.phase = 'end'; tripEnd(); }
+      if (R.s > A.sPull - 14 && TRIP && TRIP.camQ.length && TRIP.camQ[0].shot === 'chase') tripCams([['side', 0]]);
+    }
+  },
+  hud: function () {
+    var R = TRIP; if (!R) return; var pk = R.pick, ask = pk && !pk.state && R.phase === 'in' && R.s > pk.s - 30 && R.s < pk.s - 3;
+    drvText('drv-time', ask ? 'Pull over for ' + pk.r.name + '? (F)' : R.phase === 'wave' ? (R.passN ? 'Waiting for a ride…' : 'Somebody is slowing down') : '');
+    if (DRV.tk && DRV.tk.on) { DRV.tk.act.show(!!ask); DRV.tk.act.setLabel('Pick up'); DRV.tk.act.el.classList.toggle('hot', !!ask); }
+  },
+  act: function () { var R = TRIP, pk = R && R.pick; if (pk && !pk.state && R.phase === 'in' && R.s > pk.s - 30 && R.s < pk.s - 3) { pk.state = 'yes'; drvSay('', 'Pulling over for ' + pk.r.name + '.', null, 2.4); } },
+  skip: function () { tripSkip(); }
+};
+function tripHop() {   // the long road between towns: up into the clouds, down onto the road into the next town
+  var R = TRIP; if (!R || R.phase === 'hop') return; R.phase = 'hop'; R.pt = 0;
+  playShots([{ fade: 'out', wait: 0.9 }, { title: (R.own ? 'Driving to ' : 'Riding to ') + R.T.toName, sub: R.T.fromName + ' → ' + R.T.toName, wait: 2.2, do: R.T.act },
+    { fade: 'in', cam: { at: 'v52Arr', from: [-3.5, 4.8, -12], to: [-2.4, 4.2, -9], look: [0, 1.8, 6], dur: 2.2 }, wait: 1.3 }],
+    function () { var Q = TRIP; if (!Q || !DRV.on) return; if (!Q.arr) { Q.phase = 'end'; tripEnd(); return; } Q.phase = 'in'; Q.pt = 0; DRV.cam = null; tripCams([['high', 2.6], ['chase', 0]]); }, null, 'tripHop');
+}
+var _runAction52 = runAction; runAction = function (name) {
+  _runAction52(name);
+  var R = TRIP; if (!R || name !== R.T.act || R.arr) return;   // the teleport has moved Iziah: set up the drive into town
+  var ex = { x: px, z: pz, face: heading }, A = roadPath(ex.x, ex.z, 75, 40); R.exit = ex; R.arr = A; R.s = 0;
+  if (!A) return; var a = pathPose(A.p, 0); addPlace('v52Arr', areaAt(a.x).id, a.x - AREAS[areaAt(a.x).id].ox, a.z, a.h);
+  DRV.x = a.x; DRV.z = a.z; DRV.h = a.h; DRV.v = 9; truckPlace(R.car, a.x, a.z, a.h); px = a.x; pz = a.z; save.area = areaAt(a.x).id;
+  if (R.own) tripPickSetup();
+};
+function tripPickSetup() {   // your own trips: maybe someone is waiting on the shoulder on the way in
+  var R = TRIP, PK = V52.pickups || {}, A = R.arr; if (!A || A.sPull < 30) return;
+  var n = (save.v52.drives * 7 + 3) % 100; if (n >= (PK.chance || 0) * 100) return;
+  var pool = (PK.riders || []).filter(function (r) { return !r.met || !save.v51 || !save.v51.ride || save.v51.met[r.id]; }); if (!pool.length) return;
+  var r = pool[save.v52.drives % pool.length], s = A.sPull * 0.5, a = pathPose(A.p, s), rt = rightOf(a.h), x = a.x + rt.x * 4.4, z = a.z + rt.z * 4.4;
+  var P = v51People({ name: r.name, shirt: ['#6f5a9a', '#3f6f8f', '#c25a7a', '#4f8f5a'][save.v52.drives % 4], pants: '#2b2b30', hair: '#1d1410' }, Math.min(2, r.n || 1), r.keiki ? 1 : -1, x, z, Math.atan2(a.x - x, a.z - z), r.name);
+  P.waveR = 60; R.pick = { r: r, s: s, P: P, state: null };
+}
+function tripBoardRider() {
+  var R = TRIP, pk = R.pick; if (!pk || pk.state !== 'yes') return; pk.state = 'aboard'; v51Drop(pk.P);
+  var n = pk.r.n || 1; for (var i = 0; i < n; i++) { var kid = pk.r.keiki && i === n - 1; if (i < 2) truckSeat(R.car, 'cab', kid ? 0 : i, { shirt: '#6f5a9a', pants: '#2b2b30', hair: '#1d1410' }, kid); else truckSeat(R.car, 'bed', i - 2, { shirt: '#6f5a9a' }); }
+  var day = save.day | 0; if (save.v52.pickDay !== day) { save.v52.pickDay = day; save.v52.picks = 0; }
+  var g = 0; if (save.v52.picks < ((V52.pickups || {}).perDay || 3)) { save.v52.picks++; g = v51Trust((V52.pickups || {}).trust || 1); } save.v52.given++; persist();
+  drvSay(pk.r.name, 'Mahalo for stopping!', null, 2.6); if (g) toast('You stopped for ' + pk.r.name + ' · community trust +' + g, true); v51Chime();
+}
+function arrivalShots(T) {   // the old travel scene's beats after the teleport (arrival titles and lines), without the fade
+  var sh = ((STORY && STORY.cutscenes) || {})[T.scene] || [], at = -1; sh.forEach(function (q, k) { if (q.do === T.act) at = k; });
+  return sh.slice(at + 1).map(function (q) { var c = Object.assign({}, q); delete c.fade; return c; }).filter(function (q) { return q.who || q.title || q.text; });
+}
+function tripEnd() {
+  var R = TRIP; if (!R) return; TRIP = null; DRV.hook = null; PROPS = PROPS.filter(function (q) { if (q.tag === 'trip') { q.T.g.visible = false; return false; } return true; });
+  var T = R.T, car = R.car, A = R.arr, ex = R.exit || { x: px, z: pz, face: heading }, end = A ? pathPose(A.p, A.sPull) : { x: DRV.x, z: DRV.z, h: DRV.h };
+  var extra = [];
+  if (R.pick && R.pick.state === 'aboard') extra.push({ cam: { at: 'player', from: [2.2, 2.6, 6], to: [1.6, 2.4, 4.8], look: [0, 2, 0], dur: 2.2 }, who: R.pick.r.name, text: R.pick.r.thanks || 'Mahalo, Iziah!' });
+  if (R.own) { save.v52.drives++; truckClear(car); truckPlace(car, end.x, end.z, end.h); car.parked = true; car.area = T.to; car.held = false; save.v52.park = { area: T.to, x: end.x, z: end.z, h: end.h }; }
+  else { save.v52.rides++; if (!R.faith) { truckClear(car); truckSeat(car, 'drv', 0, R.drv); if (A) propDrive(car, A.p, A.sPull, A.p.len, 10, { v0: 0, tag: 'leave' }); else car.g.visible = false; } }
+  persist();
+  var r = rightOf(end.h); drvEnd({ x: end.x + r.x * 2.6, z: end.z + r.z * 2.6, face: end.h - Math.PI / 2 }); void ex;
+  if (R.faith) { car.held = true; truckClear(car); handoverPlay(car, end, T); return; }
+  var shots = (R.own ? [] : [{ cam: { at: 'player', from: [2.4, 2.8, 6.4], to: [1.8, 2.5, 5], look: [0, 2, 0], dur: 2.2 }, who: R.drv.name, text: 'A hui hou, Iziah! Keep stopping for people.' }]).concat(extra, arrivalShots(T));
+  if (shots.length) playShots(shots, function () { if (T.after) T.after(); }, null, 'tripArrive'); else if (T.after) T.after();
+}
+function tripSkip() {   // straight to the next town (no more trust from this trip)
+  var R = TRIP; if (!R || R.phase === 'hop' || R.phase === 'end' || cs) return;
+  if (R.phase !== 'in') { DRV.say = null; R.phase = 'hop'; runAction(R.T.act); }
+  if (R.pick && R.pick.state !== 'aboard') { v51Drop(R.pick.P); R.pick = null; }
+  if (R.arr) { R.s = R.arr.sPull; var a = pathPose(R.arr.p, R.s); DRV.x = a.x; DRV.z = a.z; DRV.h = a.h; DRV.v = 0; DRV.truck = R.car; }
+  R.phase = 'end'; tripEnd();
+}
+
+/* ============================== FAITH'S TRUCK (Chapter 3) ============================== */
+var FAITHWAIT = null;
+function handoverPlay(T, at, route) {
+  T = T || v51Truck('faith'); T.held = true; var A = areaAt(at.x).id; addPlace('v52Truck', A, at.x - AREAS[A].ox, at.z, at.h);
+  var rt = rightOf(at.h), fx = at.x + rt.x * 2.4 - fwdOf(at.h).x * 1.2, fz = at.z + rt.z * 2.4 - fwdOf(at.h).z * 1.2;
+  var Fp = v51People(FAITH_LOOK, 1, -1, fx, fz, Math.atan2(px - fx, pz - fz), 'Faith'); Fp.waveR = 0;
+  var lines = (V52.handover || []).map(function (q) { return Object.assign({}, q); }), shots = [];
+  lines.forEach(function (q, i) {
+    if (q.title && i < 3) { q.cam = { at: 'v52Truck', from: [-6.5, 1.2, -5], to: [-6.8, 1.0, 3.5], look: [0, 2.2, 0], dur: 3.4 }; q.wait = 3.6; q.do = 'v52Keys'; }
+    else if (q.title) { q.cam = { at: 'v52Truck', from: [9, 3.2, -14], to: [8, 2.6, -8], look: [0, 1.4, 10], dur: 6 }; q.wait = 6.6; q.do = 'v52FaithHome'; }
+    else if (!shots.length) q.cam = { at: 'v52Truck', from: [6.5, 2.4, 7], to: [4.8, 2.0, 5.6], look: [0, 1.8, 0], dur: 3 };
+    else if (q.who === 'Iziah') q.cam = { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 };
+    shots.push(q);
+    if (q.who === 'Iziah' && !licHeld('op')) shots.push({ who: 'Faith', text: V52.noCert || 'Pass your road test first.' });
+  });
+  HANDOVER = { T: T, at: at, Fp: Fp };
+  playShots(shots, function () {
+    var H = HANDOVER; HANDOVER = null; if (H && H.Fp) v51Drop(H.Fp); runAction('v52Keys');
+    T.held = false; T.parked = true; T.area = A; truckClear(T); truckPlace(T, at.x, at.z, at.h); save.v52.park = { area: A, x: at.x, z: at.z, h: at.h }; persist(); refreshHUD();
+    toast(canDrive() ? "Faith's truck is yours: hold F at any pull-off to drive" : "Faith's truck is yours: pass the road test to drive it", true);
+    if (route && route.after) route.after();
+  }, null, 'v52Handover');
+}
+var HANDOVER = null;
+var _runAction52b = runAction; runAction = function (name) {
+  if (name === 'v52Keys') { if (!save.v52.truck) { save.v52.truck = true; truckRacks(v51Truck('faith')); persist(); refreshHUD(); } return; }
+  if (name === 'v52FaithHome') {   // Faith waves on the shoulder; Uncle Keoni stops; she climbs in and they go
+    var H = HANDOVER; if (!H) return; var R = roadPath(H.at.x, H.at.z, 45, 60); if (!R) { if (H.Fp) H.Fp.g.visible = false; return; }
+    var kd = (V52.drivers || []).filter(function (d) { return d.id === 'keoni'; })[0] || { id: 'keoni', color: 0xe8e6df, lifted: true }, car = driverCar(kd);
+    truckClear(car); truckSeat(car, 'drv', 0, kd);
+    propDrive(car, R.p, 0, Math.max(0, R.sPull - 7), 13, { stop: true, hide: false, delay: 0.4, onEnd: function () {
+      if (H.Fp) H.Fp.g.visible = false; truckSeat(car, 'cab', 1, FAITH_LOOK);
+      propDrive(car, R.p, Math.max(0, R.sPull - 7), R.p.len, 12, { v0: 0, delay: 0.6 });
+    } });
+    return;
+  }
+  return _runAction52b(name);
+};
+function faithWaitTick() {   // a save already in Chapter 3 without the truck: Faith waits in Hilo by her truck
+  var want = faithPending() && !DRV.on && !HANDOVER && areaAt(px).id === 'hilo' && !(TRIP);
+  if (!want) { if (FAITHWAIT && !HANDOVER) { v51Drop(FAITHWAIT.Fp); FAITHWAIT.T.held = false; FAITHWAIT.T.g.visible = false; FAITHWAIT = null; } return; }
+  if (FAITHWAIT) return; var P = PLACES.hiloBus, R = P && roadPath(P.x, P.z, 10, 10); if (!R) return;
+  var at = pathPose(R.p, R.sPull), T = v51Truck('faith'); truckClear(T); truckSeat(T, 'drv', 0, FAITH_LOOK); T.held = true; truckPlace(T, at.x, at.z, at.h);
+  var rt = rightOf(at.h), fx = at.x + rt.x * 2.6, fz = at.z + rt.z * 2.6, Fp = v51People(FAITH_LOOK, 1, -1, fx, fz, at.h - Math.PI / 2, 'Faith'); Fp.waveR = 0;
+  FAITHWAIT = { T: T, at: at, Fp: Fp, x: fx, z: fz };
+}
+
+/* ---- Iziah's truck waits at the pull-off in whatever area he is in ---- */
+function parkSpot(A) {
+  if (save.v52.park && save.v52.park.area === A) return save.v52.park;
+  var P = PLACES[PULL_AT[A]]; if (!P) return null; var R = roadPath(P.x, P.z, 12, 12); if (!R) return null; var a = pathPose(R.p, Math.max(0, R.sPull - 8));
+  return { area: A, x: a.x, z: a.z, h: a.h };
+}
+function v52Park() {
+  if (!save.v52.truck) return; var T = v51Truck('iziah'); if (T.held || (DRV.on && DRV.truck === T)) return;
+  var A = areaAt(px).id; if (T.parked && T.area === A) return;
+  var w = parkSpot(A); if (!w) { T.g.visible = false; T.parked = false; T.area = null; return; }
+  truckClear(T); truckPlace(T, w.x, w.z, w.h); T.parked = true; T.area = A;
+}
+FRAME_HOOKS.push(function (dt) { if (!started) return; propTick(Math.min(dt, 0.1)); faithWaitTick(); v52Park(); riseTick(Math.min(dt, 0.1)); });
+
+/* ============================== RAISING THE KAUHALE HOMES ============================== */
+var RISE = null;
+function riseTick(dt) {
+  var R = RISE; if (!R) return; R.t += dt; var k = ease5(R.t / R.dur); if (R.g) R.g.scale.y = Math.max(0.04, k);
+  if (R.t - (R.tick || 0) > 0.35 && k < 1) { R.tick = R.t; v51Tone(180 + (R.n++ % 3) * 40, 0.06, 'square', 0.03); }
+  R.ppl.forEach(function (P) { P.rigs.forEach(function (rg) { rg.update(dt, { speed: 0, swing: Math.sin(R.t * 7 + P.x) > 0.3 }); }); });
+  if (R.t >= R.dur && !R.cs) { if (R.g) R.g.scale.y = 1; }
+}
+function homeRaise(i, then) {
+  var H = (typeof kauhaleG !== 'undefined' && kauhaleG.homes) ? kauhaleG.homes[i] : null, p = PLACES.kauhale; if (!p) { if (then) then(); return; }
+  var bp = kauhaleBuildPoint(i), q = at(p, kauhaleSlot(i), 0); addPlace('v52Home', 'hilo', q.x - AREAS.hilo.ox, q.z, p.face);
+  var names = save.v52.helpers.slice(-4), ppl = [], HM = V52.homes || {};
+  names.forEach(function (nm, k) { var a = (k / Math.max(1, names.length)) * Math.PI * 2 + 0.6, x = q.x + Math.cos(a) * 4.2, z = q.z + Math.sin(a) * 3.6; ppl.push(v51People({ name: nm, shirt: ['#3f6f8f', '#e0b040', '#c25a7a', '#4f8f5a'][k % 4], pants: '#2b2b30', hair: '#1d1410' }, 1, -1, x, z, Math.atan2(q.x - x, q.z - z), nm)); });
+  if (H) H.scale.y = 0.04; RISE = { g: H, t: 0, dur: 2.8, n: 0, ppl: ppl, cs: true };
+  var tt = (HM.title || 'Raising home {n} of {homes}').replace('{n}', i + 1).replace('{homes}', (typeof KH !== 'undefined' ? KH.homes : 4)), line = names.length ? (HM.helpers || '{names} raised the walls.').replace('{names}', names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) : (HM.none || 'The kauhale families raised it together.');
+  void bp;
+  playShots([{ cam: { at: 'v52Home', from: [10, 6.5, 13], to: [6.5, 4.2, 9.5], look: [0, 1.6, 0], dur: 3.4 }, title: tt, sub: HM.sub || 'Built together', wait: 3.6 },
+    { cam: { at: 'v52Home', from: [-7.5, 2.4, 6.5], to: [-5.2, 2.2, 4.6], look: [0, 2.2, 0], dur: 3 }, who: 'Aunty Clarke', text: line },
+    { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: HM.iziah || 'Mahalo, everybody.' }],
+    function () { var Rr = RISE; RISE = null; if (Rr) { if (Rr.g) Rr.g.scale.y = 1; Rr.ppl.forEach(v51Drop); } save.v52.helpers = []; persist(); if (then) then(); }, 'noe', 'v52Home');
+}
+var _buildHome52 = buildKauhaleHome; buildKauhaleHome = function () {
+  var before = save.kauhale.built, fin = false, fk = finishKauhale; finishKauhale = function () { fin = true; };
+  try { _buildHome52(); } finally { finishKauhale = fk; }
+  if (save.kauhale.built > before) homeRaise(before, fin ? function () { finishKauhale(); } : null); else if (fin) finishKauhale();
+};
+
+/* ---- the pull-offs, Faith waiting, and the menus ---- */
+var _v30Consider52 = v30Consider; v30Consider = function (A, consider) {
+  _v30Consider52(A, consider); if (DRV.on) return;
+  if (A.id === 'hilo' && FAITHWAIT) consider('faithKeys', FAITHWAIT, FAITHWAIT.x, FAITHWAIT.z, 3.6, 0.7, 'Hold F: Faith is waiting by her truck');
+};
+var _v30Act52 = v30Act; v30Act = function (t) {
+  if (t.type === 'faithKeys' && FAITHWAIT) { var W = FAITHWAIT; v51Drop(W.Fp); FAITHWAIT = null; handoverPlay(W.T, W.at, null); return true; }
+  if (TRAVEL[t.type] && save.khpaId && !t.locked) { tripStart(t.type); return true; }
+  return _v30Act52(t);
+};
+ACT_VERB.faithKeys = 'Talk';
+var _missions52 = missions; missions = function () {
+  var out = _missions52();
+  if (faithPending()) out.push({ text: 'Faith has something for you in Hilo (Chapter 3)', done: false });
+  return out;
+};
+DEBUG_EXTRA.push({ V52: V52, TRAVEL: TRAVEL, tripStart: tripStart, tripSkip: tripSkip, trip: function () { return TRIP; }, handoverPlay: handoverPlay, homeRaise: homeRaise, rideText: rideText,
+  opCanPay: opCanPay, v52Norm: v52Norm, csShots: function () { return cs ? cs.shots : null; }, roadPath: roadPath, v52Park: v52Park, props: function () { return PROPS; }, faithWait: function () { return FAITHWAIT; }, faithWaitTick: faithWaitTick, rise: function () { return RISE; }, canDrive: canDrive, parkSpot: parkSpot });
 /* Explore the ʻĀina · systems/camera-director.js (assembled into puna.js inside its closure by tools/assemble.py)
    v4.8 the camera director: spline glides into, between and out of story scenes; clouds and a route card instead of a black
    screen when you travel; the arrival flight; a wide look the first time you reach a place; closer framing near danger; a
@@ -11910,19 +12262,19 @@ function findTarget() {
     var rr = PLACES.readingRoom.door; consider('reading', PLACES.readingRoom, rr.x, rr.z, 6, 0.4, 'Hold F to enter the KHPA Reading Room');
     var em = PLACES.emporium.door; consider('kula', PLACES.emporium, em.x, em.z, 6, 0.4, 'Hold F to enter the Kula Mele');
     var kd = PLACES.karas.door; consider('shop', 'karas', kd.x, kd.z, 5, 0.3, 'Hold F to order at KaRas Freshly Baked');
-    var g = PLACES.hiloRoad; consider('road', g, g.x, g.z, 10, 0.6, !save.story.hilo ? 'Highway 130 to Hilo. The road opens later in the story.' : save.khpaId ? 'Hold F to take the Ko Hawaiʻi Pae ʻĀina bus to Hilo' : 'Hold F to ride to Hilo with Faith (the bus needs a KHPA bus pass)', !save.story.hilo);
+    var g = PLACES.hiloRoad; consider('road', g, g.x, g.z, 10, 0.6, !save.story.hilo ? 'Highway 130 to Hilo. The road opens later in the story.' : rideText('road'), !save.story.hilo);   // v5.2: rides and drives, no buses
   } else if (A.id === 'hilo') {
-    var b = PLACES.hiloBus; consider('bus', b, b.x, b.z, 6, 0.6, save.khpaId ? 'Hold F to take the bus back to Puna' : 'Hold F to ride back to Puna with Faith (the bus needs a KHPA bus pass)');
-    var noId = 'The Ko Hawaiʻi Pae ʻĀina bus needs a KHPA bus pass. Get yours at the KHPA Office on Keawe St.';
+    var b = PLACES.hiloBus; consider('bus', b, b.x, b.z, 6, 0.6, rideText('bus'));
+    var noId = 'Rides up the coast start after Chapter 1. Get your KHPA ID at the KHPA Office on Keawe St.';
     var od = PLACES.hiloOffice.door; consider('office', PLACES.hiloOffice, od.x, od.z, 6, 0.5, officeDoorText());   // v2.8: the door opens Registration & Licensing
     var gd = PLACES.goldenBar.door; consider('shop', 'golden', gd.x, gd.z, 4, 0.3, 'Hold F to order at the Golden Shot Bar');
-    var b19 = PLACES.hiloBus19; consider('bus19', b19, b19.x, b19.z, 6, 0.6, save.khpaId ? 'Hold F to take the bus up Highway 19 to Honokaʻa' : noId, !save.khpaId);
+    var b19 = PLACES.hiloBus19; consider('bus19', b19, b19.x, b19.z, 6, 0.6, save.khpaId ? rideText('bus19') : noId, !save.khpaId);
     var hl = PLACES.honolii, shk = sharksPresent();
     var dark = isNight() && surfVisible() && !shk;   // v1.7: no surfing after dark
     consider('surf', hl, hl.x, hl.z, 9, 0.4, !surfVisible() ? 'Honoliʻi Beach Park. Surfers paddle out here once Chapter 2 begins.' : shk ? 'Manō in the lineup, so the water is closed. They move on once every albizia sapling in Puna is pulled (' + saplingsLeft() + ' to go).' : dark ? (NL.surf || 'Too dark to surf. Come back after sunrise.') : 'Hold F to surf Honoliʻi', !surfVisible() || shk || dark);
-    var b11 = PLACES.hiloBus11; consider('bus11', b11, b11.x, b11.z, 6, 0.6, !save.khpaId ? noId : save.story.volcano ? 'Hold F to take the bus up Highway 11 to the volcano' : 'Bus to the volcano · Hwy 11. Beat Sushi in the final at Honoliʻi to open the road.', !save.story.volcano || !save.khpaId);
+    var b11 = PLACES.hiloBus11; consider('bus11', b11, b11.x, b11.z, 6, 0.6, !save.khpaId ? noId : save.story.volcano ? rideText('bus11') : 'Pull-off · Highway 11 to the volcano. Beat Sushi in the final at Honoliʻi to open the road.', !save.story.volcano || !save.khpaId);
   } else if (A.id === 'honokaa') {
-    var hb = PLACES.honBus; consider('busHilo', hb, hb.x, hb.z, 6, 0.6, 'Hold F to take the bus back to Hilo');
+    var hb = PLACES.honBus; consider('busHilo', hb, hb.x, hb.z, 6, 0.6, rideText('busHilo'));
     var zs = PLACES.honZip, ze = PLACES.honZipEnd;
     consider('zip', zs, zs.x, zs.z, 6, 0.5, isNight() ? (NL.zip || "Zippin' Up runs from sunrise to sunset.") : save.zip.met ? "Hold F to ride Zippin' Up across the gulch" : "Hold F to meet Connor at Zippin' Up", isNight());
     consider('zipBack', ze, ze.x, ze.z, 5, 0.4, "Hold F to ride Connor's truck back to the start tower");
@@ -11932,7 +12284,7 @@ function findTarget() {
     consider('honu', lk, lk.x, lk.z, 9, 0.4, honuVisible() ? 'Hold F to watch the honu in the cove' : 'Cove lookout. Honu will show up here once you pull ' + left + ' more albizia sapling' + (left === 1 ? '' : 's') + ' in Puna.', !honuVisible());
     if (honuVisible()) honu.forEach(function (t) { if (!t.swim && dist(px, pz, t.x, t.z) < 3) { bd = -1; best = { type: 'space', obj: t, time: 1, msg: 'Give honu space: stay at least 10 feet (3 m) away.', locked: true }; } });
   } else if (A.id === 'volcano') {
-    var vb = PLACES.volBus; consider('volBus', vb, vb.x, vb.z, 6, 0.6, 'Hold F to take the bus back to Hilo');
+    var vb = PLACES.volBus; consider('volBus', vb, vb.x, vb.z, 6, 0.6, rideText('volBus'));
     var hp2 = PLACES.volHeli; consider('heli', hp2, hp2.x, hp2.z, 10, 0.4, isNight() ? (NL.heli || 'Flights run in daylight.') : 'Hold F for a Ko Hawaiʻi Pae ʻĀina helicopter flight', isNight());
     var ob = PLACES.volObs; consider('obs', ob, ob.door.x, ob.door.z, 6, 0.4, 'Hold F to visit the Pae ʻĀina Observatory: the islands and how they formed');
     var ov = PLACES.volOverlook;
@@ -12063,7 +12415,7 @@ function zoneName(x, z) {
   if (A.id === 'volcano') {
     var vr = dist(x - VOL_OX, z, VOL_C.x, VOL_C.z);
     if (dist(x, z, PLACES.volOverlook.x, PLACES.volOverlook.z) < 20) return 'Kīlauea · Overlook';
-    if (dist(x, z, PLACES.volBus.x, PLACES.volBus.z) < 20) return 'Kīlauea · Bus stop';
+    if (dist(x, z, PLACES.volBus.x, PLACES.volBus.z) < 20) return 'Kīlauea · Pull-off';
     if (dist(x, z, PLACES.volHeli.x, PLACES.volHeli.z) < 18) return 'Kīlauea · Helipad';
     if (dist(x, z, PLACES.volObs.x, PLACES.volObs.z) < 26) return 'Kīlauea · Pae ʻĀina Observatory';
     if (dist(x, z, PLACES.volSteam.x, PLACES.volSteam.z) < 22) return 'Kīlauea · Steam vents';
@@ -12084,7 +12436,7 @@ function zoneName(x, z) {
   if (A.id === 'hilo') {
     var lx = x - HILO_OX, d = z - bayZ(lx);
     if (dist(x, z, PLACES.honolii.x, PLACES.honolii.z) < 40) return 'Hilo · Honoliʻi';
-    if (dist(x, z, PLACES.hiloBus11.x, PLACES.hiloBus11.z) < 10) return 'Hilo · Highway 11 bus';
+    if (dist(x, z, PLACES.hiloBus11.x, PLACES.hiloBus11.z) < 10) return 'Hilo · Highway 11 pull-off';
     if (dist(lx, z, MOKUOLA_L.x, MOKUOLA_L.z) < 20) return 'Hilo · Mokuola';
     if (dist(x, z, PLACES.kamStatue.x, PLACES.kamStatue.z) < 26) return 'Hilo · Wailoa · Kamehameha I statue';
     if (Math.abs(lx - riverX(z)) < 22 && d > -5) return 'Hilo · Wailuku River';

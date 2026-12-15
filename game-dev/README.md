@@ -409,6 +409,44 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.2: no buses (rides, Faith's lifted truck, driving between towns, raising the kauhale homes)
+
+Solo's calls: buses are pointless; Iziah pays silver for his ID and his Motor Vehicle Operator's Certificate; he needs a lifted
+truck to give back, and Faith passes hers on; more emphasis and camera scenes on hitching, driving and building (the kauhale
+homes); the monorail comes only once every area is online and sustainable. Code: `game/src/story/travel.js` (rides, trips,
+Faith's truck, the home cutscenes) on top of the drive engine in `on-the-road.js`; words in `STORY.v52`; saved in `save.v52`.
+- **Pull-offs, not bus stops**: the eight old stops are pull-offs (a shelter, a bench, a "RIDES TO …" board, "Wave from the
+  shoulder, never the road"). Every bus word in the story, prompts, map and objectives now says pull-off or ride.
+- **Asking for a ride** (before Iziah has wheels): wave from the shoulder while the camera holds on the road. With community
+  trust under 30, two cars go by first; 30–59, one; 60 or more, the first one stops. The driver is someone you met on Faith's
+  ride (Uncle Keoni, Aunty Healani, Bruddah Kawika, Aunty Pua), says hello, and talks story (two answers, +1 trust the first time
+  with each driver). Then the drive out, the cloud hop with the route card, the drive into the next town, a goodbye, and the
+  town's own arrival beats (the volcano, Honokaʻa, Ka Lae). Skip ride works at any point.
+- **Faith's truck** (Chapter 3): waving at the volcano pull-off, Faith is the one who stops. In Hilo she hands over the keys in a
+  cutscene ("The kauhale needs a truck more than I do. Keep stopping for people who are waiting"), then hitches home herself:
+  Uncle Keoni stops for her. A save already in Chapter 3 finds Faith waiting by her truck at the Hilo pull-off. Without the
+  road test, she tells Iziah to pass it first.
+- **The lifted truck**: a tall lift (0.72 m), big mud tires with tread, the frame, axles, links and orange shocks showing, fender
+  flares, step bars and a light bar; side racks for riders and KŌKUA LIFT on the doors once it is Iziah's. Original design, no
+  badges. Faith's ride uses it too. The KHPA road-test truck stays a normal pickup.
+- **Driving your truck** (with a valid certificate): every pull-off says "drive your truck". Climbing in, the camera goes low,
+  then alongside, then behind (glides, never cuts); a crane shot coming into town; alongside again as you park. On the way in,
+  someone may be waiting on the shoulder: F (or Pick up) pulls over and they ride along (+1 trust, up to 3 a game day; keiki ride
+  in the cab), and thank you when you arrive. The truck parks at the pull-off of the town you are in.
+- **Silver**: the kupuna's two coins: one for the KHPA ID, one for the Motor Vehicle Operator's Certificate when you pass the road
+  test (no KC). A save that paid both coins for the old bus pass has its certificate paid for.
+- **The Kōkua Lift** is Iziah's truck now (it needs the truck from Faith and the certificate). Helpers dropped at the build are
+  remembered for the next home.
+- **Raising the kauhale homes**: building a home plays a cutscene: the home rises from its pad while the helpers you brought in the
+  Kōkua Lift hammer (named by Aunty Clarke), then Iziah thanks everyone; with no helpers, the families raise it together.
+- **Monorail**: unchanged (Chapter 6 after Chapter 5), and Aunty Clarke now says it plainly: every community is online (lights, hot
+  water, biogas in every longhouse), and the train comes last, only when every place is online and sustainable.
+- **Chapter 7**: the plastic fuel now goes into the Kōkua Lift at the Hilo pull-off (the save key is unchanged).
+- **Coquí Patrol on touch**: the thumbstick sat on top of the board (over Iziah and the lanes) and hopped every frame it was held.
+  Now it lives in a band under the board (a column beside it on short screens); one push is one hop, holding repeats only after a
+  beat (0.38 s, then every 0.2 s), a wobbly thumb keeps its direction, and a tap during a hop waits for the landing.
+- Tests: `t94.js`; `t93.js` updated (silver fee, Iziah's truck).
+
 ### v4.9: Moa Fight frame data (hitboxes, hurtboxes, hit-stop, the Wing Grab, a box viewer)
 
 Solo's brief for the Hilo Moa Gym: the arcade (CPS-1) way of fighting games. Boxes per frame instead of pixel checks; startup,

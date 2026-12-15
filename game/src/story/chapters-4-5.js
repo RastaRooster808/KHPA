@@ -209,7 +209,7 @@ function ch4Objective(o) {
   if (!ch4Open() || !(o && o.id === 'done') && !save.ch4.open) return null;
   var ch = C4.title, A = areaAt(px).id, t;
   if (save.v25.sustain) return ch6Objective() || ch5Objective() || { id: 'ch4done', ch: ch, text: 'Chapter 4 complete. The keiki keep Ka Lae going. Kupuna jobs, the Kaimū market and the Hilo Moa Gym are open.', target: null };   // v2.6: then Nā Kauhale
-  if (!save.ch4.arrived) return { id: 'ch4bus', ch: ch, toast: 'Chapter 4', text: A === 'hilo' ? 'Take the Highway 11 bus from Hilo down to Ka Lae (South Point)' : 'Go to Hilo and take the Highway 11 bus to Ka Lae (South Point)', target: A === 'hilo' ? 'hiloBusKalae' : A === 'puna' ? 'hiloRoad' : A === 'honokaa' ? 'honBus' : A === 'volcano' ? 'volBus' : null };
+  if (!save.ch4.arrived) return { id: 'ch4bus', ch: ch, toast: 'Chapter 4', text: A === 'hilo' ? 'Get a ride down Highway 11 from the Hilo pull-off to Ka Lae (South Point)' : 'Go to Hilo and get a ride down Highway 11 to Ka Lae (South Point)', target: A === 'hilo' ? 'hiloBusKalae' : A === 'puna' ? 'hiloRoad' : A === 'honokaa' ? 'honBus' : A === 'volcano' ? 'volBus' : null };
   if (!save.ch4.met) return { id: 'ch4meet', ch: ch, toast: 'New objective', text: 'Meet Uncle Kalani at the community longhouse', target: A === 'kalae' ? 'kalani' : null };
   if (kiCount() < C4.ki) return { id: 'ch4ki', ch: ch, text: 'Plant kī along both sides of the longhouse (' + kiCount() + '/' + C4.ki + ')', target: A === 'kalae' ? 'kalLonghouse' : null };
   var st = save.ch4.stage | 0;
@@ -236,10 +236,10 @@ function talkKalani() {
 function ch4Consider(A, consider) {
   if (A.id === 'hilo') {
     var b = PLACES.hiloBusKalae, open = ch4Open();
-    consider('busKalae', b, b.x, b.z, 6, 0.6, !open ? 'Bus to Ka Lae · Highway 11 via Volcano and Kaʻū. It runs from Chapter 4.' : save.khpaId ? 'Hold F to take the bus down Highway 11 to Ka Lae (South Point)' : 'The Ko Hawaiʻi Pae ʻĀina bus needs a KHPA bus pass. Get yours at the KHPA Office on Keawe St.', !open || !save.khpaId);
+    consider('busKalae', b, b.x, b.z, 6, 0.6, !open ? 'Pull-off · Highway 11 via Volcano and Kaʻū to Ka Lae. Rides go from Chapter 4.' : rideText('busKalae'), !open);
   }
   if (A.id !== 'kalae') return;
-  var kb = PLACES.kalBus; consider('kalBus', kb, kb.x, kb.z, 6, 0.6, 'Hold F to take the bus back to Hilo');
+  var kb = PLACES.kalBus; consider('kalBus', kb, kb.x, kb.z, 6, 0.6, rideText('kalBus'));
   var pt = PLACES.kalPoint; consider('kalPoint', pt, pt.x, pt.z, 9, 0.4, 'Hold F to look out from Ka Lae');
   if (save.ch4.met) KAL.ki.forEach(function (k) { if (!save.ch4.ki[k.id]) consider('kiPlant', k, k.x, k.z, 2.6, 0.7, 'Hold F to plant kī'); });
   var d = PLACES.kalDigester, dd = d.door;

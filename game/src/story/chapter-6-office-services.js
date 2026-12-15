@@ -225,12 +225,16 @@ function svcNorm() { if (!save.svc || typeof save.svc !== 'object') save.svc = {
 svcNorm();
 function ch2Past() { var st = save.story; return !!(st.ch2Done || st.ch3Done || st.kupunaAsk || (save.ch4 && save.ch4.met) || (save.v25 && save.v25.sustain)); }   // saves from before the flag count too
 if (!save.story.ch2Done && ch2Past()) save.story.ch2Done = true;
-function officeDoorText() { return 'Hold F to go into the KHPA Office' + (save.story.step === 5 ? ' (your ID and bus pass)' : ch2Past() ? ': Registration & Licensing, the Minister, the Attorney General' : ''); }   // v3.4
+function officeDoorText() { return 'Hold F to go into the KHPA Office' + (save.story.step === 5 ? ' (your KHPA ID)' : ch2Past() ? ': Registration & Licensing, the Minister, the Attorney General' : ''); }   // v3.4
 function officeDoorTextOld() { return save.story.step === 5 ? 'Hold F to visit the KHPA Office' : ch2Past() ? 'Hold F for the KHPA Office: Registration & Licensing, certificates, the Treasury window' : (save.ch4.mower || (save.silver | 0) > 0) ? 'Hold F for the KHPA Office: Registration & Licensing' : 'Hold F to visit the KHPA Office'; }
 function motorMower() { return !!(save.svc && save.svc.op && save.svc.veh && save.ch4.mower); }
 function svcBuy(id) {
-  var S = (V28.services || {})[id]; if (!S || save.svc[id]) return; var price = S.price | 0;
-  if (save.coins < price) { toast(S.name + ': ' + price + ' KC'); return; }
+  var S = (V28.services || {})[id]; if (!S || save.svc[id]) return; var price = S.silver ? 0 : S.price | 0;
+  if (S.silver) {   // v5.2: paid in silver (the operator's certificate: the kupuna's second coin, or credit from an old save)
+    if (save.v52 && save.v52.opCredit && id === 'op') save.v52.opCredit = false;
+    else if ((save.silver | 0) < S.silver) { toast(S.name + ': ' + S.silver + ' silver coin' + (S.silver > 1 ? 's' : '') + ' (the Treasury window trades Kanaka Coin for silver)'); return; }
+    else save.silver = (save.silver | 0) - S.silver;
+  } else if (save.coins < price) { toast(S.name + ': ' + price + ' KC'); return; }
   save.coins -= price; save.svc[id] = true; if (!save.svc.days || typeof save.svc.days !== 'object') save.svc.days = {}; save.svc.days[id] = save.day | 0; persist(); refreshHUD(); renderMenu();
   toast(S.name + ': issued (in the game)' + (id === 'veh' || id === 'op' ? (motorMower() ? ' · your mower has a motor now' : '') : ''));
   if ((id === 'op' || id === 'veh') && motorMower()) roosterSay({ i: 'Ho, da mower get one motor now! Walking speed an\' one wider cut. Shoots!', p: 'The mower has a motor now: walking speed and a wider cut!' }, true, true);
@@ -248,10 +252,10 @@ function v28RenderMenu(list) {
   var SV = V28.services || {}, sv = save.svc; if (!sv.seen) { sv.seen = true; persist(); }
   $('menu-layer').textContent = 'KHPA Office · Keawe St'; $('menu-h').textContent = 'Registration & Licensing'; $('menu-sub').textContent = 'Certificates, registrations, records and the Treasury window';
   $('menu-foot').textContent = (V28.note || '') + ' You have ' + save.coins + ' KC and ' + silverText(save.silver | 0) + '.';
-  list.appendChild(menuRow('Identification Certificate', save.khpaId ? 'Issued: your KHPA ID and bus pass.' : 'Issued with your bus pass in Chapter 1.', save.khpaId ? 'In your Bag' : '', null));
+  list.appendChild(menuRow('Identification Certificate', save.khpaId ? 'Issued: your KHPA ID (one silver coin).' : 'Issued in Chapter 1 for one silver coin.', save.khpaId ? 'In your Bag' : '', null));
   ['op', 'veh', 'ves', 'moaReg'].forEach(function (id) { var S = SV[id]; if (!S) return; var have = sv[id];
     var test = id === 'op' && !have && !(save.v51 && save.v51.passed);   // v5.1: the operator's certificate needs the road test first
-    list.appendChild(menuRow(S.name + (have ? '' : ' · ' + S.price + ' KC'), S.desc, have ? 'Issued ✓' + (id === 'veh' && !save.ch4.mower ? ' (you get the mower from Uncle Kalani at Ka Lae)' : '') : id === 'op' && !test ? 'Road test passed ✓' : '', have ? 'View certificate' : test ? 'Take the road test' : 'Apply', !have && !test && save.coins < S.price, function () { if (save.svc[id]) openCert(id); else if (id === 'op' && !(save.v51 && save.v51.passed)) { closeOverlay('menu'); menuKind = null; testStart(); } else svcBuy(id); }, 'data-svc', id)); });
+    list.appendChild(menuRow(S.name + (have ? '' : ' · ' + (S.silver ? opFeeText() : S.price + ' KC')), S.desc, have ? 'Issued ✓' + (id === 'veh' && !save.ch4.mower ? ' (you get the mower from Uncle Kalani at Ka Lae)' : '') : id === 'op' && !test ? 'Road test passed ✓' : '', have ? 'View certificate' : test ? 'Take the road test' : 'Apply', !have && !test && (S.silver ? !opCanPay() : save.coins < S.price), function () { if (save.svc[id]) openCert(id); else if (id === 'op' && !(save.v51 && save.v51.passed)) { closeOverlay('menu'); menuKind = null; testStart(); } else svcBuy(id); }, 'data-svc', id)); });
   list.appendChild(menuRow('Business Registration · Merchandise License', bizOk() ? save.biz.name + ': certificate in order.' : 'File your Hale business paperwork: ' + silverText(V5B.feeSilver || 1) + ' or ' + (V28.bizKC || 25) + ' KC.', '', bizOk() ? 'View certificate' : 'File', false, function () { if (bizOk()) openCert('biz'); else openMenu('biz'); }, 'data-svc', 'biz'));
   var W = SV.wallet || { name: 'KHPA Wallet', desc: '' };
   list.appendChild(menuRow(W.name + (sv.wallet ? '' : ' · free'), W.desc, sv.wallet ? 'In your Bag ✓' : '', sv.wallet ? 'Set up' : 'Set it up', sv.wallet, function () { svcBuy('wallet'); }, 'data-svc', 'wallet'));

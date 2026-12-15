@@ -901,8 +901,8 @@ function snapIdPhoto() {
 }
 function useIdPhoto() {
   var first = !save.v34.photo; save.v34.photo = { bg: IDP.bg, pose: IDP.pose, day: save.day | 0 }; persist(); closeOverlay('idphoto'); refreshHUD();
-  toast(first ? 'ID photo saved. ' + (save.khpaId ? 'It is on your KHPA ID now (Bag → My KHPA certificates).' : 'Now take it to the counter for your ID and bus pass.') : 'New ID photo saved');
-  if (first && save.story.step === 5) setTimeout(function () { roosterSay({ i: 'Ho, looking sharp! Now da counter, fo\' your ID an\' bus pass.', p: 'Looking sharp! Now to the counter for your ID and bus pass.' }, true, true); }, 600);
+  toast(first ? 'ID photo saved. ' + (save.khpaId ? 'It is on your KHPA ID now (Bag → My KHPA certificates).' : 'Now take it to the counter for your KHPA ID.') : 'New ID photo saved');
+  if (first && save.story.step === 5) setTimeout(function () { roosterSay({ i: 'Ho, looking sharp! Now da counter, fo\' your ID.', p: 'Looking sharp! Now to the counter for your ID.' }, true, true); }, 600);
 }
 $('idp-snap').addEventListener('click', snapIdPhoto);
 $('idp-again').addEventListener('click', function () { IDP.shot = false; renderIdPhoto(); $('idp-snap').focus(); });
@@ -912,7 +912,7 @@ $('idp-close').addEventListener('click', function () { closeOverlay('idphoto'); 
 var _certList34 = certList; certList = function () {
   var L = _certList34(), C = V28.certs || {};
   if (licHeld('biz') && !bizOk() && !L.some(function (c) { return c.id === 'biz'; })) L.unshift({ id: 'biz', title: (C.biz || {}).title || 'Merchandise License', holderL: 'Company:', holder: save.biz.name, whatL: 'For Business Activity of:', what: (C.biz || {}).what || 'Lawn care, mulch, methane and greens', day: save.biz.day | 0 });
-  if (save.khpaId) L.unshift({ id: 'id', title: 'Identification Certificate', holderL: 'Holder:', holder: 'Iziah' + (save.crew && save.crew.nick ? ' (' + save.crew.nick + ')' : ''), whatL: 'For:', what: 'KHPA ID and bus pass: the Ko Hawaiʻi Pae ʻĀina buses', day: save.v34.photo ? save.v34.photo.day | 0 : 0 });
+  if (save.khpaId) L.unshift({ id: 'id', title: 'Identification Certificate', holderL: 'Holder:', holder: 'Iziah' + (save.crew && save.crew.nick ? ' (' + save.crew.nick + ')' : ''), whatL: 'For:', what: 'KHPA ID: who you are in the Ko Hawaiʻi Pae ʻĀina community', day: save.v34.photo ? save.v34.photo.day | 0 : 0 });
   return L;
 };
 var _renderCert34 = renderCert; renderCert = function () {
@@ -955,20 +955,20 @@ function agPlace() {   // the Attorney General works at his desk here whenever y
 /* ---- the counter, the booth and the board ---- */
 function deskPrompt() {
   var st = save.story.step;
-  if (st < 5) return 'KHPA Clerk · the counter: ID and bus passes, Registration & Licensing';
-  if (st === 5) return save.v34.photo ? 'Hold F for your KHPA ID and bus pass' : 'Hold F: the clerk needs your ID photo first';
+  if (st < 5) return 'KHPA Clerk · the counter: KHPA IDs, Registration & Licensing';
+  if (st === 5) return save.v34.photo ? 'Hold F for your KHPA ID' : 'Hold F: the clerk needs your ID photo first';
   var due = LIC.filter(function (k) { return licHeld(k) && licDue(k); });
   return 'Hold F for Registration & Licensing' + (due.length ? ' · renewals due: ' + due.map(licName).join(', ') : '');
 }
 function deskAct() {
   var st = save.story.step;
-  if (st < 5) { say('offClerk', st === 4 ? 'Aloha! Come back with the kupuna\'s two silver coins and we make your bus pass.' : 'Aloha! The KHPA Office issues the ID and bus pass. Come back when you are ready.'); return; }
+  if (st < 5) { say('offClerk', st === 4 ? 'Aloha! Come back with the kupuna\'s silver coins and we make your KHPA ID.' : 'Aloha! The KHPA Office issues the KHPA ID. Come back when you are ready.'); return; }
   if (st === 5) {
     if (!save.v34.photo) { say('offClerk', 'Aloha! First we need your photo for the ID. The photo booth is over there, by the window.'); return; }
     playCutscene('officeId', function () { setStep(6); setTimeout(function () { toast('Surfers are out at Honoliʻi'); }, 2400); }, 'offClerk'); return;
   }
   if (ch2Past()) openMenu('khpa'); else if (save.ch4.mower || (save.silver | 0) > 0) openMenu('biz');
-  else say('offClerk', 'More KHPA services open after Chapter 2. Your ID and bus pass are in your Bag.');
+  else say('offClerk', 'Your KHPA ID is in your Bag. The Road Inspector is out front for your road test, and more KHPA services open after Chapter 2.');
 }
 function v34Consider(A, consider) {
   if (A.id !== 'office') return;
@@ -1026,7 +1026,7 @@ function agMenu(list) {
   $('menu-layer').textContent = areaAt(px).id === 'office' ? 'KHPA Office' : 'KHPA Reading Room'; $('menu-h').textContent = 'Office of the Attorney General';
   $('menu-sub').textContent = (G.hello || ['Aloha.'])[v.hi % Math.max(1, (G.hello || []).length)];
   $('menu-foot').textContent = 'Advice about the game\'s certificates (game fiction, not legal advice). Renewals are at the counter in the KHPA Office.';
-  var idLine = save.khpaId ? (v.photo ? 'Your ID and bus pass, with your photo. It does not lapse.' : 'Your ID and bus pass. It needs a photo: the booth is in the KHPA Office lobby.') : 'Not yet: the KHPA Office issues it with your bus pass.';
+  var idLine = save.khpaId ? (v.photo ? 'Your KHPA ID, with your photo. It does not lapse.' : 'Your KHPA ID. It needs a photo: the booth is in the KHPA Office lobby.') : 'Not yet: the KHPA Office issues it for one silver coin.';
   list.appendChild(menuRow('License check-up · Identification Certificate', idLine, save.khpaId ? (v.photo ? '✓' : 'photo needed') : '', null));
   LIC.forEach(function (k) { var held = licHeld(k), price = k === 'biz' ? (V28.bizKC || 25) : (((V28.services || {})[k]) || {}).price | 0;
     list.appendChild(menuRow('License check-up · ' + licName(k), held ? licStatus(k) + ' It ' + LIC_WHAT[k].does + '. If it lapses, ' + LIC_WHAT[k].lapse + '.' : 'Not held. It ' + LIC_WHAT[k].does + (price ? ' (' + price + ' KC at the counter).' : '.'), held ? (licValid(k) ? (licDue(k) ? 'renew soon' : '✓') : 'lapsed') : '', null)); });
@@ -1093,7 +1093,7 @@ var _popoStop34 = popoStop; popoStop = function () {
 /* ---- objectives and missions ---- */
 var _objective34 = objective; objective = function () {
   var o = _objective34();
-  if (o && o.id === 'office' && save.story.step === 5 && areaAt(px).id === 'office') return save.v34.photo ? { id: 'officeDesk', ch: o.ch, toast: o.toast, text: 'Get your KHPA ID and bus pass at the counter', target: 'offDesk' } : { id: 'officePhoto', ch: o.ch, toast: o.toast, text: 'Take your ID photo at the photo booth', target: 'offBooth' };
+  if (o && o.id === 'office' && save.story.step === 5 && areaAt(px).id === 'office') return save.v34.photo ? { id: 'officeDesk', ch: o.ch, toast: o.toast, text: 'Get your KHPA ID at the counter', target: 'offDesk' } : { id: 'officePhoto', ch: o.ch, toast: o.toast, text: 'Take your ID photo at the photo booth', target: 'offBooth' };
   return o;
 };
 function v34Missions(out) {

@@ -94,19 +94,19 @@ function findTarget() {
     var rr = PLACES.readingRoom.door; consider('reading', PLACES.readingRoom, rr.x, rr.z, 6, 0.4, 'Hold F to enter the KHPA Reading Room');
     var em = PLACES.emporium.door; consider('kula', PLACES.emporium, em.x, em.z, 6, 0.4, 'Hold F to enter the Kula Mele');
     var kd = PLACES.karas.door; consider('shop', 'karas', kd.x, kd.z, 5, 0.3, 'Hold F to order at KaRas Freshly Baked');
-    var g = PLACES.hiloRoad; consider('road', g, g.x, g.z, 10, 0.6, !save.story.hilo ? 'Highway 130 to Hilo. The road opens later in the story.' : save.khpaId ? 'Hold F to take the Ko Hawaiʻi Pae ʻĀina bus to Hilo' : 'Hold F to ride to Hilo with Faith (the bus needs a KHPA bus pass)', !save.story.hilo);
+    var g = PLACES.hiloRoad; consider('road', g, g.x, g.z, 10, 0.6, !save.story.hilo ? 'Highway 130 to Hilo. The road opens later in the story.' : rideText('road'), !save.story.hilo);   // v5.2: rides and drives, no buses
   } else if (A.id === 'hilo') {
-    var b = PLACES.hiloBus; consider('bus', b, b.x, b.z, 6, 0.6, save.khpaId ? 'Hold F to take the bus back to Puna' : 'Hold F to ride back to Puna with Faith (the bus needs a KHPA bus pass)');
-    var noId = 'The Ko Hawaiʻi Pae ʻĀina bus needs a KHPA bus pass. Get yours at the KHPA Office on Keawe St.';
+    var b = PLACES.hiloBus; consider('bus', b, b.x, b.z, 6, 0.6, rideText('bus'));
+    var noId = 'Rides up the coast start after Chapter 1. Get your KHPA ID at the KHPA Office on Keawe St.';
     var od = PLACES.hiloOffice.door; consider('office', PLACES.hiloOffice, od.x, od.z, 6, 0.5, officeDoorText());   // v2.8: the door opens Registration & Licensing
     var gd = PLACES.goldenBar.door; consider('shop', 'golden', gd.x, gd.z, 4, 0.3, 'Hold F to order at the Golden Shot Bar');
-    var b19 = PLACES.hiloBus19; consider('bus19', b19, b19.x, b19.z, 6, 0.6, save.khpaId ? 'Hold F to take the bus up Highway 19 to Honokaʻa' : noId, !save.khpaId);
+    var b19 = PLACES.hiloBus19; consider('bus19', b19, b19.x, b19.z, 6, 0.6, save.khpaId ? rideText('bus19') : noId, !save.khpaId);
     var hl = PLACES.honolii, shk = sharksPresent();
     var dark = isNight() && surfVisible() && !shk;   // v1.7: no surfing after dark
     consider('surf', hl, hl.x, hl.z, 9, 0.4, !surfVisible() ? 'Honoliʻi Beach Park. Surfers paddle out here once Chapter 2 begins.' : shk ? 'Manō in the lineup, so the water is closed. They move on once every albizia sapling in Puna is pulled (' + saplingsLeft() + ' to go).' : dark ? (NL.surf || 'Too dark to surf. Come back after sunrise.') : 'Hold F to surf Honoliʻi', !surfVisible() || shk || dark);
-    var b11 = PLACES.hiloBus11; consider('bus11', b11, b11.x, b11.z, 6, 0.6, !save.khpaId ? noId : save.story.volcano ? 'Hold F to take the bus up Highway 11 to the volcano' : 'Bus to the volcano · Hwy 11. Beat Sushi in the final at Honoliʻi to open the road.', !save.story.volcano || !save.khpaId);
+    var b11 = PLACES.hiloBus11; consider('bus11', b11, b11.x, b11.z, 6, 0.6, !save.khpaId ? noId : save.story.volcano ? rideText('bus11') : 'Pull-off · Highway 11 to the volcano. Beat Sushi in the final at Honoliʻi to open the road.', !save.story.volcano || !save.khpaId);
   } else if (A.id === 'honokaa') {
-    var hb = PLACES.honBus; consider('busHilo', hb, hb.x, hb.z, 6, 0.6, 'Hold F to take the bus back to Hilo');
+    var hb = PLACES.honBus; consider('busHilo', hb, hb.x, hb.z, 6, 0.6, rideText('busHilo'));
     var zs = PLACES.honZip, ze = PLACES.honZipEnd;
     consider('zip', zs, zs.x, zs.z, 6, 0.5, isNight() ? (NL.zip || "Zippin' Up runs from sunrise to sunset.") : save.zip.met ? "Hold F to ride Zippin' Up across the gulch" : "Hold F to meet Connor at Zippin' Up", isNight());
     consider('zipBack', ze, ze.x, ze.z, 5, 0.4, "Hold F to ride Connor's truck back to the start tower");
@@ -116,7 +116,7 @@ function findTarget() {
     consider('honu', lk, lk.x, lk.z, 9, 0.4, honuVisible() ? 'Hold F to watch the honu in the cove' : 'Cove lookout. Honu will show up here once you pull ' + left + ' more albizia sapling' + (left === 1 ? '' : 's') + ' in Puna.', !honuVisible());
     if (honuVisible()) honu.forEach(function (t) { if (!t.swim && dist(px, pz, t.x, t.z) < 3) { bd = -1; best = { type: 'space', obj: t, time: 1, msg: 'Give honu space: stay at least 10 feet (3 m) away.', locked: true }; } });
   } else if (A.id === 'volcano') {
-    var vb = PLACES.volBus; consider('volBus', vb, vb.x, vb.z, 6, 0.6, 'Hold F to take the bus back to Hilo');
+    var vb = PLACES.volBus; consider('volBus', vb, vb.x, vb.z, 6, 0.6, rideText('volBus'));
     var hp2 = PLACES.volHeli; consider('heli', hp2, hp2.x, hp2.z, 10, 0.4, isNight() ? (NL.heli || 'Flights run in daylight.') : 'Hold F for a Ko Hawaiʻi Pae ʻĀina helicopter flight', isNight());
     var ob = PLACES.volObs; consider('obs', ob, ob.door.x, ob.door.z, 6, 0.4, 'Hold F to visit the Pae ʻĀina Observatory: the islands and how they formed');
     var ov = PLACES.volOverlook;
@@ -247,7 +247,7 @@ function zoneName(x, z) {
   if (A.id === 'volcano') {
     var vr = dist(x - VOL_OX, z, VOL_C.x, VOL_C.z);
     if (dist(x, z, PLACES.volOverlook.x, PLACES.volOverlook.z) < 20) return 'Kīlauea · Overlook';
-    if (dist(x, z, PLACES.volBus.x, PLACES.volBus.z) < 20) return 'Kīlauea · Bus stop';
+    if (dist(x, z, PLACES.volBus.x, PLACES.volBus.z) < 20) return 'Kīlauea · Pull-off';
     if (dist(x, z, PLACES.volHeli.x, PLACES.volHeli.z) < 18) return 'Kīlauea · Helipad';
     if (dist(x, z, PLACES.volObs.x, PLACES.volObs.z) < 26) return 'Kīlauea · Pae ʻĀina Observatory';
     if (dist(x, z, PLACES.volSteam.x, PLACES.volSteam.z) < 22) return 'Kīlauea · Steam vents';
@@ -268,7 +268,7 @@ function zoneName(x, z) {
   if (A.id === 'hilo') {
     var lx = x - HILO_OX, d = z - bayZ(lx);
     if (dist(x, z, PLACES.honolii.x, PLACES.honolii.z) < 40) return 'Hilo · Honoliʻi';
-    if (dist(x, z, PLACES.hiloBus11.x, PLACES.hiloBus11.z) < 10) return 'Hilo · Highway 11 bus';
+    if (dist(x, z, PLACES.hiloBus11.x, PLACES.hiloBus11.z) < 10) return 'Hilo · Highway 11 pull-off';
     if (dist(lx, z, MOKUOLA_L.x, MOKUOLA_L.z) < 20) return 'Hilo · Mokuola';
     if (dist(x, z, PLACES.kamStatue.x, PLACES.kamStatue.z) < 26) return 'Hilo · Wailoa · Kamehameha I statue';
     if (Math.abs(lx - riverX(z)) < 22 && d > -5) return 'Hilo · Wailuku River';

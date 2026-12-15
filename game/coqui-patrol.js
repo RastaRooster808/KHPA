@@ -10,6 +10,7 @@
  */
 (function () {
   'use strict';
+  var CQH = { dir: null, t: 0, n: 0, onHold: null, onEnd: null };   /* v5.2: the thumbstick's hold state (one push, one hop) */
   var W = 960, H = 540, C = 40, COLS = 24, TOP = 50, ROWS = 12;   // the board: 24 x 12 squares under a 50 px status bar
   var ROAD = [1, 2, 3, 4], MED = 5, STREAM = [6, 7, 8, 9], BANK = 10, GOAL = 11;
   var BAYS = [2, 7, 11, 16, 20];   // fern bays on the top row: each is 2 squares wide (col and col + 1)
@@ -64,6 +65,9 @@
     '#cq .cq-stage{position:relative;display:inline-block}' +
     '#cq .cq-tk{position:absolute;inset:0;z-index:0;pointer-events:none}#cq .cq-tk .tk-area,#cq .cq-tk .tk-btn{pointer-events:auto}' +
     '#cq.tk-on .cq-pad{display:none}' +
+    /* v5.2 touch: the stick lives in a band under the board (a column beside it on short screens), never over the lanes */
+    '#cq.tk-on .cq-stage{padding-bottom:220px}#cq.tk-on canvas#cq-cv{width:min(960px,calc(100vw - 24px),calc((100vh - 330px) * 1.7778))}#cq.tk-on .cq-tk{top:auto;height:220px}' +
+    '@media (max-height:640px){#cq.tk-on .cq-stage{padding-bottom:0;padding-left:190px}#cq.tk-on canvas#cq-cv{width:min(960px,calc(100vw - 214px),calc((100vh - 110px) * 1.7778))}#cq.tk-on .cq-tk{top:0;bottom:0;height:auto;right:auto;width:190px}}' +
     '#cq .cq-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,16,30,.85);border-radius:12px}' +
     '#cq [hidden]{display:none !important}' +
     '#cq .cq-ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px auto 0;width:min(960px,calc(100vw - 24px),calc((100vh - 110px) * 1.7778))}' +
@@ -95,14 +99,25 @@
     $('cq-close').addEventListener('click', close);
     $('cq-pause').addEventListener('click', pause); $('cq-resume').addEventListener('click', resume);
     $('cq-quit').addEventListener('click', function () { stopLoop(); showMenu(); });
-    [].forEach.call(root.querySelectorAll('[data-hop]'), function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); hop(b.getAttribute('data-hop')); }); });
+    [].forEach.call(root.querySelectorAll('[data-hop]'), function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); hop(b.getAttribute('data-hop'), true); }); });
     var tk = tkMount('.cq-stage', 'cq-pausebox');   // v4.6 touch: hold the thumbstick toward where you want to hop
-    if (tk) tk.TK.stick(tk.w, { area: { x0: 0, x1: 0.42, y0: 0.25, y1: 1 }, size: 140, label: 'Hop', hint: 'Hop', onHold: function (x, y, m) { if (m < 0.5) return; hop(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'u' : 'd')); } });
+    // v5.2: one push = one hop. Holding repeats only after a beat (0.38 s, then every 0.2 s); the direction sticks unless the other
+    // axis clearly wins, so a wobbly thumb doesn't zig-zag. Let go (or ease back) and push again for the next hop.
+    var hold = CQH;
+    function stickDir(x, y) { var ax = Math.abs(x), ay = Math.abs(y), cur = hold.dir, h = cur === 'l' || cur === 'r';
+      if (cur && (h ? ax >= ay * 0.8 : ay >= ax * 0.8)) return cur; return ax > ay ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'u' : 'd'); }
+    CQH.onHold = function (x, y, m, dt) {
+      var d = m < (hold.dir ? 0.35 : 0.55) ? null : stickDir(x, y);
+      if (d !== hold.dir) { hold.dir = d; hold.t = 0; hold.n = 0; if (d) hop(d, true); return; }
+      if (!d) return; hold.t += dt || 0.016; if (hold.t >= (hold.n ? 0.2 : 0.38)) { hold.t = 0; hold.n++; hop(d); }
+    };
+    CQH.onEnd = function () { hold.dir = null; hold.t = 0; hold.n = 0; };
+    if (tk) tk.TK.stick(tk.w, { area: { x0: 0, x1: 1, y0: 0, y1: 1 }, size: 140, label: 'Hop', hint: 'Hop', onHold: CQH.onHold, onEnd: CQH.onEnd });
     var sw = null;   // swipe (or tap = hop up) on the board
     cv.addEventListener('pointerdown', function (e) { e.preventDefault(); sw = { x: e.clientX, y: e.clientY }; });
     cv.addEventListener('pointerup', function (e) {
       if (!sw) return; var dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
-      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) hop('u'); else if (Math.abs(dx) > Math.abs(dy)) hop(dx > 0 ? 'r' : 'l'); else hop(dy > 0 ? 'd' : 'u');
+      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) hop('u', true); else if (Math.abs(dx) > Math.abs(dy)) hop(dx > 0 ? 'r' : 'l', true); else hop(dy > 0 ? 'd' : 'u', true);
     });
     window.addEventListener('keydown', onKey, true);
     document.addEventListener('visibilitychange', function () { if (document.hidden && view === 'play' && st && !st.paused) pause(); });
@@ -112,7 +127,7 @@
     if (!isOpen()) return;
     var c = e.code;
     if (view === 'play') {
-      if (KEYMAP[c]) { e.preventDefault(); if (!e.repeat) hop(KEYMAP[c]); }
+      if (KEYMAP[c]) { e.preventDefault(); if (!e.repeat) hop(KEYMAP[c], true); }
       else if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); if (st && st.paused) resume(); else pause(); }
       e.stopPropagation();
     } else if (c === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'result') showMenu(); else close(); }
@@ -177,7 +192,7 @@
   }
   function say(t) { var l = $('cq-live'); if (l) l.textContent = t; }
   function setMsg(t, s) { st.msg = t; st.msgT = s || 2; say(t); }
-  function respawn() { st.col = 11; st.row = 0; st.x = 11 * C + C / 2; st.hopT = 0; }
+  function respawn() { st.col = 11; st.row = 0; st.x = 11 * C + C / 2; st.hopT = 0; st.qd = null; }
   function hurt(why) {
     if (st.flash > 0) return;
     st.lives--; st.flash = 1.1; badSnd(); setMsg(line(why));
@@ -188,7 +203,8 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     var TK = window.TouchKit; if (!TK || !TK.isTouch()) return null; var stage = root.querySelector(stageSel), pb = $(pauseId), w = document.createElement('div'); w.className = stageSel.slice(1).replace('-stage', '-tk');
     if (pb && pb.parentNode === stage) stage.insertBefore(w, pb); else stage.appendChild(w); root.classList.add('tk-on'); return { TK: TK, w: w };
   }
-  function hop(d) {
+  function hop(d, fresh) {   // fresh: a new press (a key, a tap, a new push of the stick); one made mid-hop waits for the landing
+    if (st && fresh && st.hopT > 0 && !st.over && !st.paused) { st.qd = d; return; }
     if (!st || st.over || st.paused || view !== 'play' || st.hopT > 0 || st.flash > 0.6) return;
     audio();
     var col = Math.round((st.x - C / 2) / C), row = st.row, nc = col + (d === 'l' ? -1 : d === 'r' ? 1 : 0), nr = row + (d === 'u' ? 1 : d === 'd' ? -1 : 0);
@@ -220,7 +236,7 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
       if (!L) return;
       L.items.forEach(function (it) { it.x += L.dir * L.speed * dt; if (L.dir > 0 && it.x > W + 20) it.x = -it.len - rnd(0, 120); if (L.dir < 0 && it.x + it.len < -20) it.x = W + rnd(0, 120); });
     });
-    if (st.hopT > 0) { st.hopT -= dt; var k = 1 - Math.max(0, st.hopT) / 0.13; st.x = st.fromX + (st.toX - st.fromX) * k; if (st.hopT <= 0) { st.x = st.toX; landed(); } return; }
+    if (st.hopT > 0) { st.hopT -= dt; var k = 1 - Math.max(0, st.hopT) / 0.13; st.x = st.fromX + (st.toX - st.fromX) * k; if (st.hopT <= 0) { st.x = st.toX; landed(); if (st && st.qd && !st.over) { var q = st.qd; st.qd = null; hop(q); } } return; }
     var L = st.lanes[st.row];
     if (L && L.kind === 'water') {
       var log = overlap(L.items, st.x, -C * 0.15);
@@ -311,6 +327,6 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
   function close() { stopLoop(); st = null; if (root) { root.style.display = 'none'; root.classList.remove('playing'); } view = 'menu'; if (opts.onClose) opts.onClose(); }
   window.CoquiPatrol = {
     open: open, close: close, isOpen: isOpen, isPlaying: function () { return isOpen() && view === 'play' && !!st && !st.paused && !st.over; },
-    _debug: { state: function () { return st; }, view: function () { return view; }, start: start, hop: hop, step: function (dt) { if (st && !st.over) step(dt); }, setDiff: function (d) { diffId = d; }, bays: BAYS, rows: { ROAD: ROAD, MED: MED, STREAM: STREAM, BANK: BANK, GOAL: GOAL }, C: C }
+    _debug: { stick: CQH, state: function () { return st; }, view: function () { return view; }, start: start, hop: hop, step: function (dt) { if (st && !st.over) step(dt); }, setDiff: function (d) { diffId = d; }, bays: BAYS, rows: { ROAD: ROAD, MED: MED, STREAM: STREAM, BANK: BANK, GOAL: GOAL }, C: C }
   };
 })();

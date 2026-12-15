@@ -54,7 +54,7 @@ window.KHPA_STORY = {
     { id: 'office',  text: 'Take the two silver coins to the KHPA Office on Keawe St', target: 'hiloOffice' },
     { id: 'mano',    ch: 'Chapter 2 · Ka Nalu', toast: 'Chapter 2 · Ka Nalu', text: 'Pull every albizia sapling in Puna so the manō move on from Honoliʻi ({alb}/14)', target: 'albizia' },
     { id: 'surf',    ch: 'Chapter 2 · Ka Nalu', toast: 'Honoliʻi is open', text: 'Surf Honoliʻi: clear 3 sets, then beat Sushi in the final ({surf}/4)', target: 'honolii' },
-    { id: 'volcano', ch: 'Chapter 2 · Ka Nalu', toast: 'The road to the volcano is open', text: 'Take the Highway 11 bus from Hilo up to the volcano', target: 'hiloBus11' },
+    { id: 'volcano', ch: 'Chapter 2 · Ka Nalu', toast: 'The road to the volcano is open', text: 'Get a ride up Highway 11 to the volcano (the pull-off in Hilo)', target: 'hiloBus11' },
     /* The overlook step needs a hoʻokupu: the game shows "build the studio" or "join the ceremony" first if you don't have the lāʻī lei yet. */
     { id: 'overlook', ch: 'Chapter 2 · Ka Nalu', toast: 'New objective', text: 'Offer the hoʻokupu with Mariell and Mahi at the Kīlauea overlook', target: 'volOverlook',
       build: "Bring a hoʻokupu: help Mariell and Mahi build their hula studio (lumber {lumber}/24)", ceremony: "Bring a hoʻokupu: join the hula ceremony at Mariell and Mahi's studio" },
@@ -123,7 +123,7 @@ window.KHPA_STORY = {
     jahrun:    { steward: ['Word is Puna is getting green again. Golden shot on the house for that news!', 'People coming up from Puna say the birds wake them now. JAH bless.', 'Puna flourishing, Hilo flourishing. One love, one land.'],
                  after: 'Need a boost? Step up to the bar.', bye: 'JAH Rastafari!' },   // bye: JAH Run ends every conversation with it
     faith:     { steward: ['Did you hear the birds on Puna St? Little yellow-green ones.', 'The neighbors are planting natives in their yards now. You started something.', 'Puna looks like the old pictures again. Mahalo, Iziah.'],
-                 before: 'Aloha. I think the kupuna at Kaimū is looking for you.', after: "I will meet you at the Highway 130 gate and drive you to Hilo. The kupuna's silver coins will pay for your KHPA bus pass at the office there." },
+                 before: 'Aloha. I think the kupuna at Kaimū is looking for you.', after: "I will meet you at the Highway 130 gate and drive you to Hilo. The kupuna's silver coins will pay for your KHPA ID and your driving certificate at the office there." },
     savy:      { after: 'Try something on. Some of these fits come with a boost.' },
     mason:     { steward: ['Less albizia, less limbs on the road after a storm. My saw thanks you.', 'Young ones too big to pull? Take a koʻi and an ʻōʻō to them. I sell both.', 'Native wood coming back. Someday we carve ʻōhiʻa again, the right way.'],
                  after: 'Big albizia by the road? Call me over and I will take it down safe, then mill it into lumber.',
@@ -167,7 +167,7 @@ window.KHPA_STORY = {
     }
   },
 
-  /* Title cards (title / sub) say what is happening (Meet Connor, Riding the bus), not the name of the place. */
+  /* Title cards (title / sub) say what is happening (Meet Connor, Asking for a ride), not the name of the place. */
   cutscenes: {
     intro: [
       { fade: 'in', title: 'Chapter 1', sub: 'Ka Huakaʻi · The Journey', cam: { at: 'hub', from: [0, 70, 150], to: [0, 50, 105], look: [0, 0, -20], dur: 5 }, wait: 3.4 },
@@ -187,8 +187,8 @@ window.KHPA_STORY = {
       { cam: { at: 'npc', from: [1.4, 2.6, 6.8], to: [1.1, 2.4, 5.4], look: [0, 2.1, 0], dur: 2.5 }, who: 'Kupuna', text: "Aloha. You're the one who has been reading at the KHPA room." },
       { cam: { at: 'convo', from: [0, 2.6, 8.5], to: [0, 2.3, 7], look: [0, 1.9, 0], dur: 3 }, who: 'Kupuna', text: 'Words on paper are a beginning. The land keeps its own record. Lava filled Kaimū Bay in 1990. New black sand came, and people planted coconuts on it.' },
       { who: 'Kupuna', text: 'And you saved the niu and bagged that pile. Now the beetles have nowhere to breed. That tells me who you are.' },
-      { cam: { at: 'npc', from: [1.2, 2.5, 5.6], to: [1.0, 2.4, 5.0], look: [0, 2.1, 0], dur: 2 }, who: 'Kupuna', text: 'Here, two silver coins. Keep them safe and take them to the KHPA Office in Hilo: they pay for your bus pass.' },
-      { title: 'Two silver coins', sub: "The kupuna's gift: they pay for your KHPA bus pass at the office in Hilo", wait: 2.6, do: 'giveSilver' },   // v2.0
+      { cam: { at: 'npc', from: [1.2, 2.5, 5.6], to: [1.0, 2.4, 5.0], look: [0, 2.1, 0], dur: 2 }, who: 'Kupuna', text: 'Here, two silver coins. Keep them safe and take them to the KHPA Office in Hilo: one for your KHPA ID, one for your Motor Vehicle Operator\'s Certificate.' },
+      { title: 'Two silver coins', sub: "The kupuna's gift: your KHPA ID and your driving certificate, at the office in Hilo", wait: 2.6, do: 'giveSilver' },   // v2.0
       { cam: { at: 'convo', from: [0, 2.6, 8.5], to: [0, 2.3, 7], look: [0, 1.9, 0], dur: 3 }, who: 'Kupuna', text: 'Go see Faith on Puna St. She will know where you need to go next.' },
       { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: 'Faith, on Puna St. Mahalo, Uncle.' }
     ],
@@ -238,23 +238,23 @@ window.KHPA_STORY = {
       { cam: { at: 'npc', from: [1.4, 2.6, 6.8], to: [1.1, 2.4, 5.4], look: [0, 2.1, 0], dur: 2.5 }, who: 'Faith', text: 'Aloha, Iziah. The kupuna sent word you were coming.' },
       { cam: { at: 'convo', from: [0, 2.6, 8.5], to: [0, 2.3, 7], look: [0, 1.9, 0], dur: 3 }, who: 'Faith', text: "You've read the papers and stood on the new land. Now go see where the work happens today." },
       { who: 'Faith', text: 'Go to Hilo. Find the KHPA Office on Keawe Street.' },
-      { who: 'Faith', text: "The Ko Hawaiʻi Pae ʻĀina bus won't take you without a KHPA bus pass, and you get that at the office. So ride with me. I'm driving to Hilo: meet me at the Highway 130 gate.", do: 'unlockHilo' },
+      { who: 'Faith', text: "No wheels, no ID yet? Then you ride with me, the way neighbors do. I'm driving to Hilo: meet me at the Highway 130 gate.", do: 'unlockHilo' },
       { cam: { at: 'hiloRoad', from: [0, 16, 30], to: [0, 10, 20], look: [0, 2, 0], dur: 3 }, title: 'A ride to the next town', sub: 'Faith will wait at the gate', wait: 2.6 }
     ],
 
     toHilo: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'On the way to the next town', wait: 2.2, do: 'toHilo' },
+      { title: 'On the road', sub: 'On the way to the next town', wait: 2.2, do: 'toHilo' },
       { fade: 'in', cam: { at: 'hiloBay', from: [0, 45, 130], to: [0, 30, 85], look: [0, 0, -40], dur: 5 }, title: 'You have arrived', sub: 'Someone is waving you over', wait: 3.6 },
       { cam: { at: 'player', from: [2.2, 2.6, 6], to: [1.5, 2.4, 4.6], look: [0, 2.2, 0], dur: 2.5 }, who: 'Iziah', text: "Hilo Bay. Someone's waving from the Bayfront." }
     ],
 
-    /* v1.7: no KHPA bus pass yet, so Iziah hitches a ride with Faith */
+    /* v1.7: no wheels and no ID yet, so Iziah hitches a ride with Faith */
     toHiloFaith: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding with Faith', sub: 'No bus pass yet, so you hitch a ride', wait: 2.4, do: 'toHilo' },
+      { title: 'Riding with Faith', sub: 'No wheels yet, so you hitch a ride', wait: 2.4, do: 'toHilo' },
       { fade: 'in', cam: { at: 'hiloBay', from: [0, 45, 130], to: [0, 30, 85], look: [0, 0, -40], dur: 5 }, title: 'You have arrived', sub: 'Someone is waving you over', wait: 3.6 },
-      { cam: { at: 'player', from: [2.2, 2.6, 6], to: [1.5, 2.4, 4.6], look: [0, 2.2, 0], dur: 2.5 }, who: 'Faith', text: "Here we are. Take the kupuna's two silver coins to the office on Keawe Street for your KHPA bus pass, then the buses are yours. Mālama pono, Iziah." },
+      { cam: { at: 'player', from: [2.2, 2.6, 6], to: [1.5, 2.4, 4.6], look: [0, 2.2, 0], dur: 2.5 }, who: 'Faith', text: "Here we are. Take the kupuna's two silver coins to the office on Keawe Street: one for your KHPA ID, one for your driving certificate. Mālama pono, Iziah." },
       { who: 'Iziah', text: "Mahalo for the ride, Faith. Someone's waving from the Bayfront." }
     ],
     toPunaFaith: [
@@ -265,7 +265,7 @@ window.KHPA_STORY = {
 
     toPuna: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Heading back home', wait: 1.8, do: 'toPuna' },
+      { title: 'On the road', sub: 'Heading back home', wait: 1.8, do: 'toPuna' },
       { fade: 'in', cam: { at: 'player', from: [2.4, 3, 7], to: [1.6, 2.6, 5], look: [0, 2.2, 0], dur: 2 }, wait: 1.6 }
     ],
 
@@ -285,17 +285,17 @@ window.KHPA_STORY = {
       { cam: { at: 'player', from: [-1.8, 2.2, 4.4], to: [-1.4, 2.0, 3.8], look: [0.4, 1.4, 0], dur: 2.2 }, who: 'Rooster', text: 'Ho, dass one big welcome! Mahalo, Minister.' }
     ],
     officeId: [   // v3.4: Chapter 1 ends at the counter: the photo is on the ID now
-      { cam: { at: 'npc', from: [1.8, 2.8, 5.6], to: [1.3, 2.5, 4.4], look: [0, 2.2, 0], dur: 2.4 }, who: 'KHPA Clerk', text: 'Aloha! Your photo came out nice. Two silver coins for the bus pass, yes?' },
-      { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: "Here are the kupuna's two silver coins." },
-      { title: 'KHPA ID and bus pass issued', sub: "Your photo is on it. Paid with the kupuna's two silver coins: now you can ride the Ko Hawaiʻi Pae ʻĀina buses", wait: 2.8, do: 'giveId' },
+      { cam: { at: 'npc', from: [1.8, 2.8, 5.6], to: [1.3, 2.5, 4.4], look: [0, 2.2, 0], dur: 2.4 }, who: 'KHPA Clerk', text: 'Aloha! Your photo came out nice. One silver coin for your KHPA ID, yes? Keep the other for your Motor Vehicle Operator\'s Certificate.' },
+      { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: "Here is one of the kupuna's silver coins." },
+      { title: 'KHPA ID issued', sub: "Your photo is on it. Paid with one of the kupuna's silver coins; the other pays for your driving certificate", wait: 2.8, do: 'giveId' },
       { cam: { at: 'npc', from: [1.8, 2.8, 5.6], to: [1.3, 2.5, 4.4], look: [0, 2.2, 0], dur: 2.4 }, who: 'KHPA Clerk', text: "One more thing: the Road Inspector is out front with the test truck. You can take the road test for your Motor Vehicle Operator's Certificate today too." },
       { title: 'End of Chapter 1', sub: 'Chapter 2 · Ka Nalu begins', wait: 3, do: 'chapterComplete' },
       { cam: { at: 'player', from: [-1.8, 1.8, 4.2], to: [-1.4, 1.6, 3.6], look: [0.6, 1, 0], dur: 2.4 }, who: 'Rooster', text: 'Bok! Word on the Bayfront: manō in the lineup at Honoliʻi, so the water is closed. Folks say they move on once every albizia sapling is out of Hilo. Let\'s go see!' }
     ],
     hiloOffice: [
       { cam: { at: 'hiloOffice', from: [8, 6, 20], to: [4, 4, 12], look: [0, 3, 0], dur: 3.2 }, title: 'You found the office', sub: 'The place Faith told you about', wait: 2.8 },
-      { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: "This is the place Faith meant. And here are the kupuna's two silver coins for my bus pass." },
-      { title: 'KHPA bus pass issued', sub: "Paid with the kupuna's two silver coins. Now you can ride the Ko Hawaiʻi Pae ʻĀina buses", wait: 2.8, do: 'giveId' },
+      { cam: { at: 'player', from: [1.6, 2.4, 4.8], to: [1.3, 2.3, 4.0], look: [0, 2.2, 0], dur: 2 }, who: 'Iziah', text: "This is the place Faith meant. Here is one of the kupuna's silver coins for my ID." },
+      { title: 'KHPA ID issued', sub: "Paid with one of the kupuna's silver coins; the other pays for your driving certificate", wait: 2.8, do: 'giveId' },
       { who: 'KHPA Clerk', text: "The Road Inspector is out front with the test truck. You can take the road test for your Motor Vehicle Operator's Certificate today too." },
       { title: 'End of Chapter 1', sub: 'Chapter 2 · Ka Nalu begins', wait: 3, do: 'chapterComplete' },
       { cam: { at: 'player', from: [-1.8, 1.8, 4.2], to: [-1.4, 1.6, 3.6], look: [0.6, 1, 0], dur: 2.4 }, who: 'Rooster', text: 'Bok! Word on the Bayfront: manō in the lineup at Honoliʻi, so the water is closed. Folks say they move on once every albizia sapling in Puna is pulled.' }
@@ -303,14 +303,14 @@ window.KHPA_STORY = {
 
     toHonokaa: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Up the coast to the next town', wait: 2.2, do: 'toHonokaa' },
+      { title: 'On the road', sub: 'Up the coast to the next town', wait: 2.2, do: 'toHonokaa' },
       { fade: 'in', cam: { at: 'honLookout', from: [30, 38, 70], to: [18, 30, 52], look: [0, 0, -40], dur: 5 }, title: 'You have arrived', sub: 'A small town above the sea cliffs', wait: 3.4 },
       { cam: { at: 'player', from: [2.2, 2.6, 6], to: [1.5, 2.4, 4.6], look: [0, 2.2, 0], dur: 2.5 }, who: 'Iziah', text: 'Honokaʻa. Sea cliffs all the way down the coast.' }
     ],
 
     toHiloFrom19: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Back down the coast', wait: 1.8, do: 'toHiloFrom19' },
+      { title: 'On the road', sub: 'Back down the coast', wait: 1.8, do: 'toHiloFrom19' },
       { fade: 'in', cam: { at: 'player', from: [2.4, 3, 7], to: [1.6, 2.6, 5], look: [0, 2.2, 0], dur: 2 }, wait: 1.6 }
     ],
 
@@ -389,7 +389,7 @@ window.KHPA_STORY = {
     ],
     toVolcano: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Up the mountain to the volcano', wait: 2.2, do: 'toVolcano' },
+      { title: 'On the road', sub: 'Up the mountain to the volcano', wait: 2.2, do: 'toVolcano' },
       { fade: 'in', cam: { at: 'volOverlook', from: [40, 50, 60], to: [20, 40, 20], look: [0, -20, -110], dur: 4 }, title: 'You have reached the volcano', sub: 'Home of Pele, in Hawaiian tradition: walk softly', wait: 3.2 },
       { cam: { at: 'player', from: [2.4, 2.6, 6.2], to: [1.6, 2.4, 4.6], look: [0, 2.2, 0], dur: 2.4 }, who: 'Rooster', text: 'We walk soft here. Stay on the trail, keep behind the rail.' }
     ],
@@ -398,11 +398,11 @@ window.KHPA_STORY = {
       { fade: 'in', cam: { at: 'volOverlook', from: [70, 70, -40], to: [40, 55, 10], look: [-20, -40, 150], dur: 4.5 }, title: 'The ground shakes', sub: 'Far up the mountain, the crater wakes', wait: 3.4 },
       { cam: { at: 'volOverlook', from: [-90, 10, 110], to: [-70, 6, 125], look: [-18, -20, 155], dur: 5 }, who: '', text: 'Lava fountains burst from a vent on the crater floor, and the plume climbs into the sky.', wait: 5 },
       { cam: { at: 'volOverlook', from: [3, 4, -4], to: [2, 4.5, 2], look: [-18, -15, 155], dur: 5 }, who: '', text: 'Watch from the overlook, behind the rail. The gas and falling tephra make it dangerous any closer.', wait: 5 },
-      { title: 'An eruption has begun', sub: 'Ride the Highway 11 bus from Hilo to see it from the overlook', do: 'eruptNote', wait: 3 }
+      { title: 'An eruption has begun', sub: 'Get a ride up Highway 11 from Hilo to see it from the overlook', do: 'eruptNote', wait: 3 }
     ],
     toHiloFrom11: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Back down to town', wait: 1.8, do: 'toHiloFrom11' },
+      { title: 'On the road', sub: 'Back down to town', wait: 1.8, do: 'toHiloFrom11' },
       { fade: 'in', cam: { at: 'player', from: [2.4, 3, 7], to: [1.6, 2.6, 5], look: [0, 2.2, 0], dur: 2 }, wait: 1.6 }
     ],
     volcanoOverlook: [
@@ -449,13 +449,13 @@ window.KHPA_STORY = {
        toward the point and the sea. */
     toKalae: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Highway 11 through Volcano and Kaʻū, then South Point Road', wait: 2.4, do: 'toKalae' },
+      { title: 'On the road', sub: 'Highway 11 through Volcano and Kaʻū, then South Point Road', wait: 2.4, do: 'toKalae' },
       { fade: 'in', cam: { at: 'kalPoint', from: [30, 26, -60], to: [12, 14, -30], look: [0, 0, 60], dur: 4.5 }, title: 'Ka Lae · South Point', sub: 'The southernmost point of the 50 states', wait: 3.6 },
       { cam: { at: 'player', from: [2.4, 2.6, 6.2], to: [1.6, 2.4, 4.6], look: [0, 2.2, 0], dur: 2.4 }, who: 'Rooster', text: 'Hold on to your feathers. The wind down here never stops!' }
     ],
     fromKalae: [
       { fade: 'out', wait: 0.9 },
-      { title: 'Riding the bus', sub: 'Back up Highway 11 to Hilo', wait: 2.2, do: 'fromKalae' },
+      { title: 'On the road', sub: 'Back up Highway 11 to Hilo', wait: 2.2, do: 'fromKalae' },
       { fade: 'in', wait: 0.6 }
     ],
     kalMeet: [
@@ -614,13 +614,13 @@ window.KHPA_STORY = {
       kaimuPile: 'Now the green waste pile by the palms. Bag it so the beetles have nowhere to breed.',
       kaimuBack: 'The pile is gone. Go tell the kupuna.',
       faith: 'Puna St is west of the Trading Post. Faith lives in the green house.',
-      hilo: 'Faith is waiting at the Highway 130 gate at the north end of Puna. No bus pass yet, so we ride with her, not the bus.',
+      hilo: 'Faith is waiting at the Highway 130 gate at the north end of Puna. No wheels yet, so we ride with her.',
       jahrun: 'JAH Run is at the Golden Shot Bar on the Bayfront. Just walk up.',
-      office: "The KHPA Office is on Keawe St, one street back from the Bayfront. The kupuna's two silver coins pay for a KHPA bus pass there; with one we can ride the buses.",
+      office: "The KHPA Office is on Keawe St, one street back from the Bayfront. One of the kupuna's silver coins pays for your KHPA ID; the other pays for your driving certificate once you pass the road test.",
       mano: 'Pull every pale albizia sapling in Puna and the manō will move on. Look for the flat-topped trees.',
       surf: 'Honoliʻi is up the coast from downtown Hilo. Clear the 3 sets, then outscore Sushi in the final.',
-      volcano: 'The Highway 11 bus stop is near the other bus stops in Hilo.',
-      overlook: 'The overlook is straight ahead from the bus. Mariell and Mahi will meet us at the rail for the hoʻokupu.',
+      volcano: 'The Highway 11 pull-off is near the other pull-offs in Hilo. Wave from the shoulder and somebody will stop.',
+      overlook: 'The overlook is straight ahead from the pull-off. Mariell and Mahi will meet us at the rail for the hoʻokupu.',
       overlookBuild: 'We should not come up to Kīlauea empty-handed. Help Mariell and Mahi build their studio first: they will teach us how to give a hoʻokupu.',
       overlookCeremony: 'Mariell and Mahi are holding a hula ceremony at their studio. Go see them: they will give us a lāʻī lei for Kīlauea.',
       ch3talk: 'The kauhale homes are done. Aunty Clarke wants to talk about what comes next.',
@@ -632,7 +632,7 @@ window.KHPA_STORY = {
     },
     areas: {
       puna: 'Puna! The Reading Room, the Emporium and the Trading Post are all close by.',
-      hilo: 'Hilo! JAH Run and the Golden Shot Bar are on the Bayfront. Buses leave from the stops inland.',
+      hilo: 'Hilo! JAH Run and the Golden Shot Bar are on the Bayfront. Rides leave from the pull-offs inland.',
       honokaa: 'Honokaʻa! Mamacita\'s Dramalani Chicken Run is up the road from Māmane St, and Connor\'s zipline is past the west end of town.',
       volcano: 'Kīlauea. This is a wahi pana. Keep to the trail and behind the rail.'
     },
@@ -655,7 +655,7 @@ window.KHPA_STORY = {
     youngTree: 'That albizia is too big to pull. A koʻi to chop it and an ʻōʻō to lever the roots: Mason sells both, and so does the feed store in Hilo.',
     birdsBack: 'Listen! An ʻamakihi. They are coming back to Puna because the forest is.',
     erupt: 'Kīlauea is erupting! We watch from behind the rail. The gas and tephra drift with the wind.',
-    eruptRun: 'Eruption run! Get to the Highway 11 bus and up to the overlook before the fountains stop.',
+    eruptRun: 'Eruption run! Get to the Highway 11 pull-off and up to the overlook before the fountains stop.',
     mana: 'You have mana from the hula. Press Q or tap Mana to send out a pulse that knocks the nearby beetles down.',
     zipStart: 'Wait until we pass the falls, then shoot with the falls behind you. Watch the meter!',
     zipNow: 'Now! The falls is right behind you!',
@@ -804,13 +804,13 @@ window.KHPA_STORY = {
     hub: 'Trading Post', readingRoom: 'KHPA Reading Room', emporium: 'Emporium · Kula Mele', kaimu: 'Kaimū beach', karas: 'KaRas Freshly Baked',
     hiloRoad: 'Road to Hilo', punaSt: 'Puna St', faithHouse: "Faith's house", savyStudio: 'Savy Studio', masonMill: "Mason's Mill",
     hulaLot: "Mariell and Mahi's hula studio", palmGuard: 'Palm Guard',
-    hiloBus: 'Bus to Puna', hiloBay: 'Hilo Bayfront', goldenBar: 'Golden Shot Bar', hiloOffice: 'KHPA Office · 159 Keawe St', mokuola: 'Mokuola',
+    hiloBus: 'Pull-off · rides to Puna', hiloBay: 'Hilo Bayfront', goldenBar: 'Golden Shot Bar', hiloOffice: 'KHPA Office · 159 Keawe St', mokuola: 'Mokuola',
     offLobby: 'KHPA Office · lobby', offClerk: 'KHPA Office · the counter', offBooth: 'KHPA Office · photo booth', offPortal: 'KHPA Office · Community Opportunities', offMinister: 'Office of the Minister of Foreign Affairs', offAG: 'Office of the Attorney General',
-    hiloBus19: 'Bus to Honokaʻa', hiloBus11: 'Bus to the volcano', honolii: 'Honoliʻi surf break', kinsLei: 'Kins Lei Gymnastics', hiloBusKalae: 'Bus to Ka Lae', kalLonghouse: 'Community longhouse', kalDigester: 'Biogas digester', kalBus: 'Bus to Hilo', kalPoint: 'Ka Lae lookout', kalSchool: 'Hale Kula', kalMachine: 'Mīkini Wai Wela (hot water and lights)', kalAqua: 'Aquaponics', kalReef: 'Reef steps (snorkel)', moaGym: 'Hilo Moa Gym', kaimuMarket: 'Kaimū Farmers Market', kh_puna: 'Puna kauhale (Aunty Clarke)', kh_hilo: 'Hilo longhouse and Hale Kula', kh_honokaa: 'Honokaʻa kauhale (Aunty Clarke)', kh_volcano: 'Volcano kauhale (Aunty Clarke)',
-    honBus: 'Bus to Hilo', honTheatre: "Honokaʻa People's Theatre", honLookout: 'Lookout and cove trail', honCove: 'Honu cove',
+    hiloBus19: 'Pull-off · rides to Honokaʻa', hiloBus11: 'Pull-off · rides to the volcano', honolii: 'Honoliʻi surf break', kinsLei: 'Kins Lei Gymnastics', hiloBusKalae: 'Pull-off · rides to Ka Lae', kalLonghouse: 'Community longhouse', kalDigester: 'Biogas digester', kalBus: 'Pull-off · rides to Hilo', kalPoint: 'Ka Lae lookout', kalSchool: 'Hale Kula', kalMachine: 'Mīkini Wai Wela (hot water and lights)', kalAqua: 'Aquaponics', kalReef: 'Reef steps (snorkel)', moaGym: 'Hilo Moa Gym', kaimuMarket: 'Kaimū Farmers Market', kh_puna: 'Puna kauhale (Aunty Clarke)', kh_hilo: 'Hilo longhouse and Hale Kula', kh_honokaa: 'Honokaʻa kauhale (Aunty Clarke)', kh_volcano: 'Volcano kauhale (Aunty Clarke)',
+    honBus: 'Pull-off · rides to Hilo', honTheatre: "Honokaʻa People's Theatre", honLookout: 'Lookout and cove trail', honCove: 'Honu cove',
     honFarm: 'Dramalani Chicken Run', honZip: "Zippin' Up · start tower", honZipEnd: "Zippin' Up · end tower", honFalls: 'The falls',
     kamStatue: 'Kamehameha I statue · Wailoa', volObs: 'Pae ʻĀina Observatory', volHeli: 'Ko Hawaiʻi Pae ʻĀina helipad',
-    volBus: 'Bus to Hilo', volOverlook: 'Kīlauea Overlook', volSteam: 'Steam vents',
+    volBus: 'Pull-off · rides to Hilo', volOverlook: 'Kīlauea Overlook', volSteam: 'Steam vents',
     feedStore: 'Kuleana Feed & Hardware', coquiPost: 'Coquí Patrol (after dark)', kauhale: 'Kauhale lot (Aunty Clarke)', kauhaleFarm: 'Kauhale farm', kauhaleStand: 'Kauhale farm stand', hulaHub: 'Hula on the lawn', hulaKaimu: 'Hula by the palms', hulaHilo: 'Hula at Wailoa', hulaHon: 'Hula by the theatre', hulaVol: 'Hula near the bus stop'
   },
   gear: {
@@ -859,7 +859,7 @@ window.KHPA_STORY = {
            dusk: { i: 'Sun going down, brah. At night da beetles fly, da coquí start singing an\' da wild pigs come out fo\' dig. Watch your seedlings!' } },
     areas: {
       puna: { i: "Puna, home sweet home! Da Reading Room, da Emporium an' da Trading Post all stay right hea." },
-      hilo: { i: "Hilo town, brah! JAH Run an' da Golden Shot Bar stay on da Bayfront. Da buses leave from da stops inland." },
+      hilo: { i: "Hilo town, brah! JAH Run an' da Golden Shot Bar stay on da Bayfront. Da rides leave from da pull-offs inland." },
       honokaa: { i: "Honokaʻa! Mamacita's Dramalani Chicken Run stay up da road from Māmane St, an' Connor's zipline past da west end of town. Mongoose, stay away from me!" },
       volcano: { i: "Kīlauea. Dis one wahi pana, so I going be quiet an' respectful. We stay on da trail an' behind da rail." },
       kalae: { i: "Ka Lae! Hold on to your hat, da wind hea no joke. Southernmost point of all fifty states, an' I stay holding on to my feathers.", p: 'Ka Lae! Hold on to your hat: the wind here is no joke. The southernmost point of all fifty states.' }
@@ -1135,7 +1135,7 @@ window.KHPA_STORY = {
     ],
     codes: {
       KEIKICREW: { badge: 'codes', tee: true, text: 'Welcome to the crew! The crew tee is unlocked: pick its color on your crew card.' },
-      HOOULU: { ch4: true, text: 'Chapter 4 is open for crew testing! With a KHPA bus pass, take the Highway 11 bus from Hilo down to Ka Lae (South Point).' }
+      HOOULU: { ch4: true, text: 'Chapter 4 is open for crew testing! Get a ride down Highway 11 from Hilo to Ka Lae (South Point).' }
     }
   },
 
@@ -1451,9 +1451,9 @@ window.KHPA_STORY = {
     ],
     lines: {
       open: [
-        { who: 'Aunty Clarke', text: 'Iziah! All four homesteads have been saving: Puna, Hilo, Honokaʻa and Volcano. The keiki asked what we should build with it.' },
+        { who: 'Aunty Clarke', text: 'Iziah! Every community is online now: lights, hot water and biogas in every longhouse. And all four homesteads have been saving: Puna, Hilo, Honokaʻa and Volcano. The keiki asked what we should build with it.' },
         { who: 'Aunty Clarke', text: 'A train. An electric one, up on a rail, from Puna to Hilo to Honokaʻa to Volcano and down to Ka Lae. Kaʻaahi kau lewa: the train up in the air.' },
-        { who: 'Aunty Clarke', text: 'But the land comes first. Every homestead plants native seedlings in its region, grown in its own nursery. Seedlings take time, and the nursery runs on biogas.' },
+        { who: 'Aunty Clarke', text: 'The train comes last, only when every place is online and sustainable. So the land comes first. Every homestead plants native seedlings in its region, grown in its own nursery. Seedlings take time, and the nursery runs on biogas.' },
         { who: 'Aunty Clarke', text: 'And the money comes from the land too: the homesteads grow food, feed the keiki first, and sell the rest at the market. Seedlings in the ground and 100 KC in its fund, then a homestead pays its share.' },
         { who: 'Rooster', text: 'One train dat zips up an\' down da island? Shoots! Grab da seedlings from da nursery table by each longhouse.' }
       ],
@@ -1743,9 +1743,9 @@ window.KHPA_STORY = {
      * wave: people on the shoulder; give a shaka as you pass (+shaka trust, once each). stop: the one stop to help someone. */
     ride: {
       speed: 11, slowNear: 6, shaka: 1, help: 2, choiceSecs: 14,
-      punaTalk: { who: 'Faith', text: "Hop in, Iziah. No bus pass yet, so we go the old way: neighbors giving neighbors a ride. Buckle up.", choices: [
+      punaTalk: { who: 'Faith', text: "Hop in, Iziah. No wheels yet, so we go the way we always have: neighbors giving neighbors a ride. Buckle up.", choices: [
         { t: 'Mahalo for picking me up, Faith.', reply: 'Somebody did it for me when I was your age. Now it is my turn.', trust: 1 },
-        { t: 'Why do people here give rides?', reply: 'Long roads and not many buses. If somebody is waiting, you help. That is aloha on the road.', trust: 1 } ] },
+        { t: 'Why do people here give rides?', reply: 'Long roads, and not everybody has wheels. If somebody is waiting, you help. That is aloha on the road.', trust: 1 } ] },
       talk: [
         { at: 40, who: 'Faith', text: 'See how Uncle Keoni waits back on the shoulder, off the road? That is how you ask for a ride.', choices: [
           { t: 'So nobody stands in the road to wave?', reply: 'Never. Wait at a pull-off or on the shoulder where a driver can stop safely. Hawaiʻi law says so too.', trust: 1 },
@@ -1758,7 +1758,7 @@ window.KHPA_STORY = {
       wave: [
         { id: 'keoni', name: 'Uncle Keoni', at: 70, side: -1, what: 'a cooler from the fish market', shirt: '#3f6f8f', pants: '#2b2b30', hair: '#2a2220', head: 'cap',
           hi: 'Shoots, Faith! Aloha, young man!' },
-        { id: 'pua', name: 'Aunty Pua and Makana', at: 232, side: 1, what: 'at the bus shelter with her keiki', shirt: '#c25a7a', pants: '#3a3340', hair: '#1d1410', longHair: true,
+        { id: 'pua', name: 'Aunty Pua and Makana', at: 232, side: 1, what: 'at the pull-off with her keiki', shirt: '#c25a7a', pants: '#3a3340', hair: '#1d1410', longHair: true,
           keiki: true, hi: 'Aloha! Makana, wave to Faith!' },
         { id: 'kawika', name: 'Bruddah Kawika', at: 296, side: -1, what: 'a surfboard under his arm', shirt: '#e0b040', pants: '#2f4a6b', hair: '#1d1410',
           hi: 'Chee! Waves stay good, brah!' },
@@ -1824,7 +1824,7 @@ window.KHPA_STORY = {
       spots: [
         { id: 'hwyTop', name: 'Highway pull-off, upper', at: [-17.5, 250] },
         { id: 'hwyMid', name: 'Highway shoulder', at: [-32.5, 120] },
-        { id: 'hwyLow', name: 'Highway bus shelter', at: [-17.5, 28] },
+        { id: 'hwyLow', name: 'Highway pull-off, lower', at: [-17.5, 28] },
         { id: 'keawe', name: 'Keawe St, by the KHPA Office', at: [-84, -68] },
         { id: 'bay', name: 'The Bayfront', at: [22, -94] },
         { id: 'bayEast', name: 'Kamehameha Ave, east', at: [55, -96] },
@@ -1855,6 +1855,59 @@ window.KHPA_STORY = {
     }
   },
 
+  /* v5.2 NO BUSES. Getting around is rides from neighbors (hitching) until Faith passes Iziah her lifted truck in Chapter 3; then
+   * he drives every trip himself and can stop for people waiting on the shoulder. The monorail (Chapter 6) still comes last, once
+   * every community is online and sustainable. Every gain goes to the community trust (save.trust). All game fiction.
+   * passes: how many cars go by before one stops, by community trust (the first row whose `trust` you have). Drivers are people
+   * Iziah knows (met on the ride with Faith; on saves from before that ride, all of them). talk: one talk-story moment a ride
+   * (trust the first time with each driver). */
+  v52: {
+    passes: [{ trust: 60, n: 0 }, { trust: 30, n: 1 }, { trust: 0, n: 2 }],
+    passers: [0xe8e6df, 0x8a1f24, 0x3f7a46, 0xb8b8b0, 0x2b2b30, 0x1f4a8a],
+    drivers: [
+      { id: 'keoni', name: 'Uncle Keoni', color: 0xe8e6df, lifted: true, shirt: '#3f6f8f', pants: '#2b2b30', hair: '#2a2220', head: 'cap',
+        hi: 'Eh, Iziah! Hop in. Going to {to}?', talk: { text: 'You been helping out around here?', choices: [
+          { t: 'At the kauhale, mostly.', reply: 'Good. Hands are what build a place.', trust: 1 },
+          { t: 'Trying to. Still learning.', reply: 'Everybody is. Keep showing up.', trust: 1 } ] } },
+      { id: 'healani', name: 'Aunty Healani', color: 0x8a1f24, lifted: false, shirt: '#d9822b', pants: '#3a3340', hair: '#cfcac0', longHair: true,
+        hi: 'Keiki! Need a ride to {to}? Come, come.', talk: { text: 'You eating enough? I have papaya in the back.', choices: [
+          { t: 'Mahalo, Aunty!', reply: 'Take two. One for your Rooster.', trust: 1 },
+          { t: 'I am okay, mahalo.', reply: 'Take one anyway. That is how we do.', trust: 1 } ] } },
+      { id: 'kawika', name: 'Bruddah Kawika', color: 0x3f7a46, lifted: true, shirt: '#e0b040', pants: '#2f4a6b', hair: '#1d1410',
+        hi: 'Chee, Iziah! Going to {to}? Jump in, brah.', talk: { text: 'You surf yet? Honoliʻi was firing this morning.', choices: [
+          { t: 'Not yet. Teach me?', reply: 'Anytime. Respect the lineup and the ocean teaches the rest.', trust: 1 },
+          { t: 'I stick to land for now.', reply: 'Land needs you too. Plenty to plant.', trust: 1 } ] } },
+      { id: 'pua', name: 'Aunty Pua', color: 0xb8b8b0, lifted: true, shirt: '#c25a7a', pants: '#3a3340', hair: '#1d1410', longHair: true,
+        hi: 'Aloha, Iziah! Makana, scoot over for him. Going to {to}?', talk: { text: 'Makana wants to know: what is the best thing you saw this week?', choices: [
+          { t: 'The ʻamakihi coming back to Puna.', reply: 'Makana says that is the best answer. I agree.', trust: 1 },
+          { t: 'Rooster dancing at the Kula Mele.', reply: 'Makana is laughing so hard. Mahalo for that.', trust: 1 } ] } }
+    ],
+    faithDrives: { hi: 'There you are. I was coming up for you anyway. Get in.', talk: { text: 'Chapter by chapter, you keep showing up for people. You know that?', choices: [
+      { t: 'You showed me how, Faith.', reply: 'Then this next part will make sense.', trust: 1 },
+      { t: 'Somebody has to.', reply: 'Somebody does. Then this next part will make sense.', trust: 1 } ] } },
+    /* Chapter 3: Faith gives Iziah her truck. noCert: when he has not passed the road test yet. */
+    handover: [
+      { who: 'Faith', text: 'Iziah. This truck carried you to Hilo when you had no wheels and no ID.' },
+      { who: 'Faith', text: 'The kauhale needs a truck more than I do. She is yours now. Keep stopping for people who are waiting.' },
+      { title: "Faith's truck is yours", sub: 'Lifted, with side racks so riders sit safely in the back: the Kōkua Lift' },
+      { who: 'Iziah', text: 'Mahalo, Faith. I will stop for everybody.' },
+      { who: 'Faith', text: 'Good. Now I need a ride home myself.' },
+      { title: 'Faith hitches home', sub: 'Uncle Keoni stops for her: the ride comes back around' }
+    ],
+    noCert: 'Pass your road test with the Road Inspector on Keawe St first. Then she is yours to drive.',
+    /* your own trips: someone may be waiting on the shoulder on the way in (chance), +trust the first few a game day (perDay) */
+    pickups: { chance: 0.65, trust: 1, perDay: 3, riders: [
+      { id: 'kupuna', name: 'A kupuna with groceries', thanks: 'Mahalo, dear. My knees thank you too.' },
+      { id: 'hikers', name: 'Two hikers', n: 2, thanks: 'Mahalo! We were out there an hour.' },
+      { id: 'keoni', name: 'Uncle Keoni', met: true, thanks: 'Ho, now you giving me rides! Shoots.' },
+      { id: 'healani', name: 'Aunty Healani', met: true, thanks: 'Look at you driving! Mahalo, Iziah.' },
+      { id: 'student', name: 'A college student', thanks: 'Mahalo! I would have missed class.' },
+      { id: 'auntyKeiki', name: 'An aunty and her keiki', n: 2, keiki: true, thanks: 'Mahalo! The keiki loved the big tires.' } ] },
+    /* the kauhale homes go up in a cutscene; helpers are the people you dropped at the build with the Kōkua Lift */
+    homes: { title: 'Raising home {n} of {homes}', sub: 'Built together', helpers: '{names} came with you in the Kōkua Lift and raised the walls today.',
+      none: 'The kauhale families raised it together. Bring helpers in the Kōkua Lift and the next one goes up with even more hands.', iziah: 'Every board, every nail. Mahalo, everybody.' }
+  },
+
   fight: {
     startLvl: 2, practiceLvl: 3, featherLvl: 6, ai: 6, crewKC: 5,   // crewKC: a crew-room fight win, once a game day (v3.3)
     firstKC: [0, 8, 10, 12, 15, 18, 22, 26, 32, 40],
@@ -1867,7 +1920,7 @@ window.KHPA_STORY = {
    * coin, up to `perDay` a game day. bizKC: the Hale business filing can also be paid in KC. */
   v28: {
     services: {
-      op: { name: "Motor Vehicle Operator's Certificate", price: 15, desc: 'Pass the road test with the Road Inspector first (the fee is paid when you pass). Lets you drive the kauhale\'s Kōkua Lift truck in Chapter 3, and with the mower registered, Uncle Kalani fits a motor: it moves at walking speed and cuts a wider strip.' },
+      op: { name: "Motor Vehicle Operator's Certificate", price: 15, silver: 1, desc: 'Pass the road test with the Road Inspector first; the fee is one silver coin, the kupuna\'s second, paid when you pass. Lets you drive the kauhale\'s Kōkua Lift truck in Chapter 3, and with the mower registered, Uncle Kalani fits a motor: it moves at walking speed and cuts a wider strip.' },
       veh: { name: 'Vehicle Registration · your mower', price: 10, desc: 'Registers your mower as a motor vehicle (needed with the operator\'s certificate).' },
       ves: { name: 'Vessel Registration · Uncle Kalani\'s canoe', price: 10, desc: 'Registers the canoe that takes you out to the reef: every finished reef dive pays +5 KC.' },
       moaReg: { name: 'Vital Records · moa registry', price: 10, desc: 'Records your moa (Rooster, Kalakoa and Lava) in the registry: +25% XP at the Hilo Moa Gym.' },
@@ -2001,7 +2054,7 @@ window.KHPA_STORY = {
         shots: ['Nets, rope and the leftovers burn hot. The heat boils water; the steam spins the turbine.', 'What doesn\'t burn falls out as bottom ash: the metal is pulled out, and the rest becomes bricks and road base.'] }
     },
     uses: {
-      bus: { name: 'Fuel the Hilo bus', need: { fuel: 5 }, text: 'Plastic fuel into the Kingdom bus at the Hilo stop (in the game the center cleans the oil up first).' },
+      bus: { name: 'Fuel the Kōkua Lift', need: { fuel: 5 }, text: 'Plastic fuel into Iziah\'s truck at the Hilo pull-off (in the game the center cleans the oil up first).' },
       yard: { name: 'Lay the yard', need: { sand: 10, bricks: 3 }, text: 'A glass-sand path to the door and an ash-brick planter bench out front.' },
       power: { name: 'Power to the grid', need: { kwh: 10 }, text: 'The furnace and the solar roof light the hall, and the rest goes out to the grid and the monorail.' }
     },
@@ -2014,14 +2067,14 @@ window.KHPA_STORY = {
         { who: 'Plant Manager', text: 'Then help the Line Lead sort, run the machines, and we put it all to use. And remember: the best ʻōpala is the ʻōpala you never make.' }
       ],
       done: [
-        { who: 'Plant Manager', text: 'Look at the board: zero to the landfill. Fuel in the bus, glass sand in the path, power on the grid.' },
+        { who: 'Plant Manager', text: 'Look at the board: zero to the landfill. Fuel in the Kōkua Lift, glass sand in the path, power on the grid.' },
         { who: 'Plant Manager', text: 'Mahalo nui. Bring us rubbish any time: the tide keeps bringing more, and the center keeps turning it into something.' }
       ],
       crewHi: ['Ready to sort? Seven bins: watch for PVC and broken dishes.', 'Glass, plastic, metal, paper, food, nets, other. You got this!', 'Every item gets a bin. Nothing goes to the landfill.'],
       managerHi: ['How\'s the line?', 'Reduce first, then reuse, then recycle. Whatever\'s left still makes power.', 'The board on the back wall keeps count.']
     },
     rooster: {
-      news: { i: 'Eh, new place in Hilo: da Zero-Waste Center, up from da bus stops! Dey turn ʻōpala into fuel an\' power.', p: 'New in Hilo: the Zero-Waste Center, up from the bus stops! They turn rubbish into fuel and power.' },
+      news: { i: 'Eh, new place in Hilo: da Zero-Waste Center, up from da pull-offs! Dey turn ʻōpala into fuel an\' power.', p: 'New in Hilo: the Zero-Waste Center, up from the pull-offs! They turn rubbish into fuel and power.' },
       first: { i: 'Ho, dis place huge! Whatevah come in, nothing go landfill.', p: 'This place is huge! Whatever comes in, nothing goes to the landfill.' },
       full: { i: 'Bag stay full! Go empty \'um at da center, or da bin by da Puna hub.', p: 'The bag is full! Empty it at the center, or at the bin by the Puna hub.' },
       done: { i: 'Chapter 7 pau! Zero to da landfill, brah!', p: 'Chapter 7 done! Zero to the landfill!' }

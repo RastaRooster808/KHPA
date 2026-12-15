@@ -30,5 +30,6 @@ story/pahoa-kung-fu.js     # v4.4 Ras Randy's African Kung Fu: the roda hall in 
 story/lava-crack-gardens.js # v4.5 the new lava in Puna (lobes, cracks, ferns) and the crack gardens by Kaimū
 ui/watch-calendar.js       # v4.4 the watch (weekday and time) and the calendar card
 story/on-the-road.js       # v5.1 on the road: riding with Faith, the road test with the Road Inspector, the Kōkua Lift
+story/travel.js            # v5.2 no buses: rides from neighbors, Faith's lifted truck, driving between towns, raising the kauhale homes
 systems/camera-director.js # v4.8 the camera director: spline glides, cloud travel, the arrival flight, wide looks, danger framing, push-ins, goal pans
 core/input-loop.js         # input, interaction, the frame loop, debug hooks (closes the closure)
