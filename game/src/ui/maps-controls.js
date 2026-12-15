@@ -157,7 +157,7 @@ function wpTick(dt) {
 }
 function wpHint() {
   var w = save.wp; if (!w) return null;
-  if (w.area !== areaAt(px).id) return 'Your waypoint, ' + w.name + ', is in ' + AREA_NAMES[w.area] + '. Head for the bus stop and ride there.';
+  if (w.area !== areaAt(px).id) return 'Your waypoint, ' + w.name + ', is in ' + AREA_NAMES[w.area] + '. Head for the pull-off and get a ride there.';
   return w.name + ' is ' + Math.round(dist(px, pz, w.x, w.z)) + ' m ' + relDir(w.x, w.z) + '. Follow the gold beam!';
 }
 // Binoculars: labels over what is near you, and a list with distance and direction
@@ -442,7 +442,7 @@ function p2Pad() {   // read Player 2's gamepad (and let a waiting Player 2 join
 function pullSapling(o) {   // the albizia pull (shared by both players)
   sapRelax(o); o.alive = false; popSapling(o); save.removed.push(o.id); save.coins += 5; toast('Albizia pulled! +5 KC'); roomDid('albizia'); roosterEvent('albizia');   // v1.9: the root snap
   if (!save.notes.albizia) pendingNote = 'albizia';
-  if (save.removed.length === HONU_GOAL) setTimeout(function () { toast('Honu have been seen at Honokaʻa (bus from Hilo, Hwy 19)'); }, 1200);
+  if (save.removed.length === HONU_GOAL) setTimeout(function () { toast('Honu have been seen at Honokaʻa (a ride up Hwy 19 from Hilo)'); }, 1200);
   if (!sharksPresent()) setTimeout(function () {
     toast('Every albizia sapling in Puna is pulled!');
     if (STORY && STORY.cutscenes.albiziaClear && !save.story.seen.albiziaClear) pendingScene = albiziaClearScene();   // v2.0: a cinematic down the coast to Hilo

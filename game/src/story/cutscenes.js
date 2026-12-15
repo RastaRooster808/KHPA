@@ -144,7 +144,7 @@ function runAction(name) {
   else if (name === 'chapter2Complete') { if (!save.story.ch2Done) { save.story.ch2Done = true; save.coins += 75; save.trust = clamp(save.trust + 10, 0, 100); persist(); toast('Chapter 2 complete! +75 KC'); } if (save.story.step < 10) setStep(10); }
   else if (name === 'restClock') restClock();
   else if (name === 'chapter3Complete') { if (!save.story.ch3Done) { save.story.ch3Done = true; save.coins += VC.doneKC; save.trust = clamp(save.trust + VC.doneTrust, 0, 100); persist(); toast('Chapter 3 complete! +' + VC.doneKC + ' KC'); } if (save.story.step < 14) setStep(14); }
-  else if (name === 'giveId') { if (!save.khpaId) { save.khpaId = true; save.silver = Math.max(0, (save.silver | 0) - 2); persist(); refreshHUD(); toast('Paid two silver coins: KHPA bus pass issued (in the game). You can ride any Ko Hawaiʻi Pae ʻĀina bus.'); } }
+  else if (name === 'giveId') { if (!save.khpaId) { save.khpaId = true; save.silver = Math.max(0, (save.silver | 0) - 1); if (save.v52) save.v52.idSilver = 1; persist(); refreshHUD(); toast('Paid one silver coin: KHPA ID issued (in the game). Keep the other for your Motor Vehicle Operator\'s Certificate.'); } }
   else if (name === 'manoExit') { manoExit.on = true; manoExit.t0 = null; }   // v2.0
   else if (name === 'manoGone') { manoExit.on = false; }
   else if (name === 'giveSilver') { if (!save.silverGot) { save.silverGot = true; save.silver = (save.silver | 0) + 2; persist(); refreshHUD(); toast('The kupuna gave you two silver coins. They pay for your KHPA bus pass at the office in Hilo.'); } }   // v2.0

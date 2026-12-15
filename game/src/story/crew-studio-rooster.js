@@ -695,7 +695,7 @@ function surfResult(id, r) {
   var S = STORY.surf.sets.filter(function (q) { return q.id === id; })[0] || {}, lines = [];
   if (r.coins) { save.coins += r.coins; lines.push('+' + r.coins + ' KC from the coins you grabbed.'); }
   if (r.won && !save.surf.paid[id]) { save.surf.paid[id] = true; save.coins += S.reward || 0; save.trust = clamp(save.trust + 3, 0, 100); lines.push('First clear: +' + (S.reward || 0) + ' KC.'); }
-  if (r.won && id === 'boss' && !save.story.volcano) { save.story.volcano = true; lines.push('Take the Highway 11 bus from Hilo to the volcano.'); }
+  if (r.won && id === 'boss' && !save.story.volcano) { save.story.volcano = true; lines.push('Get a ride up Highway 11 from the Hilo pull-off to the volcano.'); }
   if (r.won && id === 'boss' && r.diff === 'hard' && !save.erupt.on) {   // v1.7: beat Sushi on Hard and Kīlauea erupts
     save.erupt.on = true; erupt.t = 0; erupt.k = 0.6; pendingScene = eruptionScene(); lines.push(ERUPT.surfLine || 'You beat Sushi on Hard! Up the mountain, Kīlauea begins to erupt.');
   }

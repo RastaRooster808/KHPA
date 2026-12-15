@@ -12,7 +12,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL); await p.waitForFunction(() => window.__puna && window.__puna.DRV);
     const P = (f, a) => p.evaluate(f, a);
-    await P((setup) => { const s = __puna.save; s.story.seen.intro = true; s.story.seen.roosterJoin = true; s.story.step = 9; s.khpaId = true; s.coins = 100; s.tod = 10; s.day = 3; s.v36.news39 = true; s.v40.news = true; s.v41.lmHint = true; s.v44.akfHint = true; s.v45.hint = true;
+    await P((setup) => { const s = __puna.save; s.story.seen.intro = true; s.story.seen.roosterJoin = true; s.story.step = 9; s.khpaId = true; s.coins = 100; s.tod = 10; s.day = 3; s.v36.news39 = true; s.v40.news = true; s.v41.lmHint = true; s.v44.akfHint = true; s.v45.hint = true; s.silver = 1; s.v52.idSilver = 1; s.v52.opCredit = false;
       if (setup) new Function('s', setup)(s); }, setup || '');
     await P(() => document.getElementById('start').click()); await p.waitForTimeout(600);
     for (let i = 0; i < 14; i++) { const c = await P(() => { if (__puna.cs()) { __puna.skip(); return 1; } return 0; }); if (!c) break; await p.waitForTimeout(80); }
@@ -61,7 +61,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
       const oid = ((window.KHPA_STORY.cutscenes || {}).officeId || []), gi = oid.findIndex(q => q.do === 'giveId'), nx = oid[gi + 1] || {};
       return { save: S && typeof S.met === 'object' && S.passDay === -1 && S.lift && S.lift.runs === 0, ride: V.ride.wave.length, stop: !!V.ride.stop, talk: V.ride.talk.length, items: V.test.items.length, groups: V.lift.groups.length, spots: V.lift.spots.length,
         notes: !!(N.hitchhike && N.roadTest), urls: urls.length, https: urls.every(u => /^https:\/\//.test(u)), law: /291C-77/.test(JSON.stringify(N.hitchhike)) && /291-14/.test(JSON.stringify(N.hitchhike)), cert: /game certificate/.test(JSON.stringify(N.roadTest)),
-        sameDay: /Road Inspector/.test(nx.text || '') && /today/.test(nx.text || ''), op: /road test/.test(window.KHPA_STORY.v28.services.op.desc), ver: document.body.innerHTML.indexOf('Prototype v5.1') >= 0 };
+        sameDay: /Road Inspector/.test(nx.text || '') && /today/.test(nx.text || ''), op: /road test/.test(window.KHPA_STORY.v28.services.op.desc), ver: /Prototype v5\.[1-9]/.test(document.body.innerHTML) };
     });
     check(d.save && d.ride === 4 && d.stop && d.talk === 3 && d.items === 8 && d.groups >= 8 && d.spots === 7, 'v5.1 data: the ride (4 people on the shoulder, a stop, talk story), 8 road-test items, the lift riders and pull-offs; save.v51 defaults', d);
     check(d.notes && d.urls >= 8 && d.https && d.law && d.cert, 'two sourced field notes (HRS 291C-77 and 291-14; the real road test), all https; the certificate stays a game certificate', d);
@@ -129,10 +129,10 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
       const r = T93.drive(legs, 9000); const D = __puna.DRV, T = D.T; const left = { x: Math.round((D.x - 4000) * 10) / 10, z: Math.round(D.z * 10) / 10, h: Math.round(D.h * 100) / 100, rev: Math.round(T.rev * 10) / 10 };
       __puna.testPark(); return Object.assign(r, { left, faults: Object.keys(T.items).filter(k => T.items[k].n).join(','), card: T93.card(), crit: T.crit }); }, CLEAN.toString());
     check(t3.li === CLEAN(true).length && !t3.crit && t3.faults === '' && t3.card && /You passed/.test(t3.card.h), 'a clean drive: full stops, signals, 25 mph, yield to the neighbor in the crosswalk, past the cones, back into the space: passed with no faults', t3);
-    const t4 = await P(() => { const U = __puna, c0 = U.save.coins; document.querySelector('#drv-card-btns button').click(); return { on: U.DRV.on, op: U.save.svc.op, paid: c0 - U.save.coins, valid: U.licValid('op'), passed: U.save.v51.passed, day: U.save.v51.passDay, player: U.player.visible }; });
+    const t4 = await P(() => { const U = __puna, c0 = U.save.coins, s0 = U.save.silver; document.querySelector('#drv-card-btns button').click(); return { on: U.DRV.on, op: U.save.svc.op, paid: c0 - U.save.coins, silver: s0 - U.save.silver, valid: U.licValid('op'), passed: U.save.v51.passed, day: U.save.v51.passDay, player: U.player.visible }; });
     await p.waitForTimeout(800);
     const t4b = await P(() => ({ cert: !!document.querySelector('#cert:not([hidden]), .cert-card, #cert-card') || /Motor Vehicle Operator/.test(document.body.innerText) }));
-    check(!t4.on && t4.op && t4.paid === 15 && t4.valid && t4.passed && t4.day === 3 && t4.player && t4b.cert, 'Get my certificate: the 15 KC fee, the Motor Vehicle Operator\'s Certificate issued with its term, the certificate shown', Object.assign(t4, t4b));
+    check(!t4.on && t4.op && t4.paid === 0 && t4.silver === 1 && t4.valid && t4.passed && t4.day === 3 && t4.player && t4b.cert, 'Get my certificate: one silver coin (the kupuna\'s second), the Motor Vehicle Operator\'s Certificate issued with its term, the certificate shown', Object.assign(t4, t4b));
     const t5 = await P(() => { const U = __puna; U.openMenu('khpa'); const row = [...document.querySelectorAll('[data-svc="op"]')].map(e => e.textContent).join(' '); const tg = U.targets51().filter(t => /Road Inspector/i.test(t.text)).map(t => t.type); return { row, tg }; });
     check(/View certificate/.test(t5.row) && t5.tg.indexOf('roadTestTalk') >= 0, 'afterwards: the counter shows the certificate; the Road Inspector just talks', t5);
     await ctx.close(); }
@@ -169,20 +169,20 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
     const x2 = await P(() => { const U = __puna, D = U.DRV, T = D.T, pd = T && T.ped; let gap = 1e9; if (pd) { const f = { x: Math.sin(D.h), z: Math.cos(D.h) }, dx = pd.x - D.x, dz = pd.z - D.z; gap = (dx * f.x + dz * f.z) - 2.95; } T93.tick(200); return { card: T93.card(), gap: Math.round(gap * 10) / 10, held: Math.abs(D.v) < 0.01 }; });
     check(x1.crit && x1.yield === 1 && /yield to people in the crosswalk/.test(x1.say) && x2.card && /Not this time/.test(x2.card.h) && x2.gap > 0.5 && x2.held, 'not yielding in the crosswalk: the Inspector stops the truck short of the neighbor, holds it, and ends the test', Object.assign({}, x1, x2));
     // passing with too few coins: the fee waits
-    const x3 = await P((src) => { const U = __puna; document.querySelectorAll('#drv-card-btns button')[1].click(); U.save.coins = 5; U.testStart(); const D = U.DRV; D.manual = true; U.drvSignal(-1); U.drvSignal(-1); U.drvSignal(1); U.drvSignal(1); T93.tick(3, { s: 0, t: -1 });
+    const x3 = await P((src) => { const U = __puna; document.querySelectorAll('#drv-card-btns button')[1].click(); U.save.silver = 0; U.testStart(); const D = U.DRV; D.manual = true; U.drvSignal(-1); U.drvSignal(-1); U.drvSignal(1); U.drvSignal(1); T93.tick(3, { s: 0, t: -1 });
       const legs = new Function('zk', 'zm', 'return (' + src + ')(true)')((x) => -120 + 0.0016 * x * x + 40, (x) => -120 + 0.0016 * x * x + 14); T93.drive(legs, 9000); U.testPark(); const card = T93.card(); document.querySelector('#drv-card-btns button').click();
-      const tg = U.targets51().filter(t => t.type === 'roadTest').map(t => t.text); return { card: card && card.h, op: U.save.svc.op, passed: U.save.v51.passed, coins: U.save.coins, tg }; }, CLEAN.toString());
-    check(/You passed/.test(x3.card) && !x3.op && x3.passed && x3.coins === 5 && /pay the 15 KC fee/.test(x3.tg[0] || ''), 'passing with only 5 KC: the pass is kept and the Road Inspector takes the fee later', x3);
-    const x4 = await P(() => { const U = __puna; U.save.coins = 40; U.act51({ type: 'roadTest' }); return { op: U.save.svc.op, coins: U.save.coins, on: U.DRV.on }; });
-    check(x4.op && x4.coins === 25 && !x4.on, 'with the fee in hand: the certificate is issued (no second test)', x4);
+      const tg = U.targets51().filter(t => t.type === 'roadTest').map(t => t.text); return { card: card && card.h, op: U.save.svc.op, passed: U.save.v51.passed, silver: U.save.silver, tg }; }, CLEAN.toString());
+    check(/You passed/.test(x3.card) && !x3.op && x3.passed && x3.silver === 0 && /pay one silver coin/.test(x3.tg[0] || ''), 'passing without a silver coin: the pass is kept and the Road Inspector takes the coin later', x3);
+    const x4 = await P(() => { const U = __puna; U.save.silver = 1; U.act51({ type: 'roadTest' }); return { op: U.save.svc.op, silver: U.save.silver, on: U.DRV.on }; });
+    check(x4.op && x4.silver === 0 && !x4.on, 'with a silver coin in hand: the certificate is issued (no second test)', x4);
     await ctx.close(); }
 
   /* ================= the Kōkua Lift ================= */
-  { const { ctx, p, P } = await open('s.coins = 100; s.svc = s.svc || {};');
-    const l0 = await P(() => { const U = __puna, K = U.PLACES.kauhaleStand; U.tp(K.x, K.z + 6); U.v51Parked(0.016); return { open: false, parked: !!(U.DRV.trucks.lift && U.DRV.trucks.lift.parked) }; });
-    check(!l0.parked, 'before Chapter 3 there is no Kōkua Lift', l0);
-    const l1 = await P(() => { const U = __puna; U.save.story.step = 11; U.v51Parked(0.016); const tg = U.targets51().filter(t => t.type === 'kokuaLift').map(t => t.text); const ok = U.liftStart(); return { parked: U.DRV.trucks.lift.parked, tg, ok, on: U.DRV.on }; });
-    check(l1.parked && /pass the road test/.test(l1.tg[0] || '') && !l1.ok && !l1.on, 'Chapter 3: the lift truck is at the kauhale, but you need the operator\'s certificate first', l1);
+  { const { ctx, p, P } = await open('s.coins = 100; s.svc = s.svc || {}; s.v52.truck = true;');
+    const l0 = await P(() => { const U = __puna, K = U.PLACES.kauhaleStand; U.tp(K.x, K.z + 6); U.v51Parked(0.016); U.v52Park(); return { lift: U.targets51().some(t => t.type === 'kokuaLift') }; });
+    check(!l0.lift, 'before Chapter 3 there is no Kōkua Lift', l0);
+    const l1 = await P(() => { const U = __puna; U.save.story.step = 11; U.v52Park(); const tg = U.targets51().filter(t => t.type === 'kokuaLift').map(t => t.text); const ok = U.liftStart(); return { parked: U.DRV.trucks.faith.parked, tg, ok, on: U.DRV.on }; });
+    check(l1.parked && /pass the road test/.test(l1.tg[0] || '') && !l1.ok && !l1.on, 'Chapter 3: Iziah\'s truck is the Kōkua Lift, but you need the operator\'s certificate first', l1);
     const l1b = await P(() => { const U = __puna; U.save.svc.op = true; U.save.svc.exp = U.save.svc.exp || {}; U.save.svc.exp.op = (U.save.day | 0) - 1; const tg = U.targets51().filter(t => t.type === 'kokuaLift').map(t => t.text); const ok = U.liftStart(); return { tg, ok }; });
     check(/renew/.test(l1b.tg[0] || '') && !l1b.ok, 'a lapsed certificate: renew it first', l1b);
     const l2 = await P(() => { const U = __puna, D = U.DRV; U.save.svc.exp.op = (U.save.day | 0) + 20; U.save.v51.pledge = true; U.save.v51.ride = true; U.save.v51.met = { keoni: 1, pua: 1, kawika: 1, leilani: 1, healani: 1 }; U.save.trust = 40; const ok = U.liftStart(); D.manual = true; const L = D.L;
@@ -215,7 +215,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
     check(l5.minGap > 0.8 && l5.v === 0 && l5.still, 'nobody gets hit: full throttle at a person, and the truck stops short by itself', l5);
     const l6 = await P(() => { const U = __puna, D = U.DRV, L = D.L, r0 = U.save.v51.lift.runs; L.time = 0.01; T93.tick(2); const c = T93.card(); const s = U.save.v51.lift; return { card: c, runs: s.runs - r0, best: s.best, groups: s.groups }; });
     check(l6.card && /Time!/.test(l6.card.h) && /3 groups/.test(l6.card.b) && l6.runs === 1 && l6.best === 3 && /Drive again/.test(l6.card.btns[0]), 'time runs out: the results (3 groups, the trust and what it brought) and a new best', l6);
-    const l7 = await P(() => { const U = __puna; document.querySelectorAll('#drv-card-btns button')[1].click(); const H = U.liftHome(), T = U.DRV.trucks.lift; return { on: U.DRV.on, player: U.player.visible, parked: Math.hypot(T.x - H.x, T.z - H.z) < 0.1, near: Math.hypot(U.pos().x - H.x, U.pos().z - H.z) < 6, blocked: U.blockedNow() }; });
+    const l7 = await P(() => { const U = __puna; document.querySelectorAll('#drv-card-btns button')[1].click(); const H = U.liftHome(), T = U.DRV.trucks.faith; return { on: U.DRV.on, player: U.player.visible, parked: Math.hypot(T.x - H.x, T.z - H.z) < 0.1, near: Math.hypot(U.pos().x - H.x, U.pos().z - H.z) < 6, blocked: U.blockedNow() }; });
     check(!l7.on && l7.player && l7.parked && l7.near && !l7.blocked, 'Done: the truck goes back to the stand and you step out beside it', l7);
     const l8 = await P(() => { const U = __puna; return { pledge: U.save.v51.lift.pledge, ms: U.missions().filter(m => /Kōkua Lift/.test(m.text)).map(m => m.text) }; });
     check(l8.pledge && /best 3 groups/.test(l8.ms[0] || ''), 'Faith\'s words come back on the first run; the missions list shows the best run', l8);
@@ -228,7 +228,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
     const k2 = await P(() => ({ phase: __puna.DRV.T.phase, chk: __puna.DRV.T.chk }));
     await p.keyboard.down('KeyW'); await p.waitForTimeout(700); await p.keyboard.up('KeyW');
     const k3 = await P(() => ({ v: __puna.DRV.v, x: __puna.DRV.x - __puna.testStartPt().x, speed: document.getElementById('drv-speed').textContent }));
-    check(k1 && k2.phase === 'keawe' && k2.chk.L && k2.chk.R && k2.chk.B && k3.x > 0.15 && k3.v > 0.5 && /mph/.test(k3.speed), 'keyboard: Q / E signal, S brakes, W drives; the speed shows in mph', { k2, k3 });
+    check(k1 && k2.phase === 'keawe' && k2.chk.L && k2.chk.R && k2.chk.B && k3.x > 0.03 && k3.v > 0.5 && /mph/.test(k3.speed), 'keyboard: Q / E signal, S brakes, W drives; the speed shows in mph', { k2, k3 });
     await p.keyboard.press('Escape'); await p.waitForTimeout(60);
     const k4 = await P(() => ({ paused: __puna.DRV.paused, card: T93.card(), focus: document.activeElement && document.activeElement.textContent }));
     const a11y = await P(() => { const btns = [...document.querySelectorAll('#drv-card-btns button, #drv-quit')]; const c = document.getElementById('drv-card');

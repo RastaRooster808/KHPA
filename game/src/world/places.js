@@ -127,29 +127,19 @@ function wallSign(text, w, h, fg, bg) {
 }
 // v1.3: a Ko Hawaiʻi Pae ʻĀina bus parked at every bus stop (instead of a sign). It sits just behind the stop with its door side
 // toward you; the destination shows on the front and back. It blocks walking like a building.
-function kingdomBus(p, dest) {
-  var q = at(p, 0, -4.8), g = new THREE.Group(); g.position.set(q.x, groundY(q.x, q.z), q.z); g.rotation.y = p.face;
-  var cream = 0xf3e2c4, navy = 0x14233a, gold = 0xd4af37;
-  var body = box(10, 2.7, 2.6, cream); body.position.y = 2.0; g.add(body);
-  var skirt = box(10.05, 0.7, 2.65, navy); skirt.position.y = 0.95; g.add(skirt);
-  var stripe = box(10.06, 0.16, 2.66, gold); stripe.position.y = 1.38; g.add(stripe);
-  var roof = box(9.6, 0.25, 2.4, 0xe6d2ae); roof.position.y = 3.45; g.add(roof);
-  var win = box(8.2, 0.85, 2.64, 0x1d2b3a); win.position.set(-0.4, 2.55, 0); g.add(win);
-  [-1, 1].forEach(function (end) {   // windshield and rear window
-    var ws = box(0.06, 1.1, 2.2, 0x1d2b3a); ws.position.set(end * 5.01, 2.5, 0); g.add(ws);
-  });
-  var door = box(1.1, 2.1, 0.06, 0x2a3a4a); door.position.set(3.6, 1.55, 1.31); g.add(door);
-  [[-3.3, 1.3], [3.3, 1.3], [-3.3, -1.3], [3.3, -1.3]].forEach(function (w) { var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 14), mat(0x1f1f22)); wh.rotation.x = Math.PI / 2; wh.position.set(w[0], 0.5, w[1]); g.add(wh); });
-  var paint = paintPanel;
-  [1, -1].forEach(function (sd) {   // KO HAWAIʻI PAE ʻĀINA on both sides
-    var side = paint('KO HAWAIʻI PAE ʻĀINA', 7.4, 0.62, '#d4af37', '#14233a', 'bold {px}px Georgia'); side.position.set(-0.6, 1.75, sd * 1.315); if (sd < 0) side.rotation.y = Math.PI; g.add(side);
-  });
-  [1, -1].forEach(function (end) {   // destination boards, front and back
-    var d = paint(dest, 2.0, 0.42, '#ffd34d', '#111111', 'bold {px}px system-ui, sans-serif'); d.position.set(end * 5.035, 3.17, 0); d.rotation.y = end * Math.PI / 2; g.add(d);
-  });
+function kingdomBus(p, dest) {   // v5.2: no buses. Each old stop is a pull-off: a shelter with a bench and a board saying where rides go
+  var q = at(p, 0, -3.2), g = new THREE.Group(); g.position.set(q.x, groundY(q.x, q.z), q.z); g.rotation.y = p.face;
+  var wood = mat(0x6b4a2b), roofM = mat(0x2f4a3a);
+  [[-1.6, -0.7], [1.6, -0.7], [-1.6, 0.7], [1.6, 0.7]].forEach(function (c) { var ps = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 6), wood); ps.position.set(c[0], 1.25, c[1]); g.add(ps); });
+  var rf = box(3.8, 0.12, 2.0, 0x2f4a3a); rf.material = roofM; rf.position.y = 2.55; g.add(rf);
+  var bench = box(2.8, 0.1, 0.5, 0x8a6a48); bench.position.set(0, 0.5, -0.35); g.add(bench);
+  var back = box(2.8, 0.5, 0.06, 0x8a6a48); back.position.set(0, 0.85, -0.6); g.add(back);
+  var board = paintPanel('RIDES TO ' + dest, 3.4, 0.4, '#ffd34d', '#14233a', 'bold {px}px Georgia'); board.position.set(0, 2.85, 0.02); g.add(board);
+  var b2 = paintPanel('RIDES TO ' + dest, 3.4, 0.4, '#ffd34d', '#14233a', 'bold {px}px Georgia'); b2.position.set(0, 2.85, -0.02); b2.rotation.y = Math.PI; g.add(b2);
+  var tip = paintPanel('Wave from the shoulder, never the road', 2.4, 0.22, '#f6efdc', '#2f4a3a', '{px}px system-ui, sans-serif'); tip.position.set(0, 1.9, 0.72); g.add(tip);
   scene.add(g);
-  colliders.push({ x: q.x, z: q.z, face: p.face, hw: 5.2, hd: 1.45, r: 5.6, bus: dest });
-  p.size = [10, 3, 3]; return g;
+  colliders.push({ x: q.x, z: q.z, face: p.face, hw: 1.9, hd: 0.9, r: 2.3, pull: dest });
+  p.size = [4, 3, 2]; return g;
 }
 
 // --- Puna: the Trading Post (Puna's community center) and the native seedling nursery

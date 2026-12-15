@@ -34,8 +34,8 @@ function objective() {
   if (save.erupt && (save.erupt.run === 'active' || save.erupt.run === 'missed')) {   // v1.9: the eruption run takes over, highlighted
     var A0 = areaAt(px).id, tg = A0 === 'volcano' ? 'volOverlook' : A0 === 'hilo' ? 'hiloBus11' : A0 === 'honokaa' ? 'honBus' : 'hiloRoad';
     return { id: 'eruptRun', ch: 'Eruption run', toast: 'Eruption run', urgent: true, target: tg,
-             text: save.erupt.run === 'active' ? (A0 === 'volcano' ? 'Run to the overlook before the fountains stop · ' : 'Take the Highway 11 bus up to the overlook before the fountains stop · ') + runClock()
-                                                : 'Missed it. The next episode starts in ' + Math.max(0, Math.ceil(eRun.wait)) + ' s: get close to the Highway 11 bus' };
+             text: save.erupt.run === 'active' ? (A0 === 'volcano' ? 'Run to the overlook before the fountains stop · ' : 'Get a ride up Highway 11 to the overlook before the fountains stop · ') + runClock()
+                                                : 'Missed it. The next episode starts in ' + Math.max(0, Math.ceil(eRun.wait)) + ' s: get close to the Highway 11 pull-off' };
   }
   var c4o = ch4Objective(o); if (c4o) return c4o;   // v2.3 Chapter 4
   if (o && o.id === 'ch3homes') {   // v1.7 Chapter 3
@@ -336,7 +336,7 @@ function renderBag() {
   });
   nl.hidden = !nl.childNodes.length;
   var w = wearing();
-  $('bag-gear').textContent = (save.khpaId ? 'KHPA bus pass · ' : '') + (save.silver ? 'Silver coins: ' + save.silver + ' · ' : '') + 'Wearing: ' + (w ? w.name + (w.perk ? ' (' + w.perk.text + ')' : '') : 'Iziah Classic') + ' · Lumber: ' + save.lumber + (save.surf.board ? ' · Albizia surfboard' : '') + (save.coop.gift ? ' · Rainbow eggs: ' + save.coop.rainbow : '') + (save.kins.ribbon ? ' · Kins Lei ribbon lei' : '') + (save.zip.best ? ' · Waterfall selfie ' + starText(save.zip.best) : '') + (save.lei.got ? ' · Kukui nut lei' + (save.lei.offered ? '' : ' · Lāʻī lei for the hoʻokupu') : '');
+  $('bag-gear').textContent = (save.khpaId ? 'KHPA ID · ' : '') + (save.v52 && save.v52.truck ? 'Lifted truck (from Faith) · ' : '') + (save.silver ? 'Silver coins: ' + save.silver + ' · ' : '') + 'Wearing: ' + (w ? w.name + (w.perk ? ' (' + w.perk.text + ')' : '') : 'Iziah Classic') + ' · Lumber: ' + save.lumber + (save.surf.board ? ' · Albizia surfboard' : '') + (save.coop.gift ? ' · Rainbow eggs: ' + save.coop.rainbow : '') + (save.kins.ribbon ? ' · Kins Lei ribbon lei' : '') + (save.zip.best ? ' · Waterfall selfie ' + starText(save.zip.best) : '') + (save.lei.got ? ' · Kukui nut lei' + (save.lei.offered ? '' : ' · Lāʻī lei for the hoʻokupu') : '');
   var bm = $('bag-missions'); bm.innerHTML = ''; missions().forEach(function (m) { var li = document.createElement('li'); li.textContent = m.text + (m.done ? ' (done)' : ''); bm.appendChild(li); });
   $('bag-selfie').hidden = !save.zip.photo;
   $('bag-sounds').textContent = 'Sounds: ' + (save.sounds ? 'On' : 'Off'); $('bag-sounds').setAttribute('aria-pressed', save.sounds ? 'true' : 'false');

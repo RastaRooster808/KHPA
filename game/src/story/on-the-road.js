@@ -31,7 +31,9 @@ function v51Chime() { v51Tone(660, 0.18, 'triangle', 0.05); setTimeout(function 
 /* ---- the truck: a pickup made of boxes. Local +z is forward, +x is the driver's (left) side. ---- */
 function v51Lam(c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || 0 }); }
 function makeTruck(o) {
-  var g = new THREE.Group(), body = v51Lam(o.color), dark = v51Lam(0x1c1c20), bedM = v51Lam(0x3a3430);
+  var root = new THREE.Group(), g = new THREE.Group(), body = v51Lam(o.color), dark = v51Lam(0x1c1c20), bedM = v51Lam(0x3a3430);
+  var L = o.lifted ? 0.72 : 0, R = o.lifted ? 0.74 : 0.42, TW = o.lifted ? 1.08 : 0.92;   // v5.2: lift height, tire radius, track
+  g.position.y = L; root.add(g);
   function bx(w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; }
   bx(1.94, 0.46, 5.3, dark, 0, 0.72, 0);                       // chassis and bumpers
   bx(2.0, 0.78, 1.95, body, 0, 1.36, 1.2);                     // cab, below the windows
@@ -42,24 +44,41 @@ function makeTruck(o) {
   bx(1.98, 0.08, 2.9, bedM, 0, 1.0, -1.17);                    // bed floor (its top at 1.04)
   bx(0.08, 0.5, 2.9, body, 0.96, 1.29, -1.17); bx(0.08, 0.5, 2.9, body, -0.96, 1.29, -1.17);   // bed sides
   bx(2.0, 0.5, 0.08, body, 0, 1.29, 0.22); bx(2.0, 0.5, 0.08, body, 0, 1.29, -2.6);           // front wall, tailgate (shut)
-  if (o.racks) {   // side racks: wooden stakes and rails, securely attached
-    var wd = v51Lam(0x8a6a45);
-    [-2.55, -1.7, -0.85, 0.15].forEach(function (zz) { bx(0.08, 0.5, 0.08, wd, 0.96, 1.78, zz); bx(0.08, 0.5, 0.08, wd, -0.96, 1.78, zz); });
-    bx(0.07, 0.07, 2.85, wd, 0.96, 2.0, -1.2); bx(0.07, 0.07, 2.85, wd, -0.96, 2.0, -1.2); bx(1.95, 0.07, 0.07, wd, 0, 2.0, -2.6);
-  }
   var hl = v51Lam(0xfff6d8, 0x5a4a20); bx(0.34, 0.14, 0.05, hl, 0.66, 1.18, 3.08); bx(0.34, 0.14, 0.05, hl, -0.66, 1.18, 3.08);
   var tail = v51Lam(0x8a1010, 0x200000); bx(0.24, 0.2, 0.05, tail, 0.78, 1.25, -2.66); bx(0.24, 0.2, 0.05, tail, -0.78, 1.25, -2.66);
   var bl = { L: [], R: [] };
   [1, -1].forEach(function (sd) { [3.07, -2.66].forEach(function (zz) { var m = new THREE.MeshLambertMaterial({ color: 0x7a5418, emissive: 0x000000 }); bx(0.16, 0.12, 0.06, m, sd * 0.9, 1.42, zz); (sd > 0 ? bl.L : bl.R).push(m); }); });
-  var wheels = [], tireG = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14), hubG = new THREE.CylinderGeometry(0.2, 0.2, 0.32, 8), tireM = v51Lam(0x141416), hubM = v51Lam(0xbfbab0);
-  [[0.92, 1.72, 1], [-0.92, 1.72, 1], [0.92, -1.62, 0], [-0.92, -1.62, 0]].forEach(function (w) {
-    var piv = new THREE.Group(), spin = new THREE.Group(); piv.position.set(w[0], 0.42, w[1]); piv.add(spin); g.add(piv);
+  var wheels = [], TWd = o.lifted ? 0.5 : 0.3, tireG = new THREE.CylinderGeometry(R, R, TWd, 18), hubG = new THREE.CylinderGeometry(R * 0.5, R * 0.5, TWd + 0.02, 10), tireM = v51Lam(0x141416), hubM = v51Lam(o.lifted ? 0x2b2b30 : 0xbfbab0);
+  var lugG = o.lifted ? new THREE.BoxGeometry(TWd + 0.04, 0.16, 0.2) : null;
+  [[TW, 1.72, 1], [-TW, 1.72, 1], [TW, -1.62, 0], [-TW, -1.62, 0]].forEach(function (w) {
+    var piv = new THREE.Group(), spin = new THREE.Group(); piv.position.set(w[0], R, w[1]); piv.add(spin); root.add(piv);
     var t = new THREE.Mesh(tireG, tireM); t.rotation.z = Math.PI / 2; spin.add(t); var hb = new THREE.Mesh(hubG, hubM); hb.rotation.z = Math.PI / 2; spin.add(hb);
+    if (lugG) for (var k = 0; k < 12; k++) { var a = k / 12 * Math.PI * 2, lug = new THREE.Mesh(lugG, tireM); lug.position.set(0, Math.cos(a) * R, Math.sin(a) * R); lug.rotation.x = -a; spin.add(lug); }   // mud-tire tread
     wheels.push({ piv: piv, spin: spin, front: !!w[2] });
   });
+  if (o.lifted) {   // what shows under a lifted truck: frame rails, axles, links, shocks; fender flares, step bars and a light bar on top
+    var frame = v51Lam(0x232326), shock = v51Lam(0xd9822b), mb = function (w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); root.add(b); return b; };
+    mb(0.14, 0.18, 5.1, frame, 0.55, L + 0.38, 0); mb(0.14, 0.18, 5.1, frame, -0.55, L + 0.38, 0);
+    [1.72, -1.62].forEach(function (az) { var ax = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, TW * 2, 8), frame); ax.rotation.z = Math.PI / 2; ax.position.set(0, R, az); root.add(ax);
+      var df = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), frame); df.position.set(0, R, az); root.add(df);
+      [0.55, -0.55].forEach(function (sx) { var lk = mb(0.08, 0.08, 1.2, frame, sx, (R + L + 0.38) / 2, az + (az > 0 ? -0.6 : 0.6)); lk.rotation.x = (az > 0 ? 1 : -1) * Math.atan2(L + 0.38 - R, 1.2);
+        var sh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, L + 0.3, 8), shock); sh.position.set(sx * 1.25, R + (L + 0.3) / 2, az + 0.25); sh.rotation.x = 0.18; root.add(sh); }); });
+    [1.72, -1.62].forEach(function (az) { [1, -1].forEach(function (sd) { bx(0.22, 0.12, 1.5, dark, sd * 1.02, 0.95, az); }); });   // fender flares
+    [1, -1].forEach(function (sd) { bx(0.16, 0.12, 1.7, dark, sd * 1.06, 0.45, 0.9); });                                         // step bars
+    bx(1.5, 0.12, 0.14, v51Lam(0xfff6d8, 0x5a4a20), 0, 2.52, 1.9); bx(1.6, 0.06, 0.2, dark, 0, 2.46, 1.9);                    // light bar
+  }
   if (o.text) [1, -1].forEach(function (sd) { var p = paintPanel(o.text, 1.7, 0.34, o.fg || '#f6efdc', o.bg || '#1f3557', 'bold {px}px Georgia'); p.position.set(sd * 1.006, 1.38, 1.2); p.rotation.y = sd * Math.PI / 2; g.add(p); });
-  g.rotation.order = 'YXZ'; g.visible = false; scene.add(g);
-  return { g: g, wheels: wheels, blink: bl, tail: tail, seats: { drv: [0.5, 1.1, 1.05], cab: [[0, 1.1, 1.05], [-0.5, 1.1, 1.05]], bed: [[0.5, 1.04, -0.55], [-0.5, 1.04, -0.55], [0.5, 1.04, -1.85], [-0.5, 1.04, -1.85]] }, figs: [], x: 0, z: 0, h: 0 };
+  root.rotation.order = 'YXZ'; root.visible = false; scene.add(root);
+  var T = { g: root, body: g, wheels: wheels, blink: bl, tail: tail, r: R, lift: L, o: o, seats: { drv: [0.5, 1.1 + L, 1.05], cab: [[0, 1.1 + L, 1.05], [-0.5, 1.1 + L, 1.05]], bed: [[0.5, 1.04 + L, -0.55], [-0.5, 1.04 + L, -0.55], [0.5, 1.04 + L, -1.85], [-0.5, 1.04 + L, -1.85]] }, figs: [], x: 0, z: 0, h: 0 };
+  if (o.racks) truckRacks(T);
+  return T;
+}
+function truckRacks(T) {   // v5.2: side racks (securely attached) and the Kōkua Lift lettering, added when Faith's truck becomes Iziah's
+  if (T.racked) return; T.racked = true; var g = T.body, wd = v51Lam(0x8a6a45);
+  function bx(w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; }
+  [-2.55, -1.7, -0.85, 0.15].forEach(function (zz) { bx(0.08, 0.5, 0.08, wd, 0.96, 1.78, zz); bx(0.08, 0.5, 0.08, wd, -0.96, 1.78, zz); });
+  bx(0.07, 0.07, 2.85, wd, 0.96, 2.0, -1.2); bx(0.07, 0.07, 2.85, wd, -0.96, 2.0, -1.2); bx(1.95, 0.07, 0.07, wd, 0, 2.0, -2.6);
+  if (T.o.liftText) [1, -1].forEach(function (sd) { var p = paintPanel(T.o.liftText, 1.7, 0.34, '#f4d35e', '#22361f', 'bold {px}px Georgia'); p.position.set(sd * 1.006, 1.38, 1.2); p.rotation.y = sd * Math.PI / 2; g.add(p); });
 }
 // A seated rider: a simple figure that fits on the bench or the bed floor (keiki are smaller)
 function seatFig(d, kid) {
@@ -81,9 +100,10 @@ function truckSeat(T, kind, i, d, kid) {   // put a seated figure on a seat: 'dr
 function truckClear(T) { T.figs.forEach(function (f) { T.g.remove(f); }); T.figs = []; }
 function truckPlace(T, x, z, h) { T.x = x; T.z = z; T.h = h; var y = groundY(x, z); T.g.position.set(x, y, z); T.g.rotation.set(0, h, 0); T.g.visible = true; }
 function v51Truck(id) {
+  if (id === 'lift' || id === 'iziah') id = 'faith';   // v5.2: Faith's lifted truck becomes Iziah's, the Kōkua Lift
   if (DRV.trucks[id]) return DRV.trucks[id];
-  var o = id === 'faith' ? { color: 0x2f7f86 } : id === 'test' ? { color: 0xe8e6df, text: 'KHPA ROAD TEST', fg: '#f6efdc', bg: '#1f3557' } : { color: 0x3f6b3a, racks: true, text: 'KŌKUA LIFT · KAUHALE', fg: '#f4d35e', bg: '#22361f' };
-  return (DRV.trucks[id] = makeTruck(o));
+  var o = id === 'faith' ? { color: 0x2f7f86, lifted: true, liftText: 'KŌKUA LIFT' } : id === 'test' ? { color: 0xe8e6df, text: 'KHPA ROAD TEST', fg: '#f6efdc', bg: '#1f3557' } : { color: id.color || 0xe8e6df, lifted: !!id.lifted };
+  var T = makeTruck(o); if (typeof id === 'string') DRV.trucks[id] = T; if (id === 'faith' && save.v52 && save.v52.truck) truckRacks(T); return T;
 }
 var IZ_LOOK = { shirt: '#2f6b3a', pants: '#2b2b30', hair: '#1d1410' };
 var FAITH_LOOK = (STORY && STORY.npcs && STORY.npcs.faith) || { shirt: '#7b2d4b', pants: '#7b2d4b', hair: '#1d1410', longHair: true };
@@ -156,7 +176,7 @@ function drvUI() {
     '<div id="drv-pad"></div><div id="drv-keys" class="panel"></div>' +
     '<div id="drv-card" class="panel" role="dialog" aria-modal="true" aria-labelledby="drv-card-h" hidden><h2 id="drv-card-h"></h2><div id="drv-card-b"></div><div class="row" id="drv-card-btns"></div></div>';
   document.body.appendChild(root);
-  $('drv-quit').addEventListener('click', function () { if (DRV.mode === 'ride') rideSkip(); else drvPause(true); });
+  $('drv-quit').addEventListener('click', function () { if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.skip(); } else if (DRV.mode === 'ride') rideSkip(); else drvPause(true); });
   DRV.ui = root; return root;
 }
 function drvText(id, t) { var el = $(id); if (el && el.textContent !== t) el.textContent = t; }
@@ -192,7 +212,7 @@ function drvPad(mode) {
     DRV.tk.act = o('Shaka', 132, 18, 84, function () { drvAction(); });
     DRV.tk.sl = o('◀', 132, lefty ? 112 : 200, 62, function () { drvSignal(-1); }); DRV.tk.sr = o('▶', 132, lefty ? 200 : 112, 62, function () { drvSignal(1); });
   }
-  var T = DRV.tk; T.on = true; host.hidden = false; var drive = mode !== 'ride';
+  var T = DRV.tk; T.on = true; host.hidden = false; var drive = mode !== 'ride' && mode !== 'trip';
   T.stick.show(drive); T.go.show(drive); T.brake.show(drive); T.sl.show(mode === 'test'); T.sr.show(mode === 'test');
   T.act.show(mode !== 'lift'); T.act.setLabel(mode === 'test' ? 'Park' : 'Shaka');
   var s = $('stick'); if (s) s.classList.add('tk-hide');
@@ -213,17 +233,17 @@ function truckSpot(x, z, h) {   // the nearest place the whole truck fits
 }
 function drvBegin(mode, T, x, z, h) {
   drvUI(); DRV.on = true; DRV.mode = mode; DRV.truck = T; DRV.x = x; DRV.z = z; DRV.h = h; DRV.v = 0; DRV.st = 0; DRV.hold = 0; DRV.t = 0; DRV.sig = 0; DRV.blink = 0;
-  DRV.paused = false; DRV.card = false; DRV.say = null; DRV.bumpT = 0; DRV.cam = null; DRV.later = []; DRV.y = groundY(x, z); truckPlace(T, x, z, h);
+  DRV.paused = false; DRV.card = false; DRV.say = null; DRV.bumpT = 0; DRV.cam = null; DRV.later = []; DRV.camShot = null; DRV.camFix = null; DRV.y = groundY(x, z); truckPlace(T, x, z, h);
   player.visible = false; if (rooster && rooster.g) rooster.g.visible = false; keys = {}; if (typeof clearLook === 'function') clearLook(); hideShaka();
   document.body.classList.add('flying', 'driving'); DRV.ui.hidden = false; $('drv-say').hidden = true; drvCardClose(); $('drv-side').hidden = true;
-  drvText('drv-quit', mode === 'ride' ? 'Skip ride' : 'Pause'); drvPad(mode);
-  drvText('drv-keys', mode === 'ride' ? 'F or Space: shaka · 1 / 2: answer · Esc: skip the ride'
+  drvText('drv-quit', mode === 'ride' || mode === 'trip' ? 'Skip ride' : 'Pause'); drvPad(mode);
+  drvText('drv-keys', mode === 'trip' ? 'F or Space: pick up / shaka · 1 / 2: answer · Esc: skip the ride' : mode === 'ride' ? 'F or Space: shaka · 1 / 2: answer · Esc: skip the ride'
     : mode === 'test' ? 'W/S or ↑/↓: go and brake (hold to reverse) · A/D or ←/→: steer · Q / E: signal · F: park · Esc: pause'
       : 'W/S or ↑/↓: go and brake (hold to reverse) · A/D or ←/→: steer · Esc: pause');
   px = x; pz = z; heading = h;
 }
 function drvEnd(exit) {
-  if (!DRV.on) return; DRV.on = false; DRV.mode = ''; DRV.say = null; drvCardClose();
+  if (!DRV.on) return; DRV.on = false; DRV.mode = ''; DRV.say = null; DRV.camShot = null; DRV.camFix = null; DRV.hook = null; drvCardClose();
   document.body.classList.remove('flying', 'driving'); if (DRV.ui) DRV.ui.hidden = true; if (DRV.arrow) DRV.arrow.visible = false;
   var s = $('stick'); if (s) s.classList.remove('tk-hide'); if (DRV.tk) { DRV.tk.on = false; DRV.tk.stick.reset(); }
   if (exit) { var fs = freeSpot(exit.x, exit.z); px = fs.x; pz = fs.z; heading = exit.face || 0; }
@@ -236,13 +256,13 @@ function drvPause(on) {
   if (on) { DRV.paused = true; drvCard('Paused', '<p>' + (DRV.mode === 'test' ? 'The Road Inspector waits.' : 'The riders wait.') + '</p>', [{ t: 'Keep driving', go: function () { DRV.paused = false; } }, { t: DRV.mode === 'test' ? 'End the test' : 'End the run', go: function () { DRV.paused = false; if (DRV.mode === 'test') testQuit(); else liftFinish(true); } }]); }
 }
 function drvSignal(d) { if (DRV.mode !== 'test') return; DRV.sig = DRV.sig === d ? 0 : d; DRV.blink = 0; if (DRV.T) { if (d < 0) DRV.T.chk.L = true; else DRV.T.chk.R = true; } }
-function drvAction() { if (!DRV.on || DRV.paused || DRV.card) return; if (DRV.mode === 'ride') rideAction(); else if (DRV.mode === 'test') testPark(); }
+function drvAction() { if (!DRV.on || DRV.paused || DRV.card) return; if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.act(); } else if (DRV.mode === 'ride') rideAction(); else if (DRV.mode === 'test') testPark(); }
 function drvKey(e) {   // keydown while driving (steering keys are kept in keys[] by the caller)
   var a = document.activeElement, onBtn = a && a.tagName === 'BUTTON' && DRV.ui && DRV.ui.contains(a);
   if (e.repeat) return true;
   if (DRV.card) { if (e.code === 'Escape') { var b = $('drv-card-btns').querySelector('button'); if (b) b.click(); } return onBtn && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab'); }
   if (onBtn && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab')) return true;   // let the focused button take it
-  if (e.code === 'Escape') { if (DRV.mode === 'ride') rideSkip(); else drvPause(true); }
+  if (e.code === 'Escape') { if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.skip(); } else if (DRV.mode === 'ride') rideSkip(); else drvPause(true); }
   else if (e.code === 'Digit1' || e.code === 'Numpad1') drvChoose(0);
   else if (e.code === 'Digit2' || e.code === 'Numpad2') drvChoose(1);
   else if (e.code === 'KeyQ') drvSignal(-1);
@@ -296,19 +316,26 @@ function drvPose(dt) {
   var yc = groundY(V.x, V.z), yf = groundY(V.x + f.x * 1.8, V.z + f.z * 1.8), yb = groundY(V.x - f.x * 1.7, V.z - f.z * 1.7), yl = groundY(V.x - r.x * 0.9, V.z - r.z * 0.9), yr = groundY(V.x + r.x * 0.9, V.z + r.z * 0.9);
   V.y = Math.max(yc, (yf + yb) / 2); T.x = V.x; T.z = V.z; T.h = V.h;
   T.g.position.set(V.x, V.y, V.z); T.g.rotation.set(-Math.atan2(yf - yb, 3.5), V.h, Math.atan2(yl - yr, 1.8)); T.g.visible = true;
-  T.wheels.forEach(function (w) { w.spin.rotation.x += V.v * dt / 0.42; if (w.front) w.piv.rotation.y = -V.st * 0.5; });
+  T.wheels.forEach(function (w) { w.spin.rotation.x += V.v * dt / (T.r || 0.42); if (w.front) w.piv.rotation.y = -V.st * 0.5; });
   V.blink += dt; var on = V.sig && (V.blink % 0.8) < 0.4;
   if (V.sig && Math.floor((V.blink - dt) / 0.4) !== Math.floor(V.blink / 0.4)) v51Tone(on ? 1400 : 1100, 0.03, 'square', 0.02);
   T.blink.L.forEach(function (m) { m.emissive.setHex(on && V.sig < 0 ? 0xffa020 : 0x000000); }); T.blink.R.forEach(function (m) { m.emissive.setHex(on && V.sig > 0 ? 0xffa020 : 0x000000); });
   T.tail.emissive.setHex(V.brake || V.v < -0.2 ? 0xc01010 : 0x200000);
 }
+var CAMS = {   // v5.2 the camera program's angles: back (behind the truck; negative is ahead), up, side (right), look ahead
+  chase: { b: 9.6, u: 4.6, s: 0, la: 6 }, ride: { b: 8.2, u: 3.5, s: 1.1, la: 6 }, front: { b: -10.5, u: 1.7, s: -2.6, la: 0 },
+  side: { b: 0.6, u: 2.3, s: 7.8, la: 2.5 }, high: { b: 16, u: 11, s: 4, la: 9 }, low: { b: 6.5, u: 1.1, s: -2.2, la: 7 } };
 function drvCamera(dt) {   // a chase camera on a spring; the ride sits a little to the passenger side, like riding along
-  var V = DRV; if (!V.on) return; var f = fwdOf(V.h), r = rightOf(V.h), ride = V.mode === 'ride', back = ride ? 8.2 : 9.6, up = ride ? 3.5 : 4.3, side = ride ? 1.1 : 0;
-  var tx = V.x - f.x * back + r.x * side, tz = V.z - f.z * back + r.z * side, ty = V.y + up;
+  var V = DRV; if (!V.on) return;
   if (!V.cam) V.cam = { x: camPos.x, y: camPos.y, z: camPos.z, lx: camLook.x, ly: camLook.y, lz: camLook.z };
-  var C = V.cam, k = 1 - Math.exp(-dt * 3.4), kl = 1 - Math.exp(-dt * 6);
-  C.x += (tx - C.x) * k; C.z += (tz - C.z) * k; C.y += (ty - C.y) * k; C.y = Math.max(C.y, groundY(C.x, C.z) + 1.6);
-  var lx = V.x + f.x * 6, lz = V.z + f.z * 6, ly = V.y + 1.4; C.lx += (lx - C.lx) * kl; C.ly += (ly - C.ly) * kl; C.lz += (lz - C.lz) * kl;
+  var C = V.cam, k = 1 - Math.exp(-dt * (V.camShot ? 2.4 : 3.4)), kl = 1 - Math.exp(-dt * 6), tx, ty, tz, lx, ly, lz;
+  if (V.camFix) { var F = V.camFix; tx = F.x; ty = F.y; tz = F.z; lx = F.lx; ly = F.ly; lz = F.lz; }   // a fixed framing (waving at the pull-off)
+  else {
+    var f = fwdOf(V.h), r = rightOf(V.h), A = CAMS[V.camShot] || (V.mode === 'ride' ? CAMS.ride : CAMS.chase), up = A.u + (V.truck && V.truck.lift ? 0.4 : 0);
+    tx = V.x - f.x * A.b + r.x * A.s; tz = V.z - f.z * A.b + r.z * A.s; ty = V.y + up; lx = V.x + f.x * A.la; lz = V.z + f.z * A.la; ly = V.y + 1.4 + (V.truck && V.truck.lift ? 0.5 : 0);
+  }
+  C.x += (tx - C.x) * k; C.z += (tz - C.z) * k; C.y += (ty - C.y) * k; C.y = Math.max(C.y, groundY(C.x, C.z) + 0.9);
+  C.lx += (lx - C.lx) * kl; C.ly += (ly - C.ly) * kl; C.lz += (lz - C.lz) * kl;
   setCam(C.x, C.y, C.z, C.lx, C.ly, C.lz);
 }
 function drvArrow(tx, tz) {
@@ -325,13 +352,13 @@ function drvLater(secs, fn) { (DRV.later = DRV.later || []).push({ t: secs, fn: 
 function drvTick(dt, inp) {
   if (!DRV.on || DRV.paused || DRV.card) return; DRV.t += dt; DRV.bumpT = Math.max(0, DRV.bumpT - dt); drvSayTick(dt);
   if (DRV.later && DRV.later.length) { var due = []; DRV.later = DRV.later.filter(function (q) { q.t -= dt; if (q.t <= 0) { due.push(q.fn); return false; } return true; }); due.forEach(function (fn) { if (DRV.on) fn(); }); }
-  if (DRV.mode === 'ride') rideTick(dt); else if (DRV.mode === 'test') { var TT = DRV.T; if (TT && (TT.crit || TT.end)) { DRV.v = 0; DRV.brake = true; } else drvPhysics(dt, TT && TT.phase === 'check' ? { s: inp.s, t: Math.min(0, inp.t) } : inp, 14); if (DRV.on) testTick(dt, inp); } else if (DRV.mode === 'lift') { drvPhysics(dt, inp, V51.lift.top || 17); if (DRV.on) liftTick(dt); }
+  if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.tick(dt, inp); } else if (DRV.mode === 'ride') rideTick(dt); else if (DRV.mode === 'test') { var TT = DRV.T; if (TT && (TT.crit || TT.end)) { DRV.v = 0; DRV.brake = true; } else drvPhysics(dt, TT && TT.phase === 'check' ? { s: inp.s, t: Math.min(0, inp.t) } : inp, 14); if (DRV.on) testTick(dt, inp); } else if (DRV.mode === 'lift') { drvPhysics(dt, inp, V51.lift.top || 17); if (DRV.on) liftTick(dt); }
   if (!DRV.on) return; drvPose(dt); px = DRV.x; pz = DRV.z; heading = DRV.h; drvHUD();
 }
 function drvHUD() {
   var mph = Math.round(Math.abs(DRV.v) * 2.237), sp = $('drv-speed');
   if (sp) { drvText('drv-speed', mph + ' mph' + (DRV.v < -0.2 ? ' · R' : '')); sp.classList.toggle('over', DRV.mode === 'test' && Math.abs(DRV.v) > (V51.test.limit || 11.2) + 0.9); }
-  if (DRV.mode === 'ride') rideHUD(); else if (DRV.mode === 'test') testHUD(); else if (DRV.mode === 'lift') liftHUD();
+  if (DRV.mode === 'trip') { if (DRV.hook) DRV.hook.hud(); } else if (DRV.mode === 'ride') rideHUD(); else if (DRV.mode === 'test') testHUD(); else if (DRV.mode === 'lift') liftHUD();
 }
 function v51RigTick(dt) {   // roadside people: wave (shaka) when a truck is near
   DRV.people.forEach(function (P) {
@@ -437,7 +464,7 @@ function rideLoaded(helped) {
   var R = DRV.R, S = RD.stop; if (R.stop === 'loaded' || R.stop === 'done') return; R.stop = 'loaded'; R.goT = 0; R.helped = helped; save.v51.met[S.id] = true;
   var g = helped ? v51Trust(RD.help || 2) : 0; R.gain += g; persist();
   v51Drop(R.people[S.id]); R.people[S.id] = null; truckSeat(DRV.truck, 'cab', 0, S);
-  R.boxes.forEach(function (B, i) { scene.remove(B.m); var b = box(0.55, 0.38, 0.42, 0xd9a632); b.position.set(0, 1.23, -0.9 - i * 0.75); DRV.truck.g.add(b); DRV.truck.figs.push(b); });
+  R.boxes.forEach(function (B, i) { scene.remove(B.m); var b = box(0.55, 0.38, 0.42, 0xd9a632); b.position.set(0, 1.23 + (DRV.truck.lift || 0), -0.9 - i * 0.75); DRV.truck.g.add(b); DRV.truck.figs.push(b); });
   drvSay(S.name, helped ? S.thanks : S.alone, null, 4); if (g) toast('Helped ' + S.name + ' · community trust +' + g, true); if (helped) v51Chime();
 }
 function rideAlone() { var R = DRV.R; R.boxes.forEach(function (B) { if (B.t < 0) { B.t = 0; B.f = { x: B.m.position.x, y: B.m.position.y, z: B.m.position.z }; } }); R.boxN = R.boxes.length; }
@@ -592,7 +619,7 @@ function testDone() {
   (RT51.items || []).forEach(function (it) { var s = T.items[it.id]; li += '<li>' + (s.n ? '✗ ' : '✓ ') + v51Esc(it.name) + (s.n ? ' (' + s.n + ' fault' + (s.n > 1 ? 's' : '') + ')' : '') + '</li>'; });
   if (pass) { save.v51.passed = true; save.v51.passDay = save.day | 0; persist(); }
   var b = pass ? [{ t: 'Get my certificate', go: function () { testFinish(true); } }] : [{ t: 'Try again', go: function () { testFinish(false); testStart(); } }, { t: 'Done for now', go: function () { testFinish(false); } }];
-  drvCard(pass ? 'You passed the road test' : 'Not this time', '<p>' + v51Esc(pass ? RTL.pass : T.crit ? RTL.noYield : RTL.fail) + '</p><ul>' + li + '</ul><p class="drv-dim">Faults ' + n + ' (up to ' + (RT51.faults || 3) + ' to pass).' + (pass ? ' Fee: ' + S.price + ' KC at the counter.' : ' Retakes are free.') + '</p>', b);
+  drvCard(pass ? 'You passed the road test' : 'Not this time', '<p>' + v51Esc(pass ? RTL.pass : T.crit ? RTL.noYield : RTL.fail) + '</p><ul>' + li + '</ul><p class="drv-dim">Faults ' + n + ' (up to ' + (RT51.faults || 3) + ' to pass).' + (pass ? ' Fee: ' + opFeeText() + '.' : ' Retakes are free.') + '</p>', b);
 }
 function testFinish(pass) {
   var C = DRV.course, p = testStartPt(); if (C) C.cones.forEach(function (c) { c.g.visible = false; }); DRV.cones = null;
@@ -600,16 +627,16 @@ function testFinish(pass) {
   var T = DRV.truck; drvEnd({ x: p.x + 0, z: p.z + 3.4, face: Math.PI }); if (T) { truckClear(T); truckPlace(T, p.x, p.z, p.h); } v51Parked(0); if (DRV.insp) DRV.insp.g.visible = true;
   if (pass) testPay();
 }
-function testPay() {   // the certificate fee is paid once you pass; svcBuy issues it (and starts its term)
-  if (save.svc.op) return; var S = (V28.services || {}).op || { price: 15 };
-  if (save.coins < (S.price | 0)) { toast('Road test passed! Bring ' + S.price + ' KC to the Road Inspector or the counter for your certificate.'); return; }
+function testPay() {   // the certificate fee (one silver coin, v5.2) is paid once you pass; svcBuy issues it (and starts its term)
+  if (save.svc.op) return;
+  if (!opCanPay()) { toast('Road test passed! Bring one silver coin to the Road Inspector or the counter for your certificate (the Treasury window trades Kanaka Coin for silver).'); return; }
   svcBuy('op'); if (save.svc.op) setTimeout(function () { if (!DRV.on && !cs) openCert('op'); }, 600);
 }
 function testQuit() { if (DRV.T) DRV.T.end = true; testFinish(false); toast('Road test ended. The Road Inspector is by the test truck on Keawe St whenever you are ready.'); }
 
 /* ============================== THE KŌKUA LIFT ============================== */
 var LF = V51.lift || {}, LFL = LF.lines || {};
-function liftOpen() { return (save.story.step | 0) >= 11 || !!(save.kauhale && save.kauhale.met); }
+function liftOpen() { return ((save.story.step | 0) >= 10 || !!(save.kauhale && save.kauhale.met)) && !!(save.v52 && save.v52.truck); }   // v5.2: with Iziah's own truck (from Faith)
 var LHOME = null;
 function liftHome() { if (LHOME) return LHOME; var S = PLACES.kauhaleStand; if (!S) return null; var q = at(S, -9, 3), h = S.face + Math.PI / 2, fs = truckSpot(q.x, q.z, h); return (LHOME = { x: fs.x, z: fs.z, h: h }); }
 function liftDrops() {
@@ -632,7 +659,7 @@ function liftStart() {
   if (DRV.on || cs) return false; if (!liftOpen()) return false;
   if (!licHeld('op')) { toast('The Kōkua Lift needs a Motor Vehicle Operator\'s Certificate: take the road test at the KHPA Office on Keawe St'); return false; }
   if (!licValid('op')) { toast('Your Motor Vehicle Operator\'s Certificate has lapsed: renew it at the KHPA Office'); return false; }
-  var h = liftHome(); if (!h) return false; var T = v51Truck('lift'); truckClear(T); DRV.izFig = truckSeat(T, 'drv', 0, IZ_LOOK);
+  var T = v51Truck('lift'), h = T.parked && T.area === 'hilo' ? { x: T.x, z: T.z, h: T.h } : liftHome(); if (!h) return false; truckClear(T); DRV.izFig = truckSeat(T, 'drv', 0, IZ_LOOK);
   liftDrops(); drvBegin('lift', T, h.x, h.z, h.h);
   var L = DRV.L = { time: LF.secs || 150, spots: liftSpots(), wait: [], load: [], seats: { cab: [], bed: [] }, done: 0, people: 0, gain: 0, kc: 0, lumber: 0, boost: 0, fund: 0, bumped: false, seed: 7 + save.v51.lift.runs * 31, queue: [], next: 0, combo: 0, best: [] };
   L.queue = liftPool(L); for (var i = 0; i < (LF.waiting || 4); i++) liftSpawn();
@@ -694,6 +721,7 @@ function liftDeliver(off, D) {
     if (L.gain < (LF.trustMax || 8)) L.gain += v51Trust(Math.min(LF.trustPer || 1, (LF.trustMax || 8) - L.gain));
     if (DRV.t - r.t0 < (LF.quick || 35)) { kc += LF.quickKC || 2; L.time += 3; msgs.push(LFL.quick || 'Quick drop!'); }
     if (r.smooth) { kc += LF.smoothKC || 2; msgs.push(LFL.smooth || 'Smooth ride!'); }
+    if (D.id === 'build' && save.v52) { var hp = save.v52.helpers; if (hp.indexOf(r.g.name) < 0) hp.push(r.g.name); if (hp.length > 8) hp.shift(); }   // v5.2: they raise the next home
     if (D.id === 'build' && H.build && L.lumber < H.build.max) { var lb = Math.min(H.build.lumber || 1, H.build.max - L.lumber); L.lumber += lb; save.lumber = (save.lumber | 0) + lb; }
     if (D.id === 'farm' && H.farm && L.boost < H.farm.max) { var bs = Math.min(H.farm.boost || 40, H.farm.max - L.boost); L.boost += bs; save.village.boost = (save.village.boost || 0) + bs; }
     if (D.id === 'stand' && H.stand && L.fund < H.stand.max) { var fd = Math.min(H.stand.fund || 4, H.stand.max - L.fund); L.fund += fd; save.village.fund = (save.village.fund | 0) + fd; }
@@ -731,14 +759,14 @@ function liftFinish(quit) {
 }
 function liftClose() {
   var L = DRV.L; if (L) { L.wait.forEach(function (w) { v51Drop(w.P); scene.remove(w.ring); }); } var D = DRV.drops; if (D) for (var k in D) { D[k].ring.visible = false; D[k].tag.visible = false; }
-  var T = DRV.truck, h = liftHome(); DRV.L = null; var r = h ? rightOf(h.h) : { x: 0, z: 0 }; drvEnd(h ? { x: h.x + r.x * 2.6, z: h.z + r.z * 2.6, face: h.h } : null); if (T && h) { truckClear(T); truckPlace(T, h.x, h.z, h.h); }
+  var T = DRV.truck, h = liftHome(); DRV.L = null; var r = h ? rightOf(h.h) : { x: 0, z: 0 }; drvEnd(h ? { x: h.x + r.x * 2.6, z: h.z + r.z * 2.6, face: h.h } : null); if (T && h) { truckClear(T); truckPlace(T, h.x, h.z, h.h); if (save.v52) { save.v52.park = { area: 'hilo', x: h.x, z: h.z, h: h.h }; persist(); } }
 }
 
 /* ---- the parked trucks, the Road Inspector, and their prompts ---- */
 function v51Parked(dt) {
   var A = areaAt(px).id;
-  var F = DRV.trucks.faith || (rideReady() ? v51Truck('faith') : null);
-  if (F && !(DRV.on && DRV.truck === F) && !DRV.leave) {
+  var F = (save.v52 && save.v52.truck) ? null : DRV.trucks.faith || (rideReady() ? v51Truck('faith') : null);
+  if (F && !(DRV.on && DRV.truck === F) && !DRV.leave && !F.held) {
     if (rideReady() && A === 'puna') { if (!F.parked) { var P = ridePaths(), a = pathPt(P.puna, 0); truckClear(F); truckSeat(F, 'drv', 0, FAITH_LOOK); truckPlace(F, a.x, a.z, pathHead(P.puna, 0)); F.parked = true; } }
     else if (F.parked) { F.g.visible = false; F.parked = false; }
   }
@@ -750,18 +778,17 @@ function v51Parked(dt) {
     var TT = v51Truck('test'); if (!TT.parked) { var p = testStartPt(); truckPlace(TT, p.x, p.z, p.h); TT.parked = true; }
     if (!DRV.insp) { var p2 = testStartPt(); DRV.insp = v51People({ name: RT51.inspector || 'Road Inspector', shirt: '#f2f0ea', pants: '#1f3557', hair: '#2a2220', head: 'cap' }, 1, -1, p2.x - 3.4, p2.z + 3.2, Math.PI / 2 + 0.6, RT51.inspector || 'Road Inspector'); DRV.insp.waveR = 0; }
   }
-  if (liftOpen() && A === 'hilo' && !(DRV.on && DRV.mode === 'lift')) { var LT = v51Truck('lift'); if (!LT.parked) { var h = liftHome(); if (h) { truckPlace(LT, h.x, h.z, h.h); LT.parked = true; } } }
 }
 FRAME_HOOKS.push(function (dt) { if (!started) return; v51Parked(Math.min(dt, 0.1)); if (!DRV.on) v51RigTick(dt); });
 var _v30Consider51 = v30Consider; v30Consider = function (A, consider) {
   _v30Consider51(A, consider); if (DRV.on) return;
   if (A.id === 'hilo' && save.khpaId && DRV.insp) {
     var I = DRV.insp, S = (V28.services || {}).op || { price: 15 };
-    if (!save.svc.op) consider('roadTest', DRV.insp, I.x, I.z, 3.2, 0.4, save.v51.passed ? 'Hold F to pay the ' + S.price + ' KC fee for your Motor Vehicle Operator\'s Certificate (road test passed)' : 'Hold F: road test with the Road Inspector (Motor Vehicle Operator\'s Certificate)');
+    if (!save.svc.op) consider('roadTest', DRV.insp, I.x, I.z, 3.2, 0.4, save.v51.passed ? 'Hold F to pay ' + opFeeText() + ' for your Motor Vehicle Operator\'s Certificate (road test passed)' : 'Hold F: road test with the Road Inspector (Motor Vehicle Operator\'s Certificate)');
     else consider('roadTestTalk', DRV.insp, I.x, I.z, 3.2, 0.3, licValid('op') ? 'Talk with the Road Inspector' : 'Road Inspector: your certificate has lapsed (renew at the counter)');
   }
-  if (A.id === 'hilo' && liftOpen() && DRV.trucks.lift && DRV.trucks.lift.parked) {
-    var LT = DRV.trucks.lift; consider('kokuaLift', LT, LT.x, LT.z, 4.2, 0.4, !licHeld('op') ? 'Kōkua Lift: pass the road test at the KHPA Office first' : !licValid('op') ? 'Kōkua Lift: renew your operator\'s certificate at the KHPA Office' : 'Hold F to drive the Kōkua Lift (pick up helpers for the kauhale)');
+  if (A.id === 'hilo' && liftOpen() && DRV.trucks.faith && DRV.trucks.faith.parked && DRV.trucks.faith.area === 'hilo') {
+    var LT = DRV.trucks.faith; consider('kokuaLift', LT, LT.x, LT.z, 4.2, 0.4, !licHeld('op') ? 'Kōkua Lift: pass the road test at the KHPA Office first' : !licValid('op') ? 'Kōkua Lift: renew your operator\'s certificate at the KHPA Office' : 'Hold F to drive the Kōkua Lift (pick up helpers for the kauhale)');
   }
 };
 var _v30Act51 = v30Act; v30Act = function (t) {
@@ -775,7 +802,7 @@ ACT_VERB.roadTest = 'Drive'; ACT_VERB.roadTestTalk = 'Talk'; ACT_VERB.kokuaLift 
 var _blocked51 = blocked; blocked = function () { return DRV.on || _blocked51(); };
 var _missions51 = missions; missions = function () {
   var out = _missions51();
-  if (save.khpaId && !save.svc.op) out.push({ text: save.v51.passed ? 'Road test passed: pay the fee for your Motor Vehicle Operator\'s Certificate (Road Inspector, Keawe St, Hilo)' : 'Road test with the Road Inspector on Keawe St, Hilo: earn your Motor Vehicle Operator\'s Certificate', done: false });
+  if (save.khpaId && !save.svc.op) out.push({ text: save.v51.passed ? 'Road test passed: pay ' + opFeeText() + ' for your Motor Vehicle Operator\'s Certificate (Road Inspector, Keawe St, Hilo)' : 'Road test with the Road Inspector on Keawe St, Hilo: earn your Motor Vehicle Operator\'s Certificate', done: false });
   if (liftOpen()) out.push({ text: 'Kōkua Lift (the kauhale, Hilo): bring helpers to the kauhale' + (save.v51.lift.runs ? ' · best ' + save.v51.lift.best + ' groups' : ''), done: false });
   return out;
 };
