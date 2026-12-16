@@ -3892,7 +3892,8 @@ function missions() {
   v28Missions(out);   // v2.8
   v29Missions(out);   // v2.9
   v30Missions(out);   // v3.0
-  out.push({ text: 'Savy Studio, Puna St: ' + (save.wardrobe.owned.length - 1) + ' of ' + Math.max(0, STUDIO.outfits.length - 1) + ' outfits', done: save.wardrobe.owned.length >= STUDIO.outfits.length });
+  var sOut = STUDIO.outfits.filter(function (o) { return !o.code; }), sOwn = sOut.filter(function (o) { return save.wardrobe.owned.indexOf(o.id) >= 0; }).length;   // v5.3: code-only outfits don't count
+  out.push({ text: 'Savy Studio, Puna St: ' + Math.max(0, sOwn - 1) + ' of ' + Math.max(0, sOut.length - 1) + ' outfits', done: sOwn >= sOut.length });
   return out;
 }
 var pendingDone = false;
@@ -4336,7 +4337,7 @@ $('hq-tee').addEventListener('click', function () {
 $('hq-redeem').addEventListener('click', function () {
   var code = $('hq-code').value.toUpperCase().replace(/[\s-]+/g, ''), C = CREW.codes[code];
   if (!code) { crewMsg('hq-msg', 'Type a crew code first.', true); return; }
-  if (!C) { crewMsg('hq-msg', "That code doesn't work. Check the spelling.", true); return; }
+  if (!C) { realTeeRedeem(code); return; }   // not a crew code: maybe a Real Rooster Tee code from a tee order
   if (save.crew.codes[code]) { crewMsg('hq-msg', 'You already redeemed that code.', true); return; }
   save.crew.codes[code] = localDay();
   if (C.tee) { save.crew.tee = true; if (save.wardrobe.owned.indexOf('crew-tee') < 0) save.wardrobe.owned.push('crew-tee'); }
@@ -4345,6 +4346,21 @@ $('hq-redeem').addEventListener('click', function () {
   persist(); $('hq-code').value = ''; crewMsg('hq-msg', C.text + (C.kc ? ' +' + C.kc + ' KC.' : ''));
   if (C.badge) crewBadge(C.badge); renderCard();
 });
+/* Real Rooster Tee codes (v5.3). The order email for a Rasta Rooster tee shows a code; the game keeps only SHA-256 hashes
+ * (story.js crew.realTee), so codes can't be read out of the game. Nothing is sent anywhere: the check runs on the device. */
+function realTeeRedeem(code) {
+  var R = CREW.realTee, bad = function () { crewMsg('hq-msg', "That code doesn't work. Check the spelling.", true); };
+  if (!R || !R.hashes || !/^RR[0-9A-Z]{8}$/.test(code)) { bad(); return; }
+  if (save.wardrobe.owned.indexOf(R.outfit) >= 0) { crewMsg('hq-msg', 'You already have the Real Rooster Tee.', true); return; }
+  if (!(window.crypto && crypto.subtle && window.TextEncoder)) { crewMsg('hq-msg', 'Open the game at khpa.io to use this code.', true); return; }
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(R.salt + code)).then(function (buf) {
+    var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    if (R.hashes.indexOf(hex) < 0) { bad(); return; }
+    var o = outfitById(R.outfit); if (!o || o.id !== R.outfit) { bad(); return; }
+    save.crew.codes['realtee'] = localDay(); save.wardrobe.owned.push(R.outfit); wearOutfit(o);
+    persist(); refreshHUD(); $('hq-code').value = ''; crewMsg('hq-msg', R.text); renderCard();
+  }, bad);
+}
 $('hq-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('hq-redeem').click(); });
 $('hq-nick').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('hq-nick-save').click(); });
 function crewReported() {   // a report went out (sent or copied)
@@ -4598,7 +4614,8 @@ function renderMenu() {
     $('menu-foot').textContent = 'You have ' + save.coins + ' KC. A power-up works while you wear that outfit. Sample looks for the game.';
     STUDIO.outfits.forEach(function (o) {
       var owned = save.wardrobe.owned.indexOf(o.id) >= 0, on = save.wardrobe.wearing === o.id;
-      if (o.crew && !owned) return;   // v2.1: the crew tee shows here once a crew code unlocks it
+      if ((o.crew || o.code) && !owned) return;   // v5.3: so does the Real Rooster Tee, once its code unlocks it
+      if (false) return;   // v2.1: the crew tee shows here once a crew code unlocks it
       // v3.9: Savy Studio now stocks every outfit, the booth tees included (they're still sold at the Rasta Rooster booth too)
       list.appendChild(menuRow(o.name + (owned ? '' : ' · ' + o.price + ' KC'), o.desc, o.perk ? o.perk.text : 'No power-up', on ? 'Wearing' : owned ? 'Wear' : 'Buy', on || (!owned && save.coins < o.price),
         function () { if (owned) wearOutfit(o); else buyOutfit(o); }, 'data-outfit', o.id));
