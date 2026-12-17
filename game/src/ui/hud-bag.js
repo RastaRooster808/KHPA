@@ -130,7 +130,8 @@ function missions() {
   v28Missions(out);   // v2.8
   v29Missions(out);   // v2.9
   v30Missions(out);   // v3.0
-  out.push({ text: 'Savy Studio, Puna St: ' + (save.wardrobe.owned.length - 1) + ' of ' + Math.max(0, STUDIO.outfits.length - 1) + ' outfits', done: save.wardrobe.owned.length >= STUDIO.outfits.length });
+  var sOut = STUDIO.outfits.filter(function (o) { return !o.code; }), sOwn = sOut.filter(function (o) { return save.wardrobe.owned.indexOf(o.id) >= 0; }).length;   // v5.3: code-only outfits don't count
+  out.push({ text: 'Savy Studio, Puna St: ' + Math.max(0, sOwn - 1) + ' of ' + Math.max(0, sOut.length - 1) + ' outfits', done: sOwn >= sOut.length });
   return out;
 }
 var pendingDone = false;
