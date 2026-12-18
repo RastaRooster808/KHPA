@@ -4337,6 +4337,9 @@ $('hq-tee').addEventListener('click', function () {
 $('hq-redeem').addEventListener('click', function () {
   var code = $('hq-code').value.toUpperCase().replace(/[\s-]+/g, ''), C = CREW.codes[code];
   if (!code) { crewMsg('hq-msg', 'Type a crew code first.', true); return; }
+  if (code.indexOf('@') >= 0) {   // an email address typed in the code box: say where the real code is, and keep no copy of it
+    $('hq-code').value = ''; crewMsg('hq-msg', "That's an email address, not a code. Any email works for your order. Your tee code is printed inside your Rasta Rooster order email and looks like RR-XXXX-XXXX.", true); return;
+  }
   if (!C) { realTeeRedeem(code); return; }   // not a crew code: maybe a Real Rooster Tee code from a tee order
   if (save.crew.codes[code]) { crewMsg('hq-msg', 'You already redeemed that code.', true); return; }
   save.crew.codes[code] = localDay();
@@ -4349,7 +4352,7 @@ $('hq-redeem').addEventListener('click', function () {
 /* Real Rooster Tee codes (v5.3). The order email for a Rasta Rooster tee shows a code; the game keeps only SHA-256 hashes
  * (story.js crew.realTee), so codes can't be read out of the game. Nothing is sent anywhere: the check runs on the device. */
 function realTeeRedeem(code) {
-  var R = CREW.realTee, bad = function () { crewMsg('hq-msg', "That code doesn't work. Check the spelling.", true); };
+  var R = CREW.realTee, bad = function () { crewMsg('hq-msg', code.indexOf('RR') === 0 ? "That tee code doesn't work. Check it against your order email: RR, then 8 letters and numbers." : "That code doesn't work. Check the spelling.", true); };
   if (!R || !R.hashes || !/^RR[0-9A-Z]{8}$/.test(code)) { bad(); return; }
   if (save.wardrobe.owned.indexOf(R.outfit) >= 0) { crewMsg('hq-msg', 'You already have the Real Rooster Tee.', true); return; }
   if (!(window.crypto && crypto.subtle && window.TextEncoder)) { crewMsg('hq-msg', 'Open the game at khpa.io to use this code.', true); return; }
