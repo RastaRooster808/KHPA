@@ -77,10 +77,10 @@ ID CARDS (two sides) AND LICENSE PLATES
   Tick "Print on a Letter page" for a scaled proof on an office printer.
   Plate layout: Stacked (code above number) or Parallel (code and number side by side).
   Every plate is filed as a record. First numbers per island are set in Settings (one per line, e.g. HAW=501).
-  Plates already made and held at the office (Settings, one per line, e.g. HAW 327-346, or HAW 344 MC / OAH 346 TRL
+  Plates already made and held at the office (Settings, one per line, e.g. HAW 327-343, or HAW 344 MC / OAH 528 TRL
   for a motorcycle or trailer plate) are handed out first, lowest free number first, and the record is marked
   "Temporary number: plate held at the office". Change Plate status to "Issued" when the plate goes to the holder.
-  Settings shows how many of those plates are still free. New devices start with HAW 327-346 listed.
+  Settings shows how many of those plates are still free. New devices start with HAW 327-343, HAW 344 MC, OAH 527 and OAH 528 TRL listed.
 
 ID CARD VERIFICATION QR CODE (khpa.io/e)
 - ID card backs carry a QR code. Scanning it opens khpa.io/emergency.html, which shows the card as VERIFIED,

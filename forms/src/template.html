@@ -266,7 +266,7 @@ dialog.ed[open]{display:flex;flex-direction:column}
     <div class="f"><label for="s_plate">License plate series: first number for each island (one per line)</label>
       <textarea id="s_plate" rows="4" placeholder="HAW=501&#10;OAH=301" spellcheck="false"></textarea><p class="hint">Leave blank to use the built-in starting numbers. The app then hands out the next free number on each island.</p></div>
     <div class="f"><label for="s_stock">License plates already made and held at the office (one per line)</label>
-      <textarea id="s_stock" rows="3" placeholder="HAW 327-346&#10;HAW 345 MC&#10;OAH 346 TRL" spellcheck="false"></textarea><p class="hint">A range or single numbers. Add MC or TRL after a number that is a motorcycle or trailer plate. New plate records take the lowest free number from this list first and are marked Temporary.</p><p class="hint" id="s_stockst" aria-live="polite"></p></div>
+      <textarea id="s_stock" rows="3" placeholder="HAW 327-343&#10;HAW 344 MC&#10;OAH 528 TRL" spellcheck="false"></textarea><p class="hint">A range or single numbers. Add MC or TRL after a number that is a motorcycle or trailer plate. New plate records take the lowest free number from this list first and are marked Temporary.</p><p class="hint" id="s_stockst" aria-live="polite"></p></div>
     <div class="f"><label for="s_rate">Weight tariff rate ($ per lb)</label>
       <input id="s_rate" inputmode="decimal">
       <p class="hint">Used to auto-fill Weight Tariff. Starts at 0.015 — worked out from your sample (4080 lb → $61.20). Please confirm.</p></div>
@@ -404,7 +404,7 @@ function num(v){var n=parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,''));
 function money(v){return num(v).toFixed(2)}
 
 /* ---------- state ---------- */
-var db={records:[],templates:[],settings:{plateStock:'HAW 327-346',rate:'0.015',office:['Vehicle License and Registration Branch','159 Keawe St. Suite B1','Hilo, Kingdom of the Hawaiian Islands  H. I.']}};
+var db={records:[],templates:[],settings:{plateStock:'HAW 327-343\nHAW 344 MC\nOAH 527\nOAH 528 TRL',rate:'0.015',office:['Vehicle License and Registration Branch','159 Keawe St. Suite B1','Hilo, Kingdom of the Hawaiian Islands  H. I.']}};
 var cur=null, persisted=false, view='form', docId='mvc', imgs={}, imgOK=true;
 var BUILTIN={mvc:1,merch:1,plate:1};
 var SRC=[['','Type it in'],['name','Full name'],['first','First name'],['middle','Middle name'],['last','Last name'],['lastfirst','Last, First Middle'],
