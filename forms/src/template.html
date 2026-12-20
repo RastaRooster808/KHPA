@@ -265,6 +265,8 @@ dialog.ed[open]{display:flex;flex-direction:column}
     <h2 id="dlgT">Settings</h2>
     <div class="f"><label for="s_plate">License plate series: first number for each island (one per line)</label>
       <textarea id="s_plate" rows="4" placeholder="HAW=501&#10;OAH=301" spellcheck="false"></textarea><p class="hint">Leave blank to use the built-in starting numbers. The app then hands out the next free number on each island.</p></div>
+    <div class="f"><label for="s_stock">License plates already made and held at the office (one per line)</label>
+      <textarea id="s_stock" rows="3" placeholder="HAW 327-346&#10;HAW 345 MC&#10;OAH 346 TRL" spellcheck="false"></textarea><p class="hint">A range or single numbers. Add MC or TRL after a number that is a motorcycle or trailer plate. New plate records take the lowest free number from this list first and are marked Temporary.</p><p class="hint" id="s_stockst" aria-live="polite"></p></div>
     <div class="f"><label for="s_rate">Weight tariff rate ($ per lb)</label>
       <input id="s_rate" inputmode="decimal">
       <p class="hint">Used to auto-fill Weight Tariff. Starts at 0.015 — worked out from your sample (4080 lb → $61.20). Please confirm.</p></div>
@@ -402,7 +404,7 @@ function num(v){var n=parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,''));
 function money(v){return num(v).toFixed(2)}
 
 /* ---------- state ---------- */
-var db={records:[],templates:[],settings:{rate:'0.015',office:['Vehicle License and Registration Branch','159 Keawe St. Suite B1','Hilo, Kingdom of the Hawaiian Islands  H. I.']}};
+var db={records:[],templates:[],settings:{plateStock:'HAW 327-346',rate:'0.015',office:['Vehicle License and Registration Branch','159 Keawe St. Suite B1','Hilo, Kingdom of the Hawaiian Islands  H. I.']}};
 var cur=null, persisted=false, view='form', docId='mvc', imgs={}, imgOK=true;
 var BUILTIN={mvc:1,merch:1,plate:1};
 var SRC=[['','Type it in'],['name','Full name'],['first','First name'],['middle','Middle name'],['last','Last name'],['lastfirst','Last, First Middle'],
@@ -515,18 +517,24 @@ function plateStart(a){var m=String(db.settings.plateStart||'').split('\n'),i,r;
 function ptype(d){return d.type==='TRL'||d.type==='MC'?d.type:'STD'}
 var PTYPES={STD:'',TRL:'TRAILER',MC:'MOTORCYCLE'};
 function nextPlate(a,skip,ty){ty=ty||'STD';var _r=nextPlate0(a,skip,ty);return +_r>999?'':_r}
-function nextPlate0(a,skip,ty){var n=plateStart(a)-1;db.records.forEach(function(r){if(r.doc==='plate'&&r.d&&r.d.island===a&&ptype(r.d)===ty&&r.id!==skip&&/^\d+$/.test(r.d.number||'')&&+r.d.number>n)n=+r.d.number});return String(n+1)}
+/* plates already made and held at the office: lines like "HAW 327-346", "HAW 345 MC", "OAH 340 TRL" */
+function plateStock(){var o=[];String(db.settings.plateStock||'').split(/[\n,;]+/).forEach(function(l){var r=/^\s*([A-Za-z]{3})\s*(\d{1,3})(?:\s*[-\u2013]\s*(\d{1,3}))?(?:\s+(STD|TRL|MC))?\s*$/i.exec(l);if(!r)return;var a=r[1].toUpperCase(),x=+r[2],y=r[3]?+r[3]:x,t=r[4]?r[4].toUpperCase():'';if(y<x){var z=x;x=y;y=z}for(var n=x;n<=y&&n-x<1000;n++)o.push({a:a,n:n,t:t})});return o}
+function plateUsed(a,skip){var u={};db.records.forEach(function(r){if(r.doc==='plate'&&r.d&&r.d.island===a&&r.id!==skip&&/^\d+$/.test(r.d.number||''))u[+r.d.number]=1});return u}
+function stockFree(a,skip,ty){var u=plateUsed(a,skip);return plateStock().filter(function(s){return s.a===a&&(!s.t||s.t===ty)&&!u[s.n]}).sort(function(x,y){return ((x.t?0:1)-(y.t?0:1))||x.n-y.n}).map(function(s){return s.n})}
+function stockSummary(){var by={},o=[];plateStock().forEach(function(s){var k=s.a;if(!by[k]){by[k]={t:0,u:plateUsed(k,''),f:0};o.push(k)}by[k].t++;if(!by[k].u[s.n])by[k].f++});return o.length?o.map(function(k){return k+': '+by[k].f+' of '+by[k].t+' still free'}).join(' \u00b7 '):'No plates on hand listed.'}
+function nextPlate0(a,skip,ty){var fr=stockFree(a,skip,ty);if(fr.length)return String(fr[0]);var n=plateStart(a)-1;db.records.forEach(function(r){if(r.doc==='plate'&&r.d&&r.d.island===a&&ptype(r.d)===ty&&r.id!==skip&&/^\d+$/.test(r.d.number||'')&&+r.d.number>n)n=+r.d.number});return String(n+1)}
 function coordTxt(a){var i=isle(a),la=i[3],lo=i[4];return i[1].toUpperCase()+'  '+Math.abs(la).toFixed(2)+'°'+(la<0?'S':'N')+'  '+Math.abs(lo).toFixed(2)+'°'+(lo<0?'W':'E')}
 var PSECTIONS=[{t:'License plate',f:[
   {k:'island',l:'Island (sets the abbreviation, color and number series)',sel:ISLES.map(function(i){return [i[0],i[0]+' — '+i[1]]})},
   {k:'type',l:'Plate type',sel:[['STD','Standard (passenger / truck)'],['TRL','Trailer'],['MC','Motorcycle (small plate)']]},
   {k:'layout',l:'Plate layout',sel:[['SIDE','Parallel: island code and number side by side'],['STACK','Stacked: island code above the number']]},
   {k:'coding',l:'Color coding',sel:[['ISL','Island color: lettering and highlighted island'],['ALL','Island color lettering, every island color-coded'],['RED','Red lettering, island highlighted']]},
+  {k:'status',l:'Plate status',sel:[['TEMP','Temporary number: plate held at the office'],['','Plate issued to the holder']],hint:'Plates already made and held at the office are listed in Settings. Their numbers fill in first, lowest free number first.'},
   {k:'number',l:'Plate number (up to 3 digits)',maxlen:3,inputmode:'numeric',hint:'The next free number in this island\'s series for this plate type fills in automatically. Type over it to use a different number.'},
   {k:'label',l:'Extra plate wording (optional)',hint:'Trailer and Motorcycle plates print their type automatically. Type here to replace it.'},
   {k:'holder',l:'Registered to (filed with the record)'},
   {k:'vehicle',l:'Vehicle / VIN (filed with the record)'}]}];
-function pdefaults(){var a='HAW';return {island:a,type:'STD',layout:'SIDE',coding:'ISL',number:nextPlate(a,'','STD'),label:'',holder:'',vehicle:''}}
+function pdefaults(){var a='HAW';return {status:stockFree(a,'','STD').length?'TEMP':'',island:a,type:'STD',layout:'SIDE',coding:'ISL',number:nextPlate(a,'','STD'),label:'',holder:'',vehicle:''}}
 var PLATEBG={{PLATEBG}};
 var CROWN='data:image/png;base64,{{CROWN}}';
 var twCv=null;
@@ -671,11 +679,11 @@ function save(){cur.updated=Date.now();if(!persisted){db.records.push(cur);persi
   clearTimeout(saveT);saveT=setTimeout(function(){sset(JSON.stringify(db));renderList();banner()},250)}
 function banner(){var b=$('#banner');if(storageOK&&imgOK){b.hidden=true}else if(storageOK){b.hidden=false;b.textContent='Template pictures could not be saved on this device. Use Templates, then Share file, to keep a copy of each template.'}else{b.hidden=false;
   b.textContent='This browser is blocking saved records. Your work is kept only while this page is open — use Backup to keep a copy. For permanent saving, install the app from its web address (see the setup notes).'}}
-function title(r){if(r.doc==='plate')return (r.d.island||'')+' '+(r.d.number||'')+(PTYPES[ptype(r.d)]?' · '+PTYPES[ptype(r.d)]:'')+(r.d.label?' · '+r.d.label:'');
+function title(r){if(r.doc==='plate')return (r.d.island||'')+' '+(r.d.number||'')+(PTYPES[ptype(r.d)]?' · '+PTYPES[ptype(r.d)]:'')+(r.d.label?' · '+r.d.label:'')+(r.d.status==='TEMP'?' · Temporary':'')+(r.d.holder?' · '+r.d.holder:'');
   if(r.doc==='merch')return r.d.company||r.d.licenseNo||'Untitled license';
   if(r.doc&&r.doc!=='mvc'){var t=tplById(r.doc);if(t)for(var i=0;i<t.fields.length;i++){var f=t.fields[i],v=r.d[f.k];if(v&&f.t!=='check'&&f.t!=='date')return String(v).split('\n')[0]}return 'Untitled record'}
   return r.d.ownerName||r.d.licenseNo||'Untitled certificate'}
-function haystack(r){if(r.doc==='plate')return [r.d.island,r.d.number,r.d.label,r.d.holder,r.d.vehicle].join(' ');
+function haystack(r){if(r.doc==='plate')return [r.d.island,r.d.number,r.d.label,r.d.holder,r.d.vehicle,r.d.status==='TEMP'?'temporary held at office':'issued'].join(' ');
   if(r.doc==='merch')return r.d.company+' '+r.d.licenseNo+' '+r.d.activity;
   return r.doc&&r.doc!=='mvc'?Object.keys(r.d).map(function(k){return r.d[k]}).join(' '):r.d.ownerName+' '+r.d.licenseNo+' '+r.d.vin+' '+r.d.typeModel}
 function renderList(){var q=($('#q').value||'').toLowerCase(),L=db.records.filter(function(r){
@@ -694,7 +702,7 @@ $('#form').addEventListener('input',function(e){var el=e.target,k=el.dataset.k;i
   var mvc=docId==='mvc';
   d[k]=el.type==='checkbox'?el.checked:(mvc&&k==='vin'?el.value.toUpperCase():el.value);
   if(mvc&&k==='vin'&&el.value!==d[k])el.value=d[k];
-  if(docId==='plate'){if(k==='number'){var dg=el.value.replace(/\D/g,'').slice(0,3);if(dg!==el.value)el.value=dg;d.number=dg;cur.touched.number=true}if((k==='island'||k==='type')&&!cur.touched.number){d.number=nextPlate(d.island,cur.id,ptype(d));var nb=$('#f_number');if(nb)nb.value=d.number}}
+  if(docId==='plate'){if(k==='number'){var dg=el.value.replace(/\D/g,'').slice(0,3);if(dg!==el.value)el.value=dg;d.number=dg;cur.touched.number=true}if((k==='island'||k==='type')&&!cur.touched.number){d.number=nextPlate(d.island,cur.id,ptype(d));var nb=$('#f_number');if(nb)nb.value=d.number;d.status=stockFree(d.island,cur.id,ptype(d)).length?'TEMP':'';var sb=$('#f_status');if(sb)sb.value=d.status}}
   if(mvc&&k==='expiration')cur.touched.expiration=true;if(mvc&&k==='renewBy')cur.touched.renewBy=true;
   refresh();save()});
 $('#list').addEventListener('click',function(e){var b=e.target.closest('.rec');if(!b)return;
@@ -992,9 +1000,9 @@ $('#s_key').addEventListener('change',function(e){var f=e.target.files[0];e.targ
 $('#s_keyclr').addEventListener('click',function(){if(!keyInfo())return;if(!confirm('Remove the signing key from this device? ID cards printed afterwards will have no verification QR code.'))return;delete imgs.signkey;idbDel('signkey');signKey=null;keyStatus();signCur()});
 
 /* settings */
-$('#bSettings').addEventListener('click',function(){keyStatus();$('#s_dx').value=db.settings.licDx||'';$('#s_dy').value=db.settings.licDy||'';embStatus();$('#s_rate').value=db.settings.rate;$('#s_plate').value=db.settings.plateStart||'';$('#s_off').value=(db.settings.office||[]).join('\n');$('#dlg').showModal()});
+$('#bSettings').addEventListener('click',function(){keyStatus();$('#s_dx').value=db.settings.licDx||'';$('#s_dy').value=db.settings.licDy||'';embStatus();$('#s_rate').value=db.settings.rate;$('#s_plate').value=db.settings.plateStart||'';$('#s_stock').value=db.settings.plateStock||'';$('#s_stockst').textContent=stockSummary();$('#s_off').value=(db.settings.office||[]).join('\n');$('#dlg').showModal()});
 $('#setForm').addEventListener('submit',function(e){var v=e.submitter&&e.submitter.value;if(v!=='ok')return;
-  db.settings.licDx=$('#s_dx').value.trim();db.settings.licDy=$('#s_dy').value.trim();db.settings.rate=$('#s_rate').value||'0.015';db.settings.plateStart=$('#s_plate').value;db.settings.office=$('#s_off').value.split('\n');sset(JSON.stringify(db));refresh()});
+  db.settings.licDx=$('#s_dx').value.trim();db.settings.licDy=$('#s_dy').value.trim();db.settings.rate=$('#s_rate').value||'0.015';db.settings.plateStart=$('#s_plate').value;db.settings.plateStock=$('#s_stock').value;db.settings.office=$('#s_off').value.split('\n');sset(JSON.stringify(db));refresh()});
 
 /* ---------- start: open straight to the first document ---------- */
 $('#logo').src=ARMS;
