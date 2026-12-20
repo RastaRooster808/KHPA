@@ -1794,7 +1794,8 @@ var PSECTIONS=[{t:'License plate',f:[
   {k:'type',l:'Plate type',sel:[['STD','Standard (passenger / truck)'],['TRL','Trailer'],['MC','Motorcycle (small plate)']]},
   {k:'layout',l:'Plate layout',sel:[['SIDE','Parallel: island code and number side by side'],['STACK','Stacked: island code above the number']]},
   {k:'coding',l:'Color coding',sel:[['ISL','Island color: lettering and highlighted island'],['ALL','Island color lettering, every island color-coded'],['RED','Red lettering, island highlighted']]},
-  {k:'status',l:'Plate status',sel:[['TEMP','Temporary number: plate held at the office'],['','Plate issued to the holder']],hint:'Plates already made and held at the office are listed in Settings. Their numbers fill in first, lowest free number first.'},
+  {k:'status',l:'Plate status',sel:[['TEMP','In the office: number given, plate held at the office'],['SHIP','On the way: plate sent to the holder'],['','Delivered: plate with the holder']],hint:'Plates already made and held at the office are listed in Settings. Their numbers fill in first, lowest free number first.'},
+  {k:'tracking',l:'Tracking number (when the plate is mailed)'},
   {k:'number',l:'Plate number (up to 3 digits)',maxlen:3,inputmode:'numeric',hint:'The next free number in this island\'s series for this plate type fills in automatically. Type over it to use a different number.'},
   {k:'label',l:'Extra plate wording (optional)',hint:'Trailer and Motorcycle plates print their type automatically. Type here to replace it.'},
   {k:'holder',l:'Registered to (filed with the record)'},
@@ -1944,11 +1945,11 @@ function save(){cur.updated=Date.now();if(!persisted){db.records.push(cur);persi
   clearTimeout(saveT);saveT=setTimeout(function(){sset(JSON.stringify(db));renderList();banner()},250)}
 function banner(){var b=$('#banner');if(storageOK&&imgOK){b.hidden=true}else if(storageOK){b.hidden=false;b.textContent='Template pictures could not be saved on this device. Use Templates, then Share file, to keep a copy of each template.'}else{b.hidden=false;
   b.textContent='This browser is blocking saved records. Your work is kept only while this page is open — use Backup to keep a copy. For permanent saving, install the app from its web address (see the setup notes).'}}
-function title(r){if(r.doc==='plate')return (r.d.island||'')+' '+(r.d.number||'')+(PTYPES[ptype(r.d)]?' · '+PTYPES[ptype(r.d)]:'')+(r.d.label?' · '+r.d.label:'')+(r.d.status==='TEMP'?' · Temporary':'')+(r.d.holder?' · '+r.d.holder:'');
+function title(r){if(r.doc==='plate')return (r.d.island||'')+' '+(r.d.number||'')+(PTYPES[ptype(r.d)]?' · '+PTYPES[ptype(r.d)]:'')+(r.d.label?' · '+r.d.label:'')+(r.d.status==='TEMP'?' · In the office':r.d.status==='SHIP'?' · On the way':'')+(r.d.holder?' · '+r.d.holder:'');
   if(r.doc==='merch')return r.d.company||r.d.licenseNo||'Untitled license';
   if(r.doc&&r.doc!=='mvc'){var t=tplById(r.doc);if(t)for(var i=0;i<t.fields.length;i++){var f=t.fields[i],v=r.d[f.k];if(v&&f.t!=='check'&&f.t!=='date')return String(v).split('\n')[0]}return 'Untitled record'}
   return r.d.ownerName||r.d.licenseNo||'Untitled certificate'}
-function haystack(r){if(r.doc==='plate')return [r.d.island,r.d.number,r.d.label,r.d.holder,r.d.vehicle,r.d.status==='TEMP'?'temporary held at office':'issued'].join(' ');
+function haystack(r){if(r.doc==='plate')return [r.d.island,r.d.number,r.d.label,r.d.holder,r.d.vehicle,r.d.status==='TEMP'?'temporary in the office held':r.d.status==='SHIP'?'on the way shipped mailed':'delivered issued',r.d.tracking].join(' ');
   if(r.doc==='merch')return r.d.company+' '+r.d.licenseNo+' '+r.d.activity;
   return r.doc&&r.doc!=='mvc'?Object.keys(r.d).map(function(k){return r.d[k]}).join(' '):r.d.ownerName+' '+r.d.licenseNo+' '+r.d.vin+' '+r.d.typeModel}
 function renderList(){var q=($('#q').value||'').toLowerCase(),L=db.records.filter(function(r){
