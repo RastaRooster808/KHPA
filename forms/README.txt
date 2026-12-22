@@ -85,3 +85,17 @@ ID CARD VERIFICATION QR CODE (khpa.io/e)
   Settings > ID cards > KHPA signing key. Keep that file private (do not email it around or post it).
   Without the key the card prints with no QR code. The key is never included in Backup files.
 - The QR code uses the ID number, name and expiration fields. Fill those before printing.
+
+SIGN-IN (ID number + email code) — branch forms-email-signin, not live yet
+- Opening the app shows a sign-in screen. The person types their ID number.
+- First time (or "Forgot password"): a 6-digit code goes to the email on file for that ID.
+  They type the code, then choose their own password (8+ characters; 1839 and the ID itself are refused).
+- After that: ID number + their own password. No shared default password works anywhere.
+- 5 wrong codes or passwords lock that ID for 15 minutes.
+- A device stays signed in for 30 days, so the app still opens offline after one online sign-in. "Sign out" is bottom right.
+- The ID list and emails live in Supabase (project khpa-crew-rooms, table khpa_forms_accounts), never in this public code.
+  Sign-in checks run in the Supabase function khpa-forms-auth (source: supabase/functions/khpa-forms-auth/index.ts).
+- Supabase setting needed once: Authentication > Email Templates > Magic Link must contain {{ .Token }} so the email shows the code.
+- Supabase's built-in mailer only reaches the project team's own addresses and sends a few emails an hour.
+  Emailing everyone needs a custom SMTP sender (e.g. Resend) under Authentication > SMTP Settings.
+- Records still stay on each device, as before. The sign-in controls who can open the app on a device.

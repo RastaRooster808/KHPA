@@ -2284,5 +2284,90 @@ if(document.fonts&&document.fonts.load)document.fonts.load('700 20px "KHPA Frakt
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){})}
 })();
 </script>
+<!-- ===== KHPA Forms sign-in (ID number + email code, then own password) ===== -->
+<style id="kfaStyle">
+html.kfa-locked body > *:not(#kfa){display:none!important}
+#kfa{position:fixed;inset:0;z-index:9999;background:var(--cream,#f8f3ea);display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--sans,Arial,sans-serif);color:var(--ink,#1b2231)}
+#kfa[hidden]{display:none}
+#kfa .kfa-card{width:100%;max-width:400px;background:var(--paper,#fffdf8);border:1px solid var(--line,#d8cbae);border-top:6px solid var(--navy,#12264a);border-radius:10px;padding:26px 24px;box-shadow:0 10px 30px rgba(18,38,74,.12)}
+#kfa h1{font-family:var(--serif,Georgia,serif);font-size:1.45rem;margin:0 0 4px;color:var(--navy,#12264a)}
+#kfa .kfa-sub{margin:0 0 18px;color:var(--muted,#464f5f);font-size:.95rem;line-height:1.4}
+#kfa label{display:block;font-weight:bold;font-size:.9rem;margin:12px 0 6px}
+#kfa input{width:100%;font-size:1.15rem;padding:12px;border:1px solid var(--line,#d8cbae);border-radius:6px;background:#fff;color:inherit}
+#kfa input:focus{outline:3px solid var(--goldl,#e6c872);border-color:var(--gold,#b98f2d)}
+#kfa input.kfa-code{letter-spacing:.4em;text-align:center;font-size:1.5rem}
+#kfa button{width:100%;margin-top:16px;padding:13px;font-size:1.05rem;font-weight:bold;border:0;border-radius:6px;background:var(--navy,#12264a);color:#fff;cursor:pointer}
+#kfa button:disabled{opacity:.6;cursor:wait}
+#kfa .kfa-link{background:none;color:var(--navy2,#1d3a68);text-decoration:underline;font-weight:normal;font-size:.95rem;padding:8px;margin-top:8px}
+#kfa .kfa-msg{min-height:1.3em;margin-top:12px;font-size:.95rem;line-height:1.4}
+#kfa .kfa-msg.err{color:var(--red,#8c1d1d)}
+#kfa .kfa-msg.ok{color:var(--green,#3f5f4a)}
+#kfaOut{position:fixed;right:10px;bottom:10px;z-index:9000;font:13px var(--sans,Arial,sans-serif);background:var(--paper,#fffdf8);border:1px solid var(--line,#d8cbae);border-radius:16px;padding:5px 12px;color:var(--navy,#12264a);cursor:pointer}
+@media print{#kfa,#kfaOut{display:none!important}}
+</style>
+<div id="kfa" role="dialog" aria-modal="true" aria-labelledby="kfaTitle" hidden>
+  <form class="kfa-card" id="kfaForm" novalidate>
+    <h1 id="kfaTitle">KHPA Forms sign-in</h1>
+    <p class="kfa-sub" id="kfaSub">Type your ID number to continue.</p>
+    <div id="kfaStepId"><label for="kfaId">ID number</label><input id="kfaId" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="HA0000000"></div>
+    <div id="kfaStepCode" hidden><label for="kfaCode">6-digit code from your email</label><input id="kfaCode" class="kfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></div>
+    <div id="kfaStepPw" hidden><label for="kfaPw">Password</label><input id="kfaPw" type="password" autocomplete="current-password"></div>
+    <div id="kfaStepNew" hidden><label for="kfaNew1">New password (8 or more characters)</label><input id="kfaNew1" type="password" autocomplete="new-password"><label for="kfaNew2">Type it again</label><input id="kfaNew2" type="password" autocomplete="new-password"></div>
+    <button type="submit" id="kfaGo">Continue</button>
+    <button type="button" class="kfa-link" id="kfaAlt" hidden></button>
+    <button type="button" class="kfa-link" id="kfaBack" hidden>Use a different ID</button>
+    <div class="kfa-msg" id="kfaMsg" role="status" aria-live="polite"></div>
+  </form>
+</div>
+<button type="button" id="kfaOut" hidden>Sign out</button>
+<script>
+(function(){
+  var FN='https://bgmwnixvphbmfndbgdqc.supabase.co/functions/v1/khpa-forms-auth';
+  var KEY='khpaFormsSignIn', DAYS=30;
+  var $=function(i){return document.getElementById(i)};
+  var st={step:'id',id:'',token:'',pwSet:false,hint:''};
+  function saved(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.until>Date.now()?s:null}catch(e){return null}}
+  function lock(on){document.documentElement.classList.toggle('kfa-locked',on);$('kfa').hidden=!on;$('kfaOut').hidden=on;if(on)setTimeout(function(){var f=document.querySelector('#kfa input:not([hidden])');var v=['kfaId','kfaCode','kfaPw','kfaNew1'].map($).filter(function(x){return !x.closest('[hidden]')})[0];v&&v.focus()},30)}
+  function msg(t,k){var m=$('kfaMsg');m.textContent=t||'';m.className='kfa-msg'+(k?' '+k:'')}
+  function show(step){
+    st.step=step;
+    ['Id','Code','Pw','New'].forEach(function(n){$('kfaStep'+n).hidden=(step.toLowerCase()!==n.toLowerCase())});
+    var sub=$('kfaSub'),go=$('kfaGo'),alt=$('kfaAlt');alt.hidden=true;$('kfaBack').hidden=(step==='id');
+    if(step==='id'){sub.textContent='Type your ID number to continue.';go.textContent='Continue'}
+    if(step==='send'){$('kfaStepId').hidden=true;sub.textContent='First time signing in? We\u2019ll email a 6-digit code to '+st.hint+'. Then you choose your own password.';go.textContent='Email me a code'}
+    if(step==='code'){sub.textContent='We sent a code to '+st.hint+'. It can take a minute. Check spam too.';go.textContent='Check code';alt.hidden=false;alt.textContent='Send a new code'}
+    if(step==='pw'){sub.textContent='Welcome back, '+st.id+'.';go.textContent='Sign in';alt.hidden=false;alt.textContent='Forgot password? Email me a code'}
+    if(step==='new'){sub.textContent='Email confirmed. Now choose your own password.';go.textContent='Save password and open forms'}
+    lock(true);
+  }
+  function call(body){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){j._ok=r.ok;return j})})}
+  function busy(b){$('kfaGo').disabled=b;$('kfaAlt').disabled=b}
+  function done(){localStorage.setItem(KEY,JSON.stringify({id:st.id,until:Date.now()+DAYS*864e5}));['kfaCode','kfaPw','kfaNew1','kfaNew2'].forEach(function(i){$(i).value=''});msg('');lock(false)}
+  function sendCode(){busy(true);msg('Sending\u2026');call({action:'start',id:st.id}).then(function(j){busy(false);if(!j._ok)return msg(j.error||'Something went wrong.','err');st.hint=j.hint||st.hint;msg('Code sent.','ok');show('code')}).catch(net)}
+  function net(){busy(false);msg('No connection. Sign-in needs the internet the first time.','err')}
+  $('kfaForm').addEventListener('submit',function(e){
+    e.preventDefault();msg('');
+    if(st.step==='id'){
+      var id=$('kfaId').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!id)return msg('Type your ID number.','err');
+      busy(true);call({action:'status',id:id}).then(function(j){busy(false);
+        if(!j._ok||!j.found||!j.email)return msg(j.message||j.error||'That ID can\u2019t sign in yet.','err');
+        st.id=id;st.hint=j.hint;st.pwSet=!!j.password_set;show(st.pwSet?'pw':'send')}).catch(net);return}
+    if(st.step==='send')return sendCode();
+    if(st.step==='code'){busy(true);call({action:'verify',id:st.id,code:$('kfaCode').value}).then(function(j){busy(false);
+        if(!j._ok)return msg(j.error,'err');st.token=j.session&&j.session.access_token;show('new')}).catch(net);return}
+    if(st.step==='pw'){busy(true);call({action:'login',id:st.id,password:$('kfaPw').value}).then(function(j){busy(false);
+        if(!j._ok)return msg(j.error,'err');done()}).catch(net);return}
+    if(st.step==='new'){var a=$('kfaNew1').value,b=$('kfaNew2').value;if(a.length<8)return msg('Use at least 8 characters.','err');if(a!==b)return msg('The two passwords don\u2019t match.','err');
+      busy(true);call({action:'set_password',id:st.id,access_token:st.token,password:a}).then(function(j){busy(false);
+        if(!j._ok)return msg(j.error,'err');done()}).catch(net)}
+  });
+  $('kfaAlt').addEventListener('click',function(){msg('');sendCode()});
+  $('kfaBack').addEventListener('click',function(){msg('');$('kfaId').value='';show('id')});
+  $('kfaOut').addEventListener('click',function(){localStorage.removeItem(KEY);show('id')});
+  if(saved())lock(false);else show('id');
+})();
+</script>
+<!-- ===== end KHPA Forms sign-in ===== -->
+
 </body>
 </html>
