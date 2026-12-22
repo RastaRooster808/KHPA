@@ -19,7 +19,7 @@ const json = (b: unknown, s = 200) =>
 const admin = () => createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 const pub = () => createClient(URL_, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
 
-export const normId = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const normId = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const mask = (e: string) => {
   const [u, d] = e.split("@");
   return (u.length <= 2 ? u[0] + "*" : u[0] + "*".repeat(Math.min(6, u.length - 2)) + u[u.length - 1]) + "@" + d;
@@ -54,7 +54,6 @@ Deno.serve(async (req) => {
   const db = admin();
 
   if (action === "status") {
-    // What screen to show next for this ID (no email revealed beyond a masked hint).
     if (!id) return json({ error: "Type your ID number." }, 400);
     const a = await account(db, id);
     if (!a || !a.active) return json({ found: false, message: "That ID isn't set up for sign-in yet. Ask the office to add it." });
@@ -64,8 +63,13 @@ Deno.serve(async (req) => {
 
   if (action === "start") {
     const a = id ? await account(db, id) : null;
-    if (!a || !a.active || !a.email || !a.auth_user_id) return json({ error: "That ID can't get a code yet. Ask the office." }, 400);
+    if (!a || !a.active || !a.email) return json({ error: "That ID can't get a code yet. Ask the office." }, 400);
     if (locked(a)) return json({ error: `Too many tries. Wait ${LOCK_MIN} minutes and try again.` }, 429);
+    if (!a.auth_user_id) {
+      const { data: cu, error: ce } = await db.auth.admin.createUser({ email: a.email, email_confirm: true, app_metadata: { khpa_id: id } });
+      if (ce || !cu?.user) return json({ error: "That ID can't get a code yet. Ask the office." }, 400);
+      await db.from("khpa_forms_accounts").update({ auth_user_id: cu.user.id }).eq("khpa_id", id);
+    }
     const { error } = await pub().auth.signInWithOtp({ email: a.email, options: { shouldCreateUser: false } });
     if (error) return json({ error: /rate|seconds|security/i.test(error.message) ? "A code was just sent. Wait a minute before asking for another." : "The code couldn't be sent. Try again shortly." }, 429);
     return json({ sent: true, hint: mask(a.email) });
