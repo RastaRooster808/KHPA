@@ -1,4 +1,5 @@
-/* Ras Randy's African Kung Fu: a side-scrolling capoeira fighter in Pāhoa (v4.4; self-contained module, Canvas 2D, no libraries).
+/* Ras Randy's Capoeira (v5.3; called Ras Randy's African Kung Fu from v4.4 to v5.2): a side-scrolling capoeira fighter in Pāhoa
+ * (self-contained module, Canvas 2D, no libraries). The file and the AfricanKungFu name stay, so saves and tests carry over.
  * Our own game in the side-scrolling martial-arts genre: the art, names, stages, enemies and bosses are original to Explore the ʻĀina.
  * Ras Randy (who okayed his name and likeness) is the hero.
  *
@@ -13,10 +14,13 @@
  * and every one Ras Randy beats is set free (the chains break, their colour comes back and they dance off). Nobody gets hurt.
  * Moves are capoeira: the ginga (the rocking step) when standing, Martelo (kick), Rasteira (sweep, crouching), Armada (the
  * 360° spin kick: hits both sides), Meia lua de compasso (crouching spin: the strongest), Aú (cartwheel: over low attacks) and
- * Vôo do morcego (kick in the air). Crouch (esquiva) under high throws. A guard who grabs you drains energy: shake ◀ ▶ to get
+ * Vôo do morcego (kick in the air). Crouch (esquiva) under high throws. v5.3, from Solo's reference clip: kick strings
+ * (Martelo, Ponteira, Bênção), spin strings (Armada, Meia lua de frente, Chapa giratória), Bênção and Queixada on the move, the
+ * Rolê (crouch and move: roll low under high throws) and the Macaquinho (crouch + aú: a back flip away). "Iê!" opens the roda. A guard who grabs you drains energy: shake ◀ ▶ to get
  * free. The berimbau sets the rhythm: hits on the beat score double and fill the Axé meter; full Axé opens the roda, which
  * frees every guard on screen. The ending: Zion, a roda where everyone freed plays. Then round 2, harder.
- * Controls: ← → (or A D) move, ↓ (S) crouch, ↑ (W) aú, J or Z kick, K or X spin, Space axé, Esc or P pause. Gamepad: stick or
+ * Controls: ← → (or A D) move, ↓ (S) crouch (with ← → the rolê), ↑ (W) aú (crouching: macaquinho), J or Z kick, K or X spin,
+ * Space axé, Esc or P pause. Gamepad: stick or
  * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet (v4.6): the TouchKit thumbstick on the left (down to
  * crouch, flick up for the aú) and round Kick, Spin, Aú and Axé buttons on the right.
  */
@@ -45,7 +49,15 @@
     rasteira: { name: 'Rasteira', dur: 0.34, on: [0.08, 0.24], reach: 90, hi: ['low'], dmg: 1, knock: 30 },
     armada: { name: 'Armada', dur: 0.46, on: [0.12, 0.34], reach: 98, hi: ['high', 'mid'], dmg: 2, knock: 90, both: true },
     compasso: { name: 'Meia lua de compasso', dur: 0.52, on: [0.18, 0.4], reach: 108, hi: ['mid', 'low'], dmg: 3, knock: 120 },
-    morcego: { name: 'Vôo do morcego', dur: 0.32, on: [0.04, 0.26], reach: 76, hi: ['high', 'mid', 'low'], dmg: 2, knock: 80 } };
+    morcego: { name: 'Vôo do morcego', dur: 0.32, on: [0.04, 0.26], reach: 76, hi: ['high', 'mid', 'low'], dmg: 2, knock: 80 },
+    // v5.3: the moves from Solo's reference clip (Armada and Meia lua were already here as spins)
+    ponteira: { name: 'Ponteira', dur: 0.22, on: [0.05, 0.14], reach: 82, hi: ['high', 'mid'], dmg: 1, knock: 40 },   // the quick front snap kick
+    bencao: { name: 'Bênção', dur: 0.38, on: [0.12, 0.26], reach: 92, hi: ['mid'], dmg: 2, knock: 190, step: 90 },   // the push kick with the sole: sends a foe far
+    meialua: { name: 'Meia lua de frente', dur: 0.36, on: [0.1, 0.26], reach: 96, hi: ['high', 'mid'], dmg: 1, knock: 70 },   // the inside crescent, straight leg
+    chapa: { name: 'Chapa giratória', dur: 0.5, on: [0.22, 0.38], reach: 106, hi: ['mid'], dmg: 3, knock: 160, spin: true },   // turn the back, kick out with the sole
+    queixada: { name: 'Queixada', dur: 0.42, on: [0.14, 0.3], reach: 100, hi: ['high', 'mid'], dmg: 2, knock: 90, step: 150 } };   // stepping outside crescent
+  // strings: press again while a move is landing and the next one follows
+  var CHAIN = { martelo: { k: 'ponteira' }, ponteira: { k: 'bencao' }, armada: { s: 'meialua' }, meialua: { s: 'chapa' } };
   var FOE = { guard: { pts: 100, hp: 1, sp: 105, w: 34 }, thrower: { pts: 300, hp: 2, sp: 95, w: 34 }, lookout: { pts: 200, hp: 1, sp: 150, w: 26 } };
   var SKIN_FREE = ['#8d5a3b', '#c48e64', '#5a3a26', '#e0b48a', '#7a4a2a', '#a86c44'];
   var SHIRT_FREE = ['#d4af37', '#2f8a4a', '#c8322a', '#2a6ab0', '#e07a2a', '#7a3a9a'];
@@ -162,7 +174,7 @@
       if (o.freed || a.hits[o.id]) return; var dx = o.x - h.x, side = dx * h.face;
       if (!m.both && side < -12) return; if (Math.abs(dx) > m.reach + (o.w || 30) / 2 * (o.sc || 1)) return;
       var zs = zonesOf(o); if (!m.hi.some(function (z) { return zs.indexOf(z) >= 0; })) return;
-      if (o.boss && o.state === 'charge' && m.mv !== 'armada' && m.mv !== 'compasso' && a.mv !== 'armada' && a.mv !== 'compasso') return;   // only a spin stops a charge
+      if (o.boss && o.state === 'charge' && a.mv !== 'armada' && a.mv !== 'compasso' && a.mv !== 'chapa') return;   // only a spin stops a charge (v5.3: the chapa giratória too)
       a.hits[o.id] = 1; var beat = onBeat(), dmg = m.dmg + (beat ? 1 : 0);
       if (beat) S.axe = Math.min(100, S.axe + 6);
       o.hp -= dmg; o.flash = 0.18; o.x += (dx >= 0 ? 1 : -1) * m.knock * (o.boss ? 0.3 : 1); sfx('hit');
@@ -178,7 +190,7 @@
   }
   function startMove(h, mv) { h.act = { mv: mv, t: 0, hits: {} }; pop(h.x, h.air ? h.y + 150 : 150, MOVES[mv].name, '#f2c14e'); }
   function roda() {   // full Axé: the roda frees every guard on screen and stuns the boss
-    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); say('Axé! The roda frees everyone around Ras Randy.');
+    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); pop(S.hero.x, 190, 'Iê!', '#ffd34d'); say('Iê! Axé! The roda frees everyone around Ras Randy.');
     S.foes.forEach(function (o) { if (!o.freed && Math.abs(o.x - S.hero.x) < W) freeFoe(o, ''); });
     S.shots.forEach(function (s) { s.dead = true; });
     S.boss.forEach(function (b) { if (!b.freed) { b.hp -= 3; b.stun = 1.6; b.state = 'walk'; b.flash = 0.3; if (b.hp <= 0) freeFoe(b, ''); } });
@@ -198,18 +210,26 @@
       return;
     }
     if (edge.x && S.axe >= 100) roda();
-    if (h.act) { h.act.t += dt; moveHits(h); if (h.act && h.act.t >= MOVES[h.act.mv].dur) h.act = null; }
+    if (h.act) { var am = MOVES[h.act.mv], ch = CHAIN[h.act.mv];
+      h.act.t += dt; if (am.step && h.act.t < am.on[1]) h.x += h.face * am.step * dt;
+      if (ch && h.act.t >= am.on[0] && ((ch.k && edge.k) || (ch.s && edge.s))) h.act.next = ch.k && edge.k ? ch.k : ch.s;
+      moveHits(h);
+      if (h.act && h.act.t >= am.dur) { var nx = h.act.next; h.act = null; if (nx) startMove(h, nx); } }
+    h.role = false;
     if (h.air) {
       h.x += h.vx * dt; h.y -= h.vy * dt; h.vy += GRAV * dt; h.auT += dt;
-      if (!h.act && edge.k) startMove(h, 'morcego');
-      if (h.y <= 0) { h.y = 0; h.air = false; h.vx = 0; h.vy = 0; if (h.act && h.act.mv === 'morcego') h.act = null; }
+      if (!h.act && !h.maca && edge.k) startMove(h, 'morcego');
+      if (h.y <= 0) { h.y = 0; h.air = false; h.maca = false; h.vx = 0; h.vy = 0; if (h.act && h.act.mv === 'morcego') h.act = null; }
     } else if (!h.act) {
       h.crouch = !!inp.d;
-      if (edge.u) { h.air = true; h.crouch = false; h.vy = -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * 230; if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); }
-      else if (edge.k) startMove(h, h.crouch ? 'rasteira' : 'martelo');
-      else if (edge.s) startMove(h, h.crouch ? 'compasso' : 'armada');
-      else if (!h.crouch) { var dir = inp.l && !inp.r ? -1 : inp.r && !inp.l ? 1 : 0; if (dir) { h.face = dir; h.x += dir * 185 * dt; h.walkPh += dt * 9; } }
-      else { if (inp.l && !inp.r) h.face = -1; else if (inp.r && !inp.l) h.face = 1; }
+      var mvDir = inp.l && !inp.r ? -1 : inp.r && !inp.l ? 1 : 0;
+      if (edge.u && h.crouch) { h.air = true; h.maca = true; h.crouch = false; h.vy = -500; h.y = 0.1; h.auT = 0; h.vx = -h.face * 220; pop(h.x, 160, 'Macaquinho', '#f2c14e'); sfx('au'); }   // v5.3: the back flip away
+      else if (edge.u) { h.air = true; h.maca = false; h.crouch = false; h.vy = -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * 230; if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); }
+      else if (edge.k) { if (!h.crouch && mvDir) h.face = mvDir; startMove(h, h.crouch ? 'rasteira' : mvDir ? 'bencao' : 'martelo'); }   // v5.3: kick on the move is the bênção
+      else if (edge.s) { if (!h.crouch && mvDir) h.face = mvDir; startMove(h, h.crouch ? 'compasso' : mvDir ? 'queixada' : 'armada'); }   // spin on the move is the queixada
+      else if (!h.crouch) { if (mvDir) { h.face = mvDir; h.x += mvDir * 185 * dt; h.walkPh += dt * 9; } }
+      else if (mvDir) { if (!h.rolled) { h.rolled = true; pop(h.x, 120, 'Rolê', '#f2c14e'); } h.face = mvDir; h.role = true; h.x += mvDir * 150 * dt; h.walkPh += dt * 7; }   // v5.3: the rolê, low under high throws
+      if (!h.role) h.rolled = false;
     }
     var lo = S.arena ? (S.dir > 0 ? S.len - W + 20 : 20) : 20, hi = S.arena ? (S.dir > 0 ? S.len - 20 : W - 20) : S.len - 20; h.x = Math.max(lo, Math.min(hi, h.x));
   }
@@ -311,12 +331,12 @@
     var reached = (S.round - 1) * STAGES.length + S.stage; if (reached > (P.best | 0)) P.best = reached;
     if (S.stage < STAGES.length && S.stage + 1 > (P.stage | 0)) P.stage = Math.min(STAGES.length, S.stage + 1);
     if (S.score > (P.hi | 0)) P.hi = S.score;
-    if (!P.paid[key] && S.round === 1) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(10, 'African Kung Fu: ' + S.st.name + ' cleared'); } catch (e) { } }
+    if (!P.paid[key] && S.round === 1) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(10, 'Ras Randy\'s Capoeira: ' + S.st.name + ' cleared'); } catch (e) { } }
     say(S.st.name + ' cleared. Bonus ' + bonus + '.'); changed();
   }
   function nextStage() {
     if (S.stage >= STAGES.length) { S.phase = 'zion'; S.t = 0; P.wins = (P.wins | 0) + 1; if (S.score > (P.hi | 0)) P.hi = S.score;
-      var key = 'win' + S.round; if (!P.paid[key]) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(S.round === 1 ? 40 : 20, 'African Kung Fu: Babylon fall! Round ' + S.round + ' won'); } catch (e) { } }
+      var key = 'win' + S.round; if (!P.paid[key]) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(S.round === 1 ? 40 : 20, 'Ras Randy\'s Capoeira: Babylon fall! Round ' + S.round + ' won'); } catch (e) { } }
       say('Babylon fall! Everyone is free. Zion: the roda plays.'); changed(); return; }
     loadStage(S.stage + 1);
   }
@@ -486,7 +506,16 @@
       if (a.mv === 'rasteira') return pose(24, 0.8, 0.5 + 1.15 * p, 0.1, -0.8, 2.5, 0.3, 0.1, 2.6, 1.0);
       if (a.mv === 'armada') return pose(58, -0.35 * k, 0.4 + 1.3 * k, 0.1, -0.3, 0.2, 2.1, 1.0, -1.6 * k, 0.3, 0);
       if (a.mv === 'compasso') return pose(40, 1.25, -0.4 - 2.2 * k, 0.2, 0.1, 0.4, 0.2, 0.05, -0.2, 0.05);
-      if (a.mv === 'morcego') return pose(48, -0.55, 1.5, 0.15, 1.2, 0.5, -0.8, 0.3, -1.1, 0.3); }
+      if (a.mv === 'morcego') return pose(48, -0.55, 1.5, 0.15, 1.2, 0.5, -0.8, 0.3, -1.1, 0.3);
+      // v5.3, after Solo's reference clip
+      if (a.mv === 'ponteira') return pose(58, -0.2 * k, 0.3 + 1.65 * k, 1.3 * (1 - k), -0.15, 0.15, 0.9, 1.6, -0.5, 0.6);   // snap the foot up high, toes first
+      if (a.mv === 'bencao') return pose(56, -0.45 * k, 0.45 + 1.1 * k, 1.5 * (1 - k) + 0.05, -0.25, 0.25, 2.6, 1.1, -0.5, 0.4);   // knee up, then push out with the sole
+      if (a.mv === 'meialua') return pose(58, -0.2 * k, 0.25 + 1.7 * k, 0.05, -0.3, 0.2, 2.4 - 0.8 * p, 0.8, -1.0 + 0.6 * p, 0.4);   // the straight leg sweeps across
+      if (a.mv === 'chapa') return p < 0.35 ? pose(54, 0.6 * p / 0.35, 0.2, 0.6, -0.5, 0.4, 1.0, 0.4, 1.8, 0.3, -h.face * 0.5 * p / 0.35)   // turn the back
+        : pose(52, -0.85 * k, 0.3 + 1.4 * k, 0.15, -0.45, 0.4, 2.6, 0.6, 1.2, 0.4);   // and drive the sole out
+      if (a.mv === 'queixada') return pose(56, 0.25 - 0.6 * k, 0.2 + 1.55 * k, 0.1, -0.35, 0.3, 2.0 + 0.6 * k, 0.6, -1.2, 0.5); }
+    if (h.air && h.maca) return pose(44, 0.25, 1.1, 1.2, 0.5, 1.5, 2.7, 0.3, 1.6, 0.2, -h.face * Math.min(1, h.auT / 0.52) * Math.PI * 2);   // the macaquinho, one hand down, flipping back
+    if (h.role) { var rs = Math.sin(h.walkPh); return pose(28, 1.05, 1.3 + 0.25 * rs, 2.2, -0.5 - 0.25 * rs, 0.9, 0.25 + 0.15 * rs, 0.05, 0.1 - 0.15 * rs, 0.05); }   // the rolê: low, hands on the floor
     if (h.air) return pose(50, 0, 0.9, 0.05, -0.9, 0.05, 3.0, 0.1, -3.0, -0.1, h.face * Math.min(1, h.auT / 0.62) * Math.PI * 2);
     if (h.crouch) return pose(30, 0.45, 1.3, 2.3, -0.3, 1.9, 2.6, 1.5, 0.4, 0.3);
     var walk = (held.l || held.r) && !h.act ? Math.sin(h.walkPh) : 0;
@@ -578,18 +607,18 @@
   }
   function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
   function build() {
-    css(); root = el('div', { id: 'akf', role: 'dialog', 'aria-modal': 'true', 'aria-label': "Ras Randy's African Kung Fu" }); document.body.appendChild(root);
+    css(); root = el('div', { id: 'akf', role: 'dialog', 'aria-modal': 'true', 'aria-label': "Ras Randy's Capoeira" }); document.body.appendChild(root);
     cv = el('canvas', { width: W, height: H, 'aria-hidden': 'true' }); root.appendChild(cv); g = cv.getContext('2d');
     ann = el('p', { class: 'akf-sr', 'aria-live': 'polite' }); root.appendChild(ann);
     var pb = el('button', { class: 'akf-pause', type: 'button', 'aria-label': 'Pause' }, 'Ⅱ Pause'); pb.addEventListener('click', togglePause); root.appendChild(pb); ui.pause = pb;
     // v4.6 touch: the TouchKit thumbstick on the left (push down to crouch, flick up for the aú) and round buttons on the right
     var TK = window.TouchKit; ui.tk = [];
     if (TK) {
-      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ crouch · ▲ aú',
+      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ crouch · ▼◀▶ rolê · ▲ aú',
         onMove: function (x, y) { tdown.l = x < -0.35 ? 1 : 0; tdown.r = x > 0.35 ? 1 : 0; tdown.d = y < -0.5 ? 1 : 0; tdown.u = y > 0.62 ? 1 : 0; } });
       var bt = function (k, label, aria, size, right, bottom) { var b = TK.button(root, { label: label, aria: aria, size: size, right: right, bottom: bottom, onDown: function () { tdown[k] = 1; }, onUp: function () { tdown[k] = 0; } }); ui.tk.push(b); return b; };
-      bt('k', 'Kick', 'Kick (martelo; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada; crouching: meia lua de compasso)', 88, 132, 14);
-      bt('u', 'Aú', 'Cartwheel (aú)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: open the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
+      bt('k', 'Kick', 'Kick (martelo, ponteira, bênção; on the move: bênção; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada, meia lua de frente, chapa giratória; on the move: queixada; crouching: meia lua de compasso)', 88, 132, 14);
+      bt('u', 'Aú', 'Cartwheel (aú; crouching: macaquinho)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: open the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
     }
     ui.panel = el('div', { class: 'akf-panel' }); root.appendChild(ui.panel);
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', fit);
@@ -607,11 +636,11 @@
     var row = el('div', { class: 'akf-row' }), btn = function (t, fn, id, cls) { var b = el('button', { type: 'button', 'data-akf': id, class: cls || '' }, t); b.addEventListener('click', fn); row.appendChild(b); };
     if (kind === 'menu') {
       menu.diff = P.diff in DIFF ? P.diff : menu.diff;
-      p.appendChild(el('h2', {}, "Ras Randy's African Kung Fu")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Six stages, a boss at the end of each: through Babylon and home to the new land. Everyone Babylon has chained, Ras Randy sets free.'));
+      p.appendChild(el('h2', {}, "Ras Randy's Capoeira")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Six stages, a boss at the end of each: through Babylon and home to the new land. Everyone Babylon has chained, Ras Randy sets free.'));
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));
-      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo. Crouch + Kick: Rasteira (low). Spin: Armada (hits both sides). Crouch + Spin: Meia lua de compasso (strongest). Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch under high throws. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch + move: Rolê, low under high throws. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
       p.appendChild(el('p', { class: 'akf-how' }, 'Best: ' + (P.best | 0) + ' stage' + ((P.best | 0) === 1 ? '' : 's') + ' cleared · high score ' + (P.hi | 0) + ' · freed, all time: ' + (P.freed | 0) + (P.wins ? ' · Babylon fell ' + P.wins + '×' : '')));
       var det = el('details'); det.appendChild(el('summary', {}, 'About capoeira and Babylon'));
       det.appendChild(el('p', {}, 'Capoeira is an Afro-Brazilian art that mixes fighting, dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance. It is played in a circle, the roda, to the rhythm of the berimbau, a single-string bow. Every move grows out of the ginga, the rocking step. In 2014 UNESCO gave capoeira protected status as intangible cultural heritage.'));

@@ -409,6 +409,27 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.3: Ras Randy's Capoeira (the moves from Solo's reference clip)
+
+Solo's ask: make Ras Randy's game Capoeira and use his reference clip (a 3D figure running through Armada, Meia lua, Bênção,
+Chapa giratória, Ponteira, Queixada, Macaquinho and a ground move, plus a roda still with "Iê!") for the moves. Built from stills
+of the clip (the moves are named on screen). The file, `window.AfricanKungFu`, the save key `save.v44.akf` and the place ids
+stay, so saves and tests carry over; every name the player sees says Ras Randy's Capoeira.
+- **Strings**: Kick, Kick, Kick is Martelo, Ponteira (quick front kick), Bênção (push kick: big knockback). Spin, Spin, Spin is
+  Armada (both sides), Meia lua de frente (straight-leg crescent), Chapa giratória (turn the back, kick out: 3 damage, and like
+  the other spins it stops a boss's charge). Press again while a move is landing and the next one follows (`CHAIN`).
+- **On the move**: Kick while walking is the Bênção; Spin while walking is the Queixada (a stepping crescent that carries you in).
+- **Rolê**: crouch and move. Ras Randy rolls low along the floor (150 px/s), still under high throws.
+- **Macaquinho**: crouch + Aú. A back flip away from the fight; in the air like the aú, so low attacks pass under. No air kick.
+- **"Iê!"** pops when the roda opens (full Axé).
+- Each new move has its own pose on the 2D rig. Field note `capoeira`: one paragraph on the new moves (Portal São Francisco and
+  the Bristol list already cited; ponteira and macaquinho in our own words). Help text, touch labels and the stick hint updated.
+- Also: `explore.html` said Prototype v1.0 · Chapters 1 and 2; it now says v5.3 · Chapters 1 to 7. Release `REL` is 5.3, so
+  cached scripts refresh.
+- Checked with `game-dev/tests/t95.js` in a fake page (no browser here): every string, both on-the-move moves, the rolê, the
+  macaquinho, the chapa stopping a charge, a guard freed by each new move, and no script errors. The 3D hall and the real iPad
+  still need a look.
+
 ### v5.2: no buses (rides, Faith's lifted truck, driving between towns, raising the kauhale homes)
 
 Solo's calls: buses are pointless; Iziah pays silver for his ID and his Motor Vehicle Operator's Certificate; he needs a lifted

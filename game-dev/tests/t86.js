@@ -21,7 +21,7 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   await P(() => { const Q = __puna.PLACES.akfPlay; __puna.tp(Q.x, Q.z); }); await p.waitForTimeout(500);
   const tgt = await P(() => { const t = __puna.target(); return t ? t.type : null; });
   check(tgt === 'akfPlay', 'at the cabinet: Hold F to play', tgt);
-  await p.waitForFunction(() => /Pāhoa/.test(document.getElementById('loc').textContent), null, { timeout: 4000 }).catch(() => {}); const zone = await P(() => document.getElementById('loc').textContent); check(/Pāhoa · African Kung Fu/.test(zone), 'the zone reads Pāhoa · African Kung Fu', zone);
+  await p.waitForFunction(() => /Pāhoa/.test(document.getElementById('loc').textContent), null, { timeout: 4000 }).catch(() => {}); const zone = await P(() => document.getElementById('loc').textContent); check(/Pāhoa · Capoeira/.test(zone), 'the zone reads Pāhoa · Capoeira', zone);
   // Ras Randy: the first talk opens the capoeira field note
   await p.waitForFunction(() => __puna.AKF && __puna.AKF.randy, null, { timeout: 8000 }).catch(() => {});
   const talk = await P(() => { const was = !!__puna.save.notes.capoeira; __puna.akfTalk(); return { was, now: !!__puna.save.notes.capoeira, open: document.getElementById('note').style.display, h: document.getElementById('note-h').textContent, src: document.querySelectorAll('#note-src a').length }; });
@@ -129,8 +129,8 @@ const STUB = fs.readFileSync(__dirname + '/stub.js', 'utf8'); const URL = proces
   await P(() => window.AfricanKungFu.close()); await p.waitForTimeout(200);
   const closed = await P(() => ({ open: window.AfricanKungFu.isOpen(), blocked: __puna.blocked ? __puna.blocked() : null }));
   check(!closed.open && !closed.blocked, 'closing returns to the island', closed);
-  const ms = await P(() => (__puna.missions ? __puna.missions() : []).map(m => m.text).filter(t => /African Kung Fu/.test(t)));
-  check(ms.length === 1 && /Babylon fell/.test(ms[0]), 'the missions list shows African Kung Fu', ms);
+  const ms = await P(() => (__puna.missions ? __puna.missions() : []).map(m => m.text).filter(t => /Ras Randy's Capoeira/.test(t)));
+  check(ms.length === 1 && /Babylon fell/.test(ms[0]), "the missions list shows Ras Randy's Capoeira", ms);
 
   /* ---- the watch and the calendar ---- */
   const w = await P(() => { const s = __puna.save; s.day = 13; s.tod = 9.7; __puna.refreshHUD ? __puna.refreshHUD() : null; const c = document.getElementById('clock'); return { txt: c.textContent, tag: c.tagName, aria: c.getAttribute('aria-label'), drum: __puna.drumDay ? __puna.drumDay() : null, wd: __puna.weekdayName(13) }; });
