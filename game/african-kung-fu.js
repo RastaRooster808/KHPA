@@ -14,12 +14,12 @@
  * and every one Ras Randy beats is set free (the chains break, their colour comes back and they dance off). Nobody gets hurt.
  * Moves are capoeira: the ginga (the rocking step) when standing, Martelo (kick), Rasteira (sweep, crouching), Armada (the
  * 360° spin kick: hits both sides), Meia lua de compasso (crouching spin: the strongest), Aú (cartwheel: over low attacks) and
- * Vôo do morcego (kick in the air). Crouch (esquiva) under high throws. v5.3, from Solo's reference clip: kick strings
+ * Vôo do morcego (kick in the air). Crouch under high throws (the negativa since v5.4). v5.3, from Solo's reference clip: kick strings
  * (Martelo, Ponteira, Bênção), spin strings (Armada, Meia lua de frente, Chapa giratória), Bênção and Queixada on the move, the
  * Rolê (crouch and move: roll low under high throws) and the Macaquinho (crouch + aú: a back flip away). "Iê!" opens the roda. A guard who grabs you drains energy: shake ◀ ▶ to get
  * free. The berimbau sets the rhythm: hits on the beat score double and fill the Axé meter; full Axé opens the roda, which
  * frees every guard on screen. The ending: Zion, a roda where everyone freed plays. Then round 2, harder.
- * Controls: ← → (or A D) move, ↓ (S) crouch (with ← → the rolê), ↑ (W) aú (crouching: macaquinho), J or Z kick, K or X spin,
+ * Controls: ← → (or A D) move, ↓ (S) crouch: the negativa (with ← → the rolê), ↑ (W) aú (crouching: macaquinho), J or Z kick, K or X spin,
  * Space axé, Esc or P pause. Gamepad: stick or
  * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet (v4.6): the TouchKit thumbstick on the left (down to
  * crouch, flick up for the aú) and round Kick, Spin, Aú and Axé buttons on the right.
@@ -230,6 +230,8 @@
       else if (!h.crouch) { if (mvDir) { h.face = mvDir; h.x += mvDir * 185 * dt; h.walkPh += dt * 9; } }
       else if (mvDir) { if (!h.rolled) { h.rolled = true; pop(h.x, 120, 'Rolê', '#f2c14e'); } h.face = mvDir; h.role = true; h.x += mvDir * 150 * dt; h.walkPh += dt * 7; }   // v5.3: the rolê, low under high throws
       if (!h.role) h.rolled = false;
+      if (h.crouch && !h.role && !h.negSaid) { h.negSaid = true; pop(h.x, 110, 'Negativa', '#f2c14e'); }   // v5.4: the crouch is the negativa
+      if (!h.crouch) h.negSaid = false;
     }
     var lo = S.arena ? (S.dir > 0 ? S.len - W + 20 : 20) : 20, hi = S.arena ? (S.dir > 0 ? S.len - 20 : W - 20) : S.len - 20; h.x = Math.max(lo, Math.min(hi, h.x));
   }
@@ -517,7 +519,7 @@
     if (h.air && h.maca) return pose(44, 0.25, 1.1, 1.2, 0.5, 1.5, 2.7, 0.3, 1.6, 0.2, -h.face * Math.min(1, h.auT / 0.52) * Math.PI * 2);   // the macaquinho, one hand down, flipping back
     if (h.role) { var rs = Math.sin(h.walkPh); return pose(28, 1.05, 1.3 + 0.25 * rs, 2.2, -0.5 - 0.25 * rs, 0.9, 0.25 + 0.15 * rs, 0.05, 0.1 - 0.15 * rs, 0.05); }   // the rolê: low, hands on the floor
     if (h.air) return pose(50, 0, 0.9, 0.05, -0.9, 0.05, 3.0, 0.1, -3.0, -0.1, h.face * Math.min(1, h.auT / 0.62) * Math.PI * 2);
-    if (h.crouch) return pose(30, 0.45, 1.3, 2.3, -0.3, 1.9, 2.6, 1.5, 0.4, 0.3);
+    if (h.crouch) return pose(22, -0.7, 1.2, 0.1, 0.8, 2.35, 2.7, 1.5, -0.1, 0.05);   // v5.4: the negativa, low over the bent leg, one leg out, a hand on the floor, the other guarding the head
     var walk = (held.l || held.r) && !h.act ? Math.sin(h.walkPh) : 0;
     return pose(52 + 2 * Math.abs(s), 0.14, 0.45 + 0.28 * s + walk * 0.3, 0.55, -0.45 + 0.28 * s - walk * 0.3, 0.6, 2.2 + 0.35 * s, 1.25, -0.6 - 0.3 * s, 0.4);   // the ginga
   }
@@ -614,7 +616,7 @@
     // v4.6 touch: the TouchKit thumbstick on the left (push down to crouch, flick up for the aú) and round buttons on the right
     var TK = window.TouchKit; ui.tk = [];
     if (TK) {
-      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ crouch · ▼◀▶ rolê · ▲ aú',
+      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ negativa · ▼◀▶ rolê · ▲ aú',
         onMove: function (x, y) { tdown.l = x < -0.35 ? 1 : 0; tdown.r = x > 0.35 ? 1 : 0; tdown.d = y < -0.5 ? 1 : 0; tdown.u = y > 0.62 ? 1 : 0; } });
       var bt = function (k, label, aria, size, right, bottom) { var b = TK.button(root, { label: label, aria: aria, size: size, right: right, bottom: bottom, onDown: function () { tdown[k] = 1; }, onUp: function () { tdown[k] = 0; } }); ui.tk.push(b); return b; };
       bt('k', 'Kick', 'Kick (martelo, ponteira, bênção; on the move: bênção; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada, meia lua de frente, chapa giratória; on the move: queixada; crouching: meia lua de compasso)', 88, 132, 14);
@@ -640,7 +642,7 @@
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));
-      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch + move: Rolê, low under high throws. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch: Negativa, low under high throws. Crouch + move: Rolê. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
       p.appendChild(el('p', { class: 'akf-how' }, 'Best: ' + (P.best | 0) + ' stage' + ((P.best | 0) === 1 ? '' : 's') + ' cleared · high score ' + (P.hi | 0) + ' · freed, all time: ' + (P.freed | 0) + (P.wins ? ' · Babylon fell ' + P.wins + '×' : '')));
       var det = el('details'); det.appendChild(el('summary', {}, 'About capoeira and Babylon'));
       det.appendChild(el('p', {}, 'Capoeira is an Afro-Brazilian art that mixes fighting, dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance. It is played in a circle, the roda, to the rhythm of the berimbau, a single-string bow. Every move grows out of the ginga, the rocking step. In 2014 UNESCO gave capoeira protected status as intangible cultural heritage.'));

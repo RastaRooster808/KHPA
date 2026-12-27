@@ -4,7 +4,7 @@
 // Checks: the kick string (martelo, ponteira, bênção), the spin string (armada, meia lua de frente, chapa giratória), bênção
 // and queixada on the move, the rolê (low, moving, under high throws), the macaquinho (back flip away), the chapa stopping a
 // boss charge, a guard freed by each new move, the help text, every pose drawn without errors, and no thrown errors.
-// Not covered here: how the poses look (needs a real browser) and the 3D roda hall.
+// v5.4: the crouch is the negativa (named once per crouch). Not covered here: how the poses look (needs a real browser) and the 3D roda hall.
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const FILE = process.argv[2] || path.join(__dirname, '..', '..', 'game', 'african-kung-fu.js');
 const log = [], errs = []; const check = (c, k, v) => log.push([(c ? '' : 'FAILED ') + k, v]);
@@ -54,7 +54,7 @@ if (A) {
   ['ponteira', 'bencao', 'meialua', 'chapa', 'queixada'].forEach(m => check(!!A.MOVES[m], 'move ' + m + ' exists', A.MOVES[m] && A.MOVES[m].name));
   d.start({ diff: 'normal', stage: 1 }); d.beatOff(true);
   const S = () => d.state();
-  const reset = () => { const s = S(), h = s.hero; s.foes = []; s.shots = []; s.boss = []; h.act = null; h.air = false; h.maca = false; h.y = 0; h.crouch = false; h.role = false; h.hurtT = 0; h.grabbed = []; h.hp = h.max; h.face = 1; h.x = 900; s.phase = 'play'; s.spawnT = 99; s.hazT = 99; s.arena = false; ['l', 'r', 'u', 'd', 'k', 's', 'x'].forEach(k => d.press(k, 0)); d.step(1 / 60, 2); };
+  const reset = () => { const s = S(), h = s.hero; s.foes = []; s.shots = []; s.boss = []; s.fx = []; h.act = null; h.air = false; h.maca = false; h.y = 0; h.crouch = false; h.role = false; h.hurtT = 0; h.grabbed = []; h.hp = h.max; h.face = 1; h.x = 900; s.phase = 'play'; s.spawnT = 99; s.hazT = 99; s.arena = false; ['l', 'r', 'u', 'd', 'k', 's', 'x'].forEach(k => d.press(k, 0)); d.step(1 / 60, 2); };
   const tap = (k) => { d.press(k, 1); d.step(1 / 60, 1); d.press(k, 0); };
   const seen = (fn, frames) => { const out = []; for (let i = 0; i < frames; i++) { fn(i); d.step(1 / 60, 1); const a = S().hero.act; if (a && out[out.length - 1] !== a.mv) out.push(a.mv); } return out; };
   const run = (label, fn) => { try { fn(); } catch (e) { errs.push(label + ': ' + e.message); } };
@@ -65,6 +65,9 @@ if (A) {
   run('bencao on the move', () => { reset(); d.press('r', 1); d.step(1 / 60, 3); const x0 = S().hero.x; tap('k'); const mv = S().hero.act && S().hero.act.mv; d.press('r', 0); d.step(1 / 60, 20); check(mv === 'bencao' && S().hero.x > x0 + 10, 'Kick while walking: bênção, stepping in', { mv, moved: Math.round(S().hero.x - x0) }); });
   run('queixada on the move', () => { reset(); d.press('l', 1); d.step(1 / 60, 3); const x0 = S().hero.x; tap('s'); const h = S().hero, mv = h.act && h.act.mv, face = h.face; d.press('l', 0); d.step(1 / 60, 24); check(mv === 'queixada' && face === -1 && S().hero.x < x0 - 10, 'Spin while walking left: queixada, stepping left', { mv, face, moved: Math.round(S().hero.x - x0) }); });
   run('role', () => { reset(); d.press('d', 1); d.step(1 / 60, 2); const x0 = S().hero.x; d.press('r', 1); d.step(1 / 60, 30); const h = S().hero; check(h.role && h.crouch && h.x > x0 + 40, 'Crouch + move: the rolê rolls low', { role: h.role, crouch: h.crouch, moved: Math.round(h.x - x0) }); d.press('r', 0); d.press('d', 0); d.step(1 / 60, 2); check(!S().hero.role, 'let go: the rolê stops', S().hero.role); });
+  run('negativa', () => { reset(); d.press('d', 1); d.step(1 / 60, 3); const s = S(), h = s.hero, named = s.fx.some(f => f.txt === 'Negativa'); const hp0 = h.hp; s.shots.push({ kind: 'bola', x: h.x + 40, y: 120, vx: -300, h: 'high', r: 14, t: 0 }); d.step(1 / 60, 20);
+    d.step(1 / 60, 10); const again = s.fx.filter(f => f.txt === 'Negativa').length; d.press('d', 0); d.step(1 / 60, 2);
+    check(h.crouch === false && named && again === 1 && s.hero.hp === hp0, 'v5.4 crouch is the Negativa: named once, a high throw passes over', { named, again, hp0, hp: s.hero.hp }); });
   run('macaquinho', () => { reset(); d.press('d', 1); d.step(1 / 60, 2); const x0 = S().hero.x; d.press('u', 1); d.step(1 / 60, 1); d.press('u', 0); d.press('d', 0); const h = S().hero, up = h.air && h.maca; d.step(1 / 60, 6); tap('k'); const kicked = !!(S().hero.act); d.step(1 / 60, 80); check(up && S().hero.x < x0 - 40 && !S().hero.air && !S().hero.maca && !kicked, 'Crouch + Aú: macaquinho flips back, lands, no air kick', { up, moved: Math.round(S().hero.x - x0), kicked }); });
   run('au still forward', () => { reset(); tap('u'); const h = S().hero; check(h.air && !h.maca, 'Aú standing is still the cartwheel', { air: h.air, maca: h.maca }); d.step(1 / 60, 80); });
   ['ponteira', 'bencao', 'meialua', 'chapa', 'queixada'].forEach(mv => run('free ' + mv, () => { reset(); const g = d.spawn('guard', 1); g.x = S().hero.x + 60; g.stun = 2; S().hero.act = { mv, t: 0, hits: {} }; d.step(1 / 60, 40); check(!!g.freed, 'a guard in front is freed by the ' + A.MOVES[mv].name, { freed: !!g.freed }); }));

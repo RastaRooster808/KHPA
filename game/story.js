@@ -1863,6 +1863,56 @@ window.KHPA_STORY = {
     }
   },
 
+  /* v5.4 ROOSTER COACH (rooster-coach.js). Rooster cheers each step and notices when you seem lost. Every line has an island-style
+   * version (i: Hawaiʻi Pidgin with a little Rasta) and a plain one (p), like his other lines. Keep them short, warm and kid-friendly.
+   * {goal}: the step's own Rooster hint (rooster.objectives) · {way}: which way it is (way / otherWay) · {dir} {far}: the pieces.
+   * {key}: how to act on this device (key). Lines in a list take turns. */
+  v54: {
+    cheer: [
+      { i: 'Chee, we did um! Next up: {goal} {way}', p: 'Yes, we did it! Next up: {goal} {way}' },
+      { i: 'Ho, nice one! Now dis: {goal} {way}', p: 'Nice one! Now this: {goal} {way}' },
+      { i: 'Irie! Dat step pau. {goal} {way} Lessgo!', p: 'Great work, that step is done. {goal} {way} Let\'s go!' },
+      { i: 'Bok bok! You stay on fire! {goal} {way}', p: 'Bok bok! You\'re on a roll! {goal} {way}' }
+    ],
+    wrongWay: [
+      { i: 'Eh, hold up! We going da wrong way. Da goal stay {dir}, {far}. Follow da gold beam!', p: 'Hold up! We\'re heading the wrong way. The goal is {dir}, {far}. Follow the gold beam!' },
+      { i: 'Wait, wait! I tink we went past um. Stay {dir}, {far}. See da gold ring on da map?', p: 'Wait, wait! I think we went past it. It\'s {dir}, {far}. See the gold ring on the map?' }
+    ],
+    wander: [
+      { i: 'We been cruising around one while, yeah? No worries, happens to everybody. {goal} {way}', p: 'We\'ve been wandering a bit. No worries, it happens to everybody! {goal} {way}' },
+      { i: 'Check da little map in da corner: da gold ring is where we going. {way}', p: 'Check the little map in the corner: the gold ring is where we\'re going. {way}' }
+    ],
+    hint: [
+      { i: 'Okay, I going help for real: {goal} {way} You got dis!', p: 'Okay, here\'s a real tip: {goal} {way} You\'ve got this!' },
+      { i: 'Try open da big map an\' tap around, bredren. {goal} {way}', p: 'Try opening the big map and looking around. {goal} {way}' }
+    ],
+    showMe: [
+      { i: 'Watch dis! I going light um up for you. Follow da glow!', p: 'Watch this! I\'ll light it up for you. Follow the glow!' },
+      { i: 'Look, look! See dat gold shine? Das where we going. Almost dere!', p: 'Look, look! See that gold glow? That\'s where we\'re going. Almost there!' }
+    ],
+    close: [
+      { i: 'We stay right here! Walk up close an\' {key} when da prompt pop up.', p: 'We\'re right here! Walk up close and {key} when the prompt pops up.' },
+      { i: 'Dis da spot! Look fo\' da prompt, den {key}.', p: 'This is the spot! Look for the prompt, then {key}.' }
+    ],
+    otherArea: [
+      { i: 'Ho, we in da wrong town! {way}', p: 'Oops, we\'re in the wrong town! {way}' },
+      { i: 'Dis next step not hea. {way} Den {goal}', p: 'The next step isn\'t here. {way} Then: {goal}' }
+    ],
+    way: { i: 'Stay {dir}, {far}.', p: 'It\'s {dir}, {far}.' },
+    otherWay: { i: 'Dat one stay in {area}: {how}', p: 'That one is in {area}: {how}' },
+    how: {
+      ride: { i: 'go one pull-off an\' wave from da shoulder fo\' one ride.', p: 'go to a pull-off and wave from the shoulder for a ride.' },
+      truck: { i: 'go one pull-off an\' drive da truck.', p: 'go to a pull-off and drive your truck.' }
+    },
+    dir: {
+      ahead: { i: 'straight ahead', p: 'straight ahead' }, behind: { i: 'behind us', p: 'behind us' },
+      left: { i: 'to your left', p: 'to your left' }, right: { i: 'to your right', p: 'to your right' },
+      slightLeft: { i: 'little bit to da left', p: 'a little to the left' }, slightRight: { i: 'little bit to da right', p: 'a little to the right' }
+    },
+    far: { here: { i: 'right close', p: 'really close' }, steps: { i: 'about {n} steps', p: 'about {n} steps' }, long: { i: 'one good walk', p: 'a good walk away' } },
+    key: { kbd: { i: 'hold F', p: 'hold F' }, pad: { i: 'hold A', p: 'hold A' }, touch: { i: 'hold da big action button', p: 'hold the big action button' } }
+  },
+
   /* v5.2 NO BUSES. Getting around is rides from neighbors (hitching) until Faith passes Iziah her lifted truck in Chapter 3; then
    * he drives every trip himself and can stop for people waiting on the shoulder. The monorail (Chapter 6) still comes last, once
    * every community is online and sustainable. Every gain goes to the community trust (save.trust). All game fiction.
@@ -2164,7 +2214,7 @@ window.KHPA_STORY = {
         'Capoeira is an Afro-Brazilian martial art that combines elements of dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance.',
         'It is played in a circle, the roda. The players, traditionally dressed in white, take turns playing the instruments, singing and playing the game. The main instrument is the berimbau, a single-stringed, bow-shaped instrument, and the music sets the rhythm of the game. A game begins and ends with a handshake.',
         'Every move grows out of the ginga, the dance-like rocking step. The moves in the game are real capoeira moves: martelo (a kick), rasteira (a sweep), armada (a quick 360° spin kick), meia lua de compasso (a spinning kick done with the heel, counted among the art\'s most efficient), aú (a cartwheel), vôo do morcego (a flying attack) and esquiva (a dodge).',
-        'More real moves came in v5.3: bênção (pull the back leg in and push it against the opponent\'s chest), queixada (a half-circle kick at head height), meia lua de frente (a half moon with a straight leg), chapa giratória (turn the whole body on the front leg, back to the opponent, and kick out), ponteira (a quick front kick), the rolê (a low turn along the floor) and the macaquinho (a little back flip on one hand). Ponteira and macaquinho are described in the game\'s own words.',
+        'More real moves came in v5.3: bênção (pull the back leg in and push it against the opponent\'s chest), queixada (a half-circle kick at head height), meia lua de frente (a half moon with a straight leg), chapa giratória (turn the whole body on the front leg, back to the opponent, and kick out), ponteira (a quick front kick), the rolê (a low turn along the floor) and the macaquinho (a little back flip on one hand). In v5.4 the crouch became the negativa: from the ginga, drop straight down into a low crouch over one bent leg, the other leg out in front and a hand on the floor. Ponteira and macaquinho are described in the game\'s own words.',
         'On 26 November 2014, UNESCO gave capoeira protected status as intangible cultural heritage.',
         'In Rastafari, Babylon is the name for a system of oppression, and Rastas speak of deliverance from Babylon through a return to Zion. The Babylon in Ras Randy\'s Capoeira is made up: its guards and bosses wear chains too, and every one Ras Randy beats goes free.'
       ],

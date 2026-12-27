@@ -409,6 +409,30 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.4: the Rooster coach (cheers each step, notices when you're lost)
+
+Solo's ask: in the game, Rooster should be more insightful and excited to get you through each mission, especially when it looks
+like you're lost. Code: `game/src/story/rooster-coach.js` (after travel.js in the manifest); words: `STORY.v54` in story.js, every
+line in island style and plain English like his other lines; saved in `save.v54` (`cheered`, `nudges`, `lit`).
+- **A step done**: Rooster cheers, says the next step (the step's own hint from `rooster.objectives`, else its objective text) and
+  which way it is: straight ahead, a little left or right, to your left or right, or behind us, and how far (really close, about
+  N steps, a good walk). Once per step. A step in another town says where and how: a ride from a pull-off, or Faith's truck.
+- **Wrong way**: in the last 20 s you walked 40 m and the goal got 25 m farther: "Hold up! We're heading the wrong way..."
+- **Wandering**: 2.5 minutes on a step, moving, and never more than 8 m closer than your best.
+- **Right at the spot**: within 7 m of the goal for 40 s with nothing happening: walk up and hold F (A on a gamepad, the big
+  action button on an iPad).
+- **In the wrong town**: 2 minutes on a step whose goal is in another area.
+- **More help each time** on the same step: first which way, then the step's real hint, then he lights the goal (`cdFlare`) and
+  the camera glides to it (`cdCrumbStart`).
+- Quiet in scenes, menus, minigames (Ras Randy's Capoeira, Lele Moa, Moa Fight, Kona included), drives and rides, and while a
+  talk-story offer is up; at most one line every 40 s and never within 20 s of his other lines; only with Rooster tips on.
+  Teleports don't count as walking. The old idle hint (75 s with no coins) stays.
+- Test `t96.js` (plain Node: the module with the real words and stand-ins for the game): every rule above, both styles, the gap,
+  silence in every case, the counters. Release `REL` 5.4.
+- **Ras Randy's Capoeira: the crouch is the Negativa** (Solo's ask): the crouch pose is now the negativa (low over the bent back
+  leg, the front leg out along the floor, the back hand on the floor, the front arm guarding the head), "Negativa" pops once per
+  crouch, and the help text, stick hint and field note say so. It still ducks every high throw. `t95` checks it.
+
 ### v5.3: Ras Randy's Capoeira (the moves from Solo's reference clip)
 
 Solo's ask: make Ras Randy's game Capoeira and use his reference clip (a 3D figure running through Armada, Meia lua, Bênção,
