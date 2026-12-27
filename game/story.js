@@ -2157,15 +2157,16 @@ window.KHPA_STORY = {
         { label: 'County of Kauaʻi: Road Testing (under-18 certificates)', url: 'https://www.kauai.gov/Government/Departments-Agencies/Finance/Drivers-Licensing-and-Motor-Vehicles/Road-Testing' }
       ]
     },
-    /* v4.4 Ras Randy's African Kung Fu (Pāhoa) */
+    /* v4.4 Ras Randy's Capoeira (Pāhoa) */
     capoeira: {
-      title: 'Capoeira: the game in the roda', sub: "Pāhoa · Ras Randy's African Kung Fu",
+      title: 'Capoeira: the game in the roda', sub: "Pāhoa · Ras Randy's Capoeira",
       paras: [
         'Capoeira is an Afro-Brazilian martial art that combines elements of dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance.',
         'It is played in a circle, the roda. The players, traditionally dressed in white, take turns playing the instruments, singing and playing the game. The main instrument is the berimbau, a single-stringed, bow-shaped instrument, and the music sets the rhythm of the game. A game begins and ends with a handshake.',
         'Every move grows out of the ginga, the dance-like rocking step. The moves in the game are real capoeira moves: martelo (a kick), rasteira (a sweep), armada (a quick 360° spin kick), meia lua de compasso (a spinning kick done with the heel, counted among the art\'s most efficient), aú (a cartwheel), vôo do morcego (a flying attack) and esquiva (a dodge).',
+        'More real moves came in v5.3: bênção (pull the back leg in and push it against the opponent\'s chest), queixada (a half-circle kick at head height), meia lua de frente (a half moon with a straight leg), chapa giratória (turn the whole body on the front leg, back to the opponent, and kick out), ponteira (a quick front kick), the rolê (a low turn along the floor) and the macaquinho (a little back flip on one hand). Ponteira and macaquinho are described in the game\'s own words.',
         'On 26 November 2014, UNESCO gave capoeira protected status as intangible cultural heritage.',
-        'In Rastafari, Babylon is the name for a system of oppression, and Rastas speak of deliverance from Babylon through a return to Zion. The Babylon in Ras Randy\'s African Kung Fu is made up: its guards and bosses wear chains too, and every one Ras Randy beats goes free.'
+        'In Rastafari, Babylon is the name for a system of oppression, and Rastas speak of deliverance from Babylon through a return to Zion. The Babylon in Ras Randy\'s Capoeira is made up: its guards and bosses wear chains too, and every one Ras Randy beats goes free.'
       ],
       sources: [
         { label: 'Duke University: About Capoeira', url: 'https://sites.duke.edu/capoeiraworkshop/capoeira-history-and-culture/' },
