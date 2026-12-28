@@ -91,6 +91,11 @@ if (A) {
   });
   check(texts.some(x => /Capoeira words and what they mean/.test(x)) || (() => { A.close(); A.open({ progress }); return texts.some(x => /Capoeira words and what they mean/.test(x)); })(), 'the menu lists the capoeira words', null);
   check(texts.some(x => x === 'Play in the roda with Ras Randy'), 'the menu has a button for the roda', null);
+  run('difficulty sticks', () => {   // v5.7.1: Solo couldn't pick Hard; the menu snapped back to the last difficulty played
+    const p = { diff: 'normal' }; A.close(); A.open({ progress: p }); check(d.menu.diff === 'normal', 'the menu opens on the last difficulty played', d.menu.diff);
+    d.menu.diff = 'hard'; d.showMenu(); check(d.menu.diff === 'hard', 'a tap on Hard stays on Hard', d.menu.diff);
+    d.menu.diff = 'easy'; d.showMenu(); check(d.menu.diff === 'easy', 'and so does Easy', d.menu.diff);
+  });
 }
 errs.forEach(e => log.push(['FAILED error', e]));
 let fails = 0; log.forEach(([k, v]) => { if (k.startsWith('FAILED')) fails++; console.log((k.startsWith('FAILED') ? '✗ ' : '✓ ') + k + (v != null && k.startsWith('FAILED') ? '  ' + JSON.stringify(v) : '')); });

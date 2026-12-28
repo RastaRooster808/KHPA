@@ -924,7 +924,6 @@
     if (!kind) return;
     var row = el('div', { class: 'akf-row' }), btn = function (t, fn, id, cls) { var b = el('button', { type: 'button', 'data-akf': id, class: cls || '' }, t); b.addEventListener('click', fn); row.appendChild(b); };
     if (kind === 'menu') {
-      menu.diff = P.diff in DIFF ? P.diff : menu.diff;
       p.appendChild(el('h2', {}, "Ras Randy's Capoeira")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Six stages, a boss at the end of each: through Babylon and home to the new land. Everyone Babylon has chained, Ras Randy sets free.'));
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
@@ -988,12 +987,12 @@
 
   function open(o) {
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
-    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); menu.diff = P.diff in DIFF ? P.diff : 'normal'; /* v5.7.1: start on the last difficulty played; a tap on another one now sticks */ if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
-    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on) { tdown[a] = on ? 1 : 0; }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
+    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on) { tdown[a] = on ? 1 : 0; }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; }, menu: menu, showMenu: function () { showPanel('menu'); },
       spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();
