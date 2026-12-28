@@ -23,6 +23,10 @@
  * Space axé, Esc or P pause. Gamepad: stick or
  * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet (v4.6): the TouchKit thumbstick on the left (down to
  * crouch, flick up for the aú) and round Kick, Spin, Aú and Axé buttons on the right.
+ * v5.5 the cinema: 70s kung fu film style scenes (a warm, grainy, letterboxed look, push-ins and crash zooms) with a narrator
+ * (subtitles; a voice too when the game's voices are on): each stage's title, each boss's entrance, each stage cleared, and Zion.
+ * Full Axé is now the parafuso, capoeira's tornado kick: a slow-motion leap and turn that knocks a Babylon helmet off the boss
+ * (or the nearest guard), then the roda frees everyone on screen as before. Any button skips a scene. opts.voices.
  * v5.4 the words: each capoeira word comes with what it means (a caption the first 3 times, and a list in the menu).
  * v5.4 the roda with Ras Randy (open({ mode: 'roda' }) or the menu): call and respond on the berimbau, like the hula. Aquecimento
  * (the warm-up: ginga, negativa, resistência, aú, bananeira, rasteira, following him), then the jogo: he calls a kick, you answer
@@ -116,6 +120,7 @@
     h.x = S.dir > 0 ? 80 : S.len - 80; h.face = S.dir; S.cam = camFor(h.x); S.cells = [];
     for (var i = 0; i < 6; i++) S.cells.push({ x: S.dir > 0 ? S.len - 120 - i * 130 : 120 + i * 130, open: 0 });
     bgCache = null; say('Stage ' + n + ': ' + st.name + '. ' + (S.dir > 0 ? 'Head right.' : 'Head left.'));
+    S.cine = null; S.seen = S.seen || {}; var sk = n + 'r' + S.round; if (!S.seen[sk]) { S.seen[sk] = 1; cine('title', { line: NARR.stage[(n - 1) % NARR.stage.length] }); }   // v5.5: the title scene, once per stage
   }
   function camFor(x) { var c = x - W / 2; if (S.arena) c = S.dir > 0 ? S.len - W : 0; return Math.max(0, Math.min(S.len - W, c)); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -215,7 +220,7 @@
       if (h.hp <= 0) { h.hp = 0; heroDown(); }
       return;
     }
-    if (edge.x && S.axe >= 100) roda();
+    if (edge.x && S.axe >= 100) { cineAxe(); return; }   // v5.5: the Axé is the parafuso, the tornado kick
     if (h.act) { var am = MOVES[h.act.mv], ch = CHAIN[h.act.mv];
       h.act.t += dt; if (am.step && h.act.t < am.on[1]) h.x += h.face * am.step * dt;
       if (ch && h.act.t >= am.on[0] && ((ch.k && edge.k) || (ch.s && edge.s))) h.act.next = ch.k && edge.k ? ch.k : ch.s;
@@ -291,7 +296,7 @@
     var bt = S.st.boss, B = BOSS[bt], x = S.dir > 0 ? S.len - 120 : 120, n = B.name;
     var mk = function (dx, sub) { var b = { id: S.uid++, boss: true, type: bt, sub: sub || 0, x: x + dx, y: 0, face: -S.dir, hp: B.hp + (S.round - 1) * 4, max: B.hp + (S.round - 1) * 4, sc: B.sc, w: 40, state: 'walk', t: 0, cd: 1.4, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : S.diff.foe < 1 ? 0.9 : 1), skin: SKIN_FREE[(Math.random() * 6) | 0], shirt: SHIRT_FREE[(Math.random() * 6) | 0], ph: 0, summoned: false }; S.boss.push(b); return b; };
     if (B.atk && bt === 'twins') { mk(0, 0); mk(-S.dir * -0, 1).x = S.dir > 0 ? S.len - W + 60 : W - 60; } else mk(0);
-    S.bossName = n; S.bossIn = 2.2; sfx('boss'); say(n + '!');
+    S.bossName = n; S.bossIn = 2.2; sfx('boss'); say(n + '!'); cine('boss', { line: NARR.boss[bt] || n + '!' });   // v5.5
   }
   function bossAttack(b) {
     var B = BOSS[b.type], list = B.atk.slice(), h = S.hero;
@@ -340,12 +345,12 @@
     if (S.stage < STAGES.length && S.stage + 1 > (P.stage | 0)) P.stage = Math.min(STAGES.length, S.stage + 1);
     if (S.score > (P.hi | 0)) P.hi = S.score;
     if (!P.paid[key] && S.round === 1) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(10, 'Ras Randy\'s Capoeira: ' + S.st.name + ' cleared'); } catch (e) { } }
-    say(S.st.name + ' cleared. Bonus ' + bonus + '.'); changed();
+    say(S.st.name + ' cleared. Bonus ' + bonus + '.'); changed(); cine('clear', { line: NARR.clear[(S.stage - 1) % NARR.clear.length] });   // v5.5
   }
   function nextStage() {
     if (S.stage >= STAGES.length) { S.phase = 'zion'; S.t = 0; P.wins = (P.wins | 0) + 1; if (S.score > (P.hi | 0)) P.hi = S.score;
       var key = 'win' + S.round; if (!P.paid[key]) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(S.round === 1 ? 40 : 20, 'Ras Randy\'s Capoeira: Babylon fall! Round ' + S.round + ' won'); } catch (e) { } }
-      say('Babylon fall! Everyone is free. Zion: the roda plays.'); changed(); return; }
+      say('Babylon fall! Everyone is free. Zion: the roda plays.'); changed(); narrate(NARR.win); return; }
     loadStage(S.stage + 1);
   }
   function gameOver() { S.phase = 'over'; if (S.score > (P.hi | 0)) P.hi = S.score; changed(); showPanel('over'); }
@@ -354,8 +359,9 @@
     if (!S || S.paused) return;
     if (S.mode === 'roda') { rodaUpdate(dt); return; }   // v5.4
     var inp = readInput(); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt); if (S.cap) S.cap.t -= dt;
-    S.fx.forEach(function (f) { f.t -= dt; if (f.k === 'link') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } f.r += dt * 8; } if (f.k === 'txt') f.y += 40 * dt; });
+    S.fx.forEach(function (f) { f.t -= dt; if (f.k === 'link') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } f.r += dt * 8; } if (f.k === 'txt') f.y += 40 * dt; if (f.k === 'helmet') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; f.r += dt * 10; } });
     S.fx = S.fx.filter(function (f) { return f.t > 0; });
+    if (cineUpdate(dt)) { if (S.cine && S.cine.k === 'axe') S.cam += (camFor(S.hero.x) - S.cam) * Math.min(1, dt * 5); return; }   // v5.5: a scene holds the game
     if (S.phase === 'intro') { if (S.t > 1.8) { S.phase = 'play'; S.t = 0; } S.cam += (camFor(S.hero.x) - S.cam) * Math.min(1, dt * 6); return; }
     if (S.phase === 'clear') { S.boss.forEach(function (b) { b.ph += dt * 5; }); if (S.t > 3.2) nextStage(); return; }
     if (S.phase === 'zion') { S.people.forEach(function (q) { q.ph += dt; }); if (S.t > 2.5 && !panel) showPanel('win'); return; }
@@ -508,6 +514,7 @@
   function heroPose(h, t) {
     var ph = t * Math.PI * 2 / (BEAT * 2), s = Math.sin(ph);
     if (h.down) return pose(10, 1.3, 1.4, 0.4, 1.2, 0.8, 1.6, 0.2, 1.3, 0.2);
+    if (h.paraf) return paraPose(h.paraf);   // v5.5
     if (h.grabbed.length) return pose(56, -0.05, 0.3 * Math.sin(t * 20), 0.3, -0.3, 0.3, 0.15, 0.1, -0.15, 0.1);
     if (h.hurtT > 0.6) return pose(54, -0.45, 0.4, 0.4, -0.3, 0.5, 1.8, 0.4, 2.2, 0.3);
     if (h.act) { var a = h.act, m = MOVES[a.mv], p = Math.min(1, a.t / m.dur), k = Math.sin(p * Math.PI);
@@ -564,18 +571,21 @@
     if (S.mode === 'roda') { rodaDraw(); return; }   // v5.4
     var sh = S.shake > 0 ? (Math.random() - 0.5) * 8 : 0; g.save(); g.translate(sh, 0);
     if (S.phase === 'zion') { drawZion(); g.restore(); return; }
+    var cc = cineCam(); if (cc) { var ck = Math.min(1, Math.max(0, (cc.z - 1) / 0.5)), ccx = cc.x + (W / 2 - cc.x) * ck, ccy = cc.y + (H * 0.55 - cc.y) * ck; g.translate(ccx, ccy); g.scale(cc.z, cc.z); g.translate(-cc.x, -cc.y); }   // v5.5 the scene's camera
     drawBG();
     S.shots.forEach(drawShot);
     var t = S.t, h = S.hero, figs = S.foes.concat(S.boss);
     figs.forEach(function (o) { var sk = foeSkin(o); if (o.flash > 0 && !o.freed) { sk.shirt = '#fff'; } drawRig(o.x - S.cam, FLOOR - (o.y || 0), o.face, foePose(o, t), sk); });
-    if (!(h.hurtT > 0 && Math.floor(t * 20) % 2 && !h.down)) drawRig(h.x - S.cam, FLOOR - h.y, h.face, heroPose(h, t), RANDY);
+    if (!(h.hurtT > 0 && Math.floor(t * 20) % 2 && !h.down && !S.cine)) drawRig(h.x - S.cam, FLOOR - h.y, h.face, heroPose(h, t), RANDY);
     if (h.act && (h.act.mv === 'armada' || h.act.mv === 'compasso')) { var p = h.act.t / MOVES[h.act.mv].dur; g.strokeStyle = 'rgba(255,230,140,' + (0.6 * Math.sin(p * Math.PI)) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(h.x - S.cam, FLOOR - (h.act.mv === 'armada' ? 100 : 40), MOVES[h.act.mv].reach * 0.8, Math.PI + p * 3, Math.PI + p * 3 + 2.2); g.stroke(); }
     S.fx.forEach(function (f) {
       if (f.k === 'link') { g.strokeStyle = '#b8bec8'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(f.x - S.cam, FLOOR - f.y, 3, 6, f.r, 0, 7); g.stroke(); }
       if (f.k === 'txt') { g.globalAlpha = Math.min(1, f.t * 2); g.fillStyle = f.col; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4; g.strokeText(f.txt, f.x - S.cam, FLOOR - f.y); g.fillText(f.txt, f.x - S.cam, FLOOR - f.y); g.globalAlpha = 1; }
+      if (f.k === 'helmet') { g.save(); g.translate(f.x - S.cam, FLOOR - f.y); g.rotate(f.r); g.fillStyle = '#8a9098'; g.beginPath(); g.arc(0, 0, 16, Math.PI, 0); g.fill(); g.fillStyle = '#5a6068'; g.fillRect(-19, -2, 38, 5); g.restore(); }   // v5.5 the Babylon helmet flies off
       if (f.k === 'ring') { var r = (0.9 - f.t) * 900; g.strokeStyle = 'rgba(212,175,55,' + f.t + ')'; g.lineWidth = 10; g.beginPath(); g.arc(f.x - S.cam, FLOOR - 60, r, 0, 7); g.stroke(); g.strokeStyle = 'rgba(47,138,74,' + f.t + ')'; g.beginPath(); g.arc(f.x - S.cam, FLOOR - 60, r * 0.8, 0, 7); g.stroke(); }
     });
     g.restore();
+    if (S.cine) { cineOverlay(); return; }   // v5.5: no HUD in a scene
     // HUD
     bar(16, 26, 240, 14, h.hp / h.max, h.hp / h.max > 0.3 ? '#4ac06a' : '#e04a3a', 'RAS RANDY');
     bar(16, 62, 160, 10, S.axe / 100, S.axe >= 100 ? (Math.floor(S.t * 6) % 2 ? '#d4af37' : '#2f8a4a') : '#c8322a', S.axe >= 100 ? 'AXÉ! (Space / Axé)' : 'AXÉ');
@@ -583,7 +593,7 @@
     var beatOn = onBeat(); g.fillStyle = beatOn ? '#ffd34d' : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(W - 160, 30, beatOn ? 11 : 8, 0, 7); g.fill(); g.font = '12px sans-serif'; g.fillStyle = '#ddd'; g.textAlign = 'right'; g.fillText('berimbau', W - 176, 34);
     if (S.boss.length) { var b = S.boss.reduce(function (a, q) { return a + Math.max(0, q.hp); }, 0), m = S.boss.reduce(function (a, q) { return a + q.max; }, 0); bar(W - 276, 80, 240, 12, b / m, '#9aa0a8', S.bossName); }
     if (h.grabbed.length) banner('Grabbed! Shake ◀ ▶ to get free', 0.5, '#fff');
-    if (S.phase === 'intro') banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + (S.st.boss === 'fencer' ? '   Home to the new land: keep Babylon from fencing in the gardens' : '   Free everyone Babylon has chained'));
+    if (S.phase === 'intro' && !S.cine) banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + (S.st.boss === 'fencer' ? '   Home to the new land: keep Babylon from fencing in the gardens' : '   Free everyone Babylon has chained'));
     if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].tip || (BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.'));
     if (S.phase === 'clear') banner(S.st.name + ' is free!', 1, '#9fe870', 'Bonus ' + S.clearBonus);
     if (h.down) banner(S.lives > 0 ? 'Get up, Ras Randy!' : 'Game over', 1, '#fff');
@@ -600,6 +610,7 @@
     drawRig(W / 2, 450, 1, heroPose(S.hero, S.t), RANDY);
     seg(W / 2 + 40, 300, W / 2 + 46, 430, '#7a5a2a', 4); g.fillStyle = '#c89a4a'; g.beginPath(); g.arc(W / 2 + 44, 410, 12, 0, 7); g.fill();   // the berimbau
     g.fillStyle = '#fff6e0'; g.strokeStyle = 'rgba(20,20,40,.55)'; g.lineWidth = 5; g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.strokeText('Babylon fall! Everyone is free.', W / 2, 70); g.fillText('Babylon fall! Everyone is free.', W / 2, 70);
+    g.save(); g.font = 'italic 19px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, H - 46, W, 46); g.fillStyle = '#f6efdc'; g.fillText(typed(NARR.win, S.t), W / 2, H - 17); g.restore();   // v5.5 the narrator
     g.font = '20px sans-serif'; g.strokeText('Zion: home on the new land. The roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104); g.fillText('Zion: home on the new land. The roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104);
   }
 
@@ -766,6 +777,106 @@
     root.appendChild(ui.rb); ui.rb.style.display = 'none';
   }
 
+  /* ---------- v5.5 the cinema: 70s kung fu film style scenes with a narrator, and the Axé is the parafuso (the tornado kick) ---------- */
+  var NARR = {
+    stage: ['Pāhoa. Puna Street. One man, one berimbau... and a gate full of chains. His name: Ras Randy.',
+      'The Iron Works. Babylon forges chains here day and night. Tonight... the fire goes out.',
+      'The Cane Road. Long fields, hot sun, a lookout on every hill. Keep the ginga moving.',
+      'Babylon Jail. Every cell holds a story. Every lock... is about to open.',
+      'The Tower of Babylon. Built high to look down on everyone. Ras Randy looks up... and climbs.',
+      'Home. New lava, new gardens, and one last fence. The new land belongs to everyone.'],
+    boss: { chainmaster: 'The Chainmaster. Iron in his hands... but no rhythm in his heart.',
+      overseer: 'The Iron Overseer. He runs the works with a heavy hand. Today, the works run out.',
+      twins: 'The Twin Wardens. Two of them. One Ras Randy. The odds... are even.',
+      jailer: 'The Jailer. Every key in Babylon on one ring. Ras Randy only needs one move.',
+      baron: 'The Babylon Baron. Gold in his pockets, chains on everyone else. Not for long.',
+      fencer: 'The Chain Fencer. He wants to fence in the new land. The new land says no.' },
+    clear: ['The chains fall. The drum plays again.', 'Free! And the roda grows by one more.', 'Babylon loses another link.'],
+    axe: ['Axé! The berimbau calls... and Ras Randy answers with the parafuso: the tornado kick!', 'The roda opens. One leap, one turn... the parafuso!', 'Full axé! Ras Randy spins into the air: the parafuso!'],
+    win: 'And so Babylon fell... not to anger, but to rhythm. In Zion, the roda plays on.' };
+  WORDS.parafuso = ['Parafuso', '"screw": the tornado kick, a jump with a full turn in the air'];
+  if (WORD_ORDER.indexOf('parafuso') < 0) WORD_ORDER.splice(WORD_ORDER.indexOf('morcego') + 1, 0, 'parafuso');
+  var cineOn = true;   // tests switch it off
+  function narrate(line) {   // the narrator: a subtitle always; a deep, slow voice too when the game's voices are on
+    if (!opts.voices || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(line.replace(/\.\.\./g, ',')); u.rate = 0.9; u.pitch = 0.55; u.volume = 1; speechSynthesis.speak(u); } catch (e) { }
+  }
+  function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+  function cine(kind, o) {
+    if (!cineOn || !S) { if (kind === 'axe') roda(); return; }
+    var c = { k: kind, t: 0, dur: { title: 4.6, boss: 3.6, clear: 3.4, axe: 2.6 }[kind] || 3, line: '', hit: false };
+    Object.keys(o || {}).forEach(function (k) { c[k] = o[k]; });
+    if (reduce) c.dur *= 0.85;
+    S.cine = c; narrate(c.line); say(c.line);
+  }
+  function cineAxe() {   // full Axé: Ras Randy leaps into the parafuso and lands it on a Babylon helmet
+    var h = S.hero, tgt = null, best = 1e9;
+    S.boss.concat(S.foes).forEach(function (o) { if (o.freed || o.gone) return; var d = Math.abs(o.x - h.x) + (o.boss ? -200 : 0); if (Math.abs(o.x - h.x) < W && d < best) { best = d; tgt = o; } });
+    S.axe = 0; h.act = null; h.crouch = false; h.air = false; h.y = 0;
+    var face = tgt ? (tgt.x >= h.x ? 1 : -1) : h.face; h.face = face;
+    var land = tgt ? tgt.x - face * (tgt.boss ? 70 : 50) : h.x + face * 120;
+    cine('axe', { line: NARR.axe[(Math.random() * NARR.axe.length) | 0], tgt: tgt, x0: h.x, x1: land, face: face });
+    teach('parafuso', true); sfx('axe');
+  }
+  function cineUpdate(dt) {   // returns true while a scene holds the game
+    var c = S.cine; if (!c) return false; c.t += dt;
+    var skip = c.t > 0.5 && (edge.k || edge.s || edge.u || edge.x || edge.d || edge.l || edge.r);
+    if (c.k === 'axe') {
+      var h = S.hero, p = Math.min(1, c.t / c.dur), hitAt = 0.55;
+      if (skip && !c.hit) p = hitAt;
+      h.paraf = p; h.x = c.x0 + (c.x1 - c.x0) * Math.max(0, Math.min(1, (p - 0.2) / 0.45));
+      h.y = p > 0.25 && p < 0.78 ? Math.sin(Math.PI * (p - 0.25) / 0.53) * 150 : 0;
+      var spin = Math.max(0, (p - 0.25) / 0.4) * Math.PI * 3; h.face = Math.cos(spin) >= 0 ? c.face : -c.face; if (p >= hitAt) h.face = c.face;
+      if (!c.hit && p >= hitAt) {
+        c.hit = true; roda(); if (!reduce) S.shake = 0.35; sfx('hit');
+        var t = c.tgt, hx = t ? t.x : h.x + c.face * 60, hy = t ? 120 * (t.boss ? (t.sc || 1.3) : 1) + 10 : 130;
+        S.fx.push({ k: 'helmet', x: hx, y: hy, vx: c.face * 160, vy: 420, r: 0, t: 1.6 }); S.fx.push({ k: 'stamp', txt: 'PARAFUSO!', t: 1.1 });
+        pop(hx, hy + 40, 'Clang!', '#ffd34d');
+      }
+      if (skip) c.t = Math.max(c.t, c.dur);
+    } else if (skip) c.t = c.dur;
+    if (c.t >= c.dur) {
+      S.cine = null; hush(); var hh = S.hero; if (c.k === 'axe') { hh.paraf = 0; hh.y = 0; hh.air = false; hh.face = c.face; hh.hurtT = Math.max(hh.hurtT, 0.6); }
+      if (c.k === 'title' && S.phase === 'intro') { S.phase = 'play'; S.t = 0; }
+      if (c.k === 'boss') S.bossIn = 0;
+      if (c.k === 'clear' && S.phase === 'clear') { S.t = 99; }
+    }
+    return true;
+  }
+  function paraPose(p) {
+    if (p < 0.25) { var k = p / 0.25; return pose(52 - 14 * k, 0.15 + 0.2 * k, 0.6 + 0.4 * k, 0.8 + 0.6 * k, -0.3, 0.6 + 0.6 * k, 2.2, 0.9, -0.7, 0.5); }   // load the ginga low
+    if (p < 0.78) { var q = (p - 0.25) / 0.53, ext = Math.sin(Math.PI * Math.min(1, q * 1.4)); return pose(56, -0.55 * ext, 0.6 + 1.5 * ext, 0.9 - 0.85 * ext, -0.5 + 0.3 * ext, 1.1, 2.7, 0.4, -1.4, 0.3); }   // up and turning, the kicking leg whips out
+    var l = (p - 0.78) / 0.22; return pose(40 + 12 * l, 0.25 - 0.1 * l, 0.8 - 0.3 * l, 1.2 - 0.6 * l, -0.5, 1.0 - 0.4 * l, 2.3, 1.0, -0.6, 0.4);   // land in the ginga
+  }
+  function cineCam() {   // the camera: slow push-ins, crash zooms and the slow-motion leap
+    var c = S.cine; if (!c || reduce) return null; var p = Math.min(1, c.t / c.dur), h = S.hero;
+    if (c.k === 'title') return { z: 1.28 - 0.28 * Math.min(1, p * 1.2), x: W / 2, y: FLOOR - 120 };
+    if (c.k === 'boss') { var b = S.boss[0]; if (!b) return null; var z = c.t < 0.25 ? 1 + 0.9 * (c.t / 0.25) : 1.9 - 0.15 * p; return { z: z, x: b.x - S.cam, y: FLOOR - 120 * (b.sc || 1.3) }; }
+    if (c.k === 'clear') return { z: 1.35 - 0.35 * p, x: h.x - S.cam, y: FLOOR - 80 };
+    if (c.k === 'axe') { var zz = p < 0.5 ? 1 + 0.6 * (p / 0.5) : p < 0.62 ? 1.6 + 0.25 * Math.sin((p - 0.5) / 0.12 * Math.PI) : 1.6 - 0.6 * ((p - 0.62) / 0.38); return { z: zz, x: h.x - S.cam, y: FLOOR - h.y - 70 }; }
+    return null;
+  }
+  function typed(line, t) { var n = Math.max(0, Math.floor((t - 0.3) * 34)); return line.slice(0, n); }
+  function cineOverlay() {   // the 70s film look: warm tint, grain, a scratch now and then, letterbox bars, the title and the narrator's subtitle
+    var c = S.cine; if (!c) return; var p = Math.min(1, c.t / c.dur), i;
+    g.save(); g.fillStyle = 'rgba(150,90,30,0.16)'; g.fillRect(0, 0, W, H);
+    var vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    if (!reduce) { g.fillStyle = 'rgba(255,240,210,0.07)'; for (i = 0; i < 140; i++) g.fillRect(Math.random() * W, Math.random() * H, 2, 2); if (Math.random() < 0.18) { g.fillStyle = 'rgba(255,240,210,0.12)'; g.fillRect(Math.random() * W, 0, 1, H); } }
+    var bar = 60 * Math.min(1, c.t / 0.35, (c.dur - c.t) / 0.35 + 0.0001); g.fillStyle = '#000'; g.fillRect(0, 0, W, bar); g.fillRect(0, H - bar, W, bar);
+    if (c.k === 'title') {
+      var zin = reduce ? 1 : Math.max(1, 2.2 - c.t * 4); g.save(); g.translate(W / 2, H * 0.36); g.scale(zin, zin); g.textAlign = 'center';
+      g.font = 'bold 20px Georgia, serif'; g.fillStyle = '#f6e7c8'; g.fillText('STAGE ' + S.stage + (S.round > 1 ? ' · ROUND ' + S.round : ''), 0, -52);
+      g.font = 'italic bold 62px Georgia, serif'; var tg = g.createLinearGradient(0, -40, 0, 10); tg.addColorStop(0, '#ffe27a'); tg.addColorStop(1, '#e0601e'); g.lineWidth = 8; g.strokeStyle = '#4a1206'; g.strokeText(S.st.name.toUpperCase(), 0, 0); g.fillStyle = tg; g.fillText(S.st.name.toUpperCase(), 0, 0); g.restore();
+    }
+    if (c.k === 'boss' && S.boss[0]) { g.save(); g.translate(W * 0.5, H * 0.3); g.rotate(-0.06); g.font = 'italic bold 46px Georgia, serif'; g.textAlign = 'center'; var nm = S.bossName.toUpperCase(), tw = (g.measureText(nm).width || nm.length * 26) + 40;
+      g.fillStyle = 'rgba(150,20,10,.88)'; g.fillRect(-tw / 2, -44, tw, 62); g.fillStyle = '#fff1d0'; g.fillText(nm, 0, 4); g.restore(); }
+    if (c.k === 'clear') { g.textAlign = 'center'; g.font = 'italic bold 54px Georgia, serif'; g.lineWidth = 7; g.strokeStyle = '#123a12'; g.strokeText(S.st.name + ' is free!', W / 2, H * 0.36); g.fillStyle = '#c8f59a'; g.fillText(S.st.name + ' is free!', W / 2, H * 0.36); }
+    S.fx.forEach(function (f) { if (f.k !== 'stamp') return; var s2 = reduce ? 1 : 1 + Math.max(0, f.t - 0.8) * 3; g.save(); g.translate(W / 2, H * 0.3); g.scale(s2, s2); g.rotate(-0.08); g.textAlign = 'center'; g.font = 'italic bold 72px Georgia, serif'; g.lineWidth = 9; g.strokeStyle = '#3a0a04'; g.strokeText(f.txt, 0, 0); g.fillStyle = '#ffd34d'; g.fillText(f.txt, 0, 0); g.restore(); });
+    if (c.line) { var tx = typed(c.line, c.t); g.textAlign = 'center'; g.font = 'italic 22px Georgia, serif'; g.fillStyle = '#f6efdc'; g.fillText(tx, W / 2, H - bar / 2 + 7); }
+    if (c.t > 0.5) { g.textAlign = 'right'; g.font = '12px sans-serif'; g.fillStyle = 'rgba(246,239,220,.6)'; g.fillText('any button: skip', W - 14, bar - 8 > 10 ? bar - 8 : 18); }
+    g.restore();
+  }
+
   /* ---------- the page: overlay, touch buttons, menus ---------- */
   function css() {
     if (document.getElementById('akf-css')) return; var st = document.createElement('style'); st.id = 'akf-css';
@@ -795,7 +906,7 @@
         onMove: function (x, y) { tdown.l = x < -0.35 ? 1 : 0; tdown.r = x > 0.35 ? 1 : 0; tdown.d = y < -0.5 ? 1 : 0; tdown.u = y > 0.62 ? 1 : 0; } });
       var bt = function (k, label, aria, size, right, bottom) { var b = TK.button(root, { label: label, aria: aria, size: size, right: right, bottom: bottom, onDown: function () { tdown[k] = 1; }, onUp: function () { tdown[k] = 0; } }); ui.tk.push(b); return b; };
       bt('k', 'Kick', 'Kick (martelo, ponteira, bênção; on the move: bênção; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada, meia lua de frente, chapa giratória; on the move: queixada; crouching: meia lua de compasso)', 88, 132, 14);
-      bt('u', 'Aú', 'Cartwheel (aú; crouching: macaquinho)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: open the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
+      bt('u', 'Aú', 'Cartwheel (aú; crouching: macaquinho)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: the parafuso, a tornado kick that opens the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
     }
     rodaButtons();   // v5.4: the roda's word buttons
     ui.panel = el('div', { class: 'akf-panel' }); root.appendChild(ui.panel);
@@ -818,7 +929,7 @@
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));
-      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch: Negativa, low under high throws. Crouch + move: Rolê. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch: Negativa, low under high throws. Crouch + move: Rolê. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé (Space or the Axé button) is the Parafuso: a tornado kick that knocks a Babylon helmet off, then the roda frees everyone around you. Any button skips a story scene. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
       p.appendChild(el('p', { class: 'akf-how' }, 'Best: ' + (P.best | 0) + ' stage' + ((P.best | 0) === 1 ? '' : 's') + ' cleared · high score ' + (P.hi | 0) + ' · freed, all time: ' + (P.freed | 0) + (P.wins ? ' · Babylon fell ' + P.wins + '×' : '')));
       var det = el('details'); det.appendChild(el('summary', {}, 'About capoeira and Babylon'));
       det.appendChild(el('p', {}, 'Capoeira is an Afro-Brazilian art that mixes fighting, dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance. It is played in a circle, the roda, to the rhythm of the berimbau, a single-string bow. Every move grows out of the ginga, the rocking step. In 2014 UNESCO gave capoeira protected status as intangible cultural heritage.'));
@@ -879,10 +990,10 @@
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
     if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
-  function close() { if (!root) return; cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
+  function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
     _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on) { tdown[a] = on ? 1 : 0; }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
-      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
+      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();

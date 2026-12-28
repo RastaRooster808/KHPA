@@ -52,7 +52,7 @@ if (A) {
   check(texts.some(t => /Ras Randy's Capoeira/.test(t)), "the menu is titled Ras Randy's Capoeira", texts.filter(t => /Capoeira/.test(t)).slice(0, 2));
   check(texts.some(t => /Ponteira/.test(t) && /Bênção/.test(t) && /Chapa giratória/.test(t) && /Queixada/.test(t) && /Rolê/.test(t) && /Macaquinho/.test(t)), 'the help text names every new move', null);
   ['ponteira', 'bencao', 'meialua', 'chapa', 'queixada'].forEach(m => check(!!A.MOVES[m], 'move ' + m + ' exists', A.MOVES[m] && A.MOVES[m].name));
-  d.start({ diff: 'normal', stage: 1 }); d.beatOff(true);
+  d.cine(false); d.start({ diff: 'normal', stage: 1 }); d.beatOff(true);
   const S = () => d.state();
   const reset = () => { const s = S(), h = s.hero; s.foes = []; s.shots = []; s.boss = []; s.fx = []; h.act = null; h.air = false; h.maca = false; h.y = 0; h.crouch = false; h.role = false; h.hurtT = 0; h.grabbed = []; h.hp = h.max; h.face = 1; h.x = 900; s.phase = 'play'; s.spawnT = 99; s.hazT = 99; s.arena = false; ['l', 'r', 'u', 'd', 'k', 's', 'x'].forEach(k => d.press(k, 0)); d.step(1 / 60, 2); };
   const tap = (k) => { d.press(k, 1); d.step(1 / 60, 1); d.press(k, 0); };

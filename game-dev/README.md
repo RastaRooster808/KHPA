@@ -409,6 +409,23 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.5: Ras Randy at the movies (the parafuso and 70s kung fu film scenes)
+
+Solo's ask: the Axé should be a tornado kick on his head, with cinematic 70s-style cut scenes and narration. Our own scenes and
+lines, in the genre's style (no film's or game's footage, logo, music or wording). All in `african-kung-fu.js`.
+- **The look**: warm tint, film grain, a scratch now and then, a vignette, letterbox bars, push-ins and crash zooms (`cineCam`),
+  the HUD hidden. Big italic serif titles; the narrator's line types out as a subtitle in the bottom bar (`cineOverlay`).
+- **The scenes** (`cine`): each stage's title once per stage and round (not on a retry), each boss's entrance (name in a red
+  stamp), each stage cleared, and a subtitle on the Zion ending. Lines in `NARR`: kid-friendly trailer voice, our own words.
+  Any button skips after half a second. Reduced motion: no zooms or grain, a little shorter.
+- **The narrator's voice**: when the game's voices are on (`save.voices`, passed as `opts.voices`), the browser's speech voice
+  reads each line, deep and slow; otherwise subtitles only.
+- **The parafuso**: full Axé is now capoeira's tornado kick: Ras Randy loads the ginga, leaps 150 px, turns 1.5 times in the air
+  and lands the kick on the boss's iron helmet (or the nearest guard's), which flies off ("Clang!", "PARAFUSO!"); then the roda
+  frees everyone on screen and the boss takes 3 and is stunned, as before. With nobody around it still plays. The word
+  "Parafuso" joins the word list (`"screw": the tornado kick`).
+- Test `t99.js`; `t95` and `t97` switch scenes off (`_debug.cine(false)`). Release `REL` 5.5.
+
 ### v5.4: the Rooster coach (cheers each step, notices when you're lost)
 
 Solo's ask: in the game, Rooster should be more insightful and excited to get you through each mission, especially when it looks
