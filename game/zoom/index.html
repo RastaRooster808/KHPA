@@ -106,6 +106,11 @@ canvas{display:block;width:100%;height:auto;cursor:crosshair}
           <button class="ghost" id="undo">Undo</button>
           <button class="ghost" id="clear">Start over</button>
         </div>
+        <div class="panel">
+          <h4>Keep your page</h4>
+          <button class="btn" id="savePic" style="width:100%">Save my page</button>
+          <p class="share" id="shareBox" hidden><small>Proud of it? Save it, then add it to the gallery with Share your photo.</small><br><a class="btn" id="shareLink" href="https://rastarooster.com/pages/photo-gallery" target="_top" style="display:block;text-align:center;text-decoration:none;margin-top:6px">Share it in the gallery</a></p>
+        </div>
       </div>
     </div>
   </section>
@@ -235,6 +240,29 @@ $("pal").innerHTML = COLORS.map((c, i) => `<button class="sw${i ? "" : " on"}" s
 $("pal").addEventListener("click", e => { const b = e.target.closest(".sw"); if (!b) return; color = b.dataset.c; document.querySelectorAll(".sw").forEach(s => s.classList.toggle("on", s === b)); });
 $("undo").addEventListener("click", () => { const u = undo.pop(); if (u) { lctx.putImageData(u, 0, 0); render(); keep(); } });
 $("clear").addEventListener("click", () => { undo.push(lctx.getImageData(0, 0, W, H)); lctx.clearRect(0, 0, W, H); render(); keep(); });
+/* save the finished page as a picture */
+function picture() {
+  return new Promise(res => {
+    const o = document.createElement("canvas"); o.width = W; o.height = H + 70;
+    const oc = o.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, o.width, o.height);
+    oc.drawImage(cv, 0, 0);
+    oc.fillStyle = "#1d2b33"; oc.font = "600 30px Fredoka, system-ui, sans-serif"; oc.textAlign = "center";
+    oc.fillText(B.pages[page-1][0] + " · Zoom Coloring", W / 2, H + 46);
+    o.toBlob(res, "image/png");
+  });
+}
+$("savePic").addEventListener("click", async () => {
+  const blob = await picture(); if (!blob) return;
+  const name = "zoom-coloring-page-" + pad(page) + ".png";
+  const file = new File([blob], name, {type: "image/png"});
+  if (navigator.canShare && navigator.canShare({files: [file]}) && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({files: [file], title: B.pages[page-1][0]}); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Saved your page!");
+});
+if (new URLSearchParams(location.search).get("share") === "rr") $("shareBox").hidden = false;
 $("found").addEventListener("change", e => { if (e.target.checked) { st.stars[page] = 1; toast("Hidden finds: +1 star!"); } else delete st.stars[page]; save(); drawStars(); });
 $("zoom").addEventListener("click", () => {
   st.done[page] = 1;
