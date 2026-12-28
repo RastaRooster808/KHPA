@@ -844,7 +844,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v5.8. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v5.9. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -10250,6 +10250,22 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     jailer: { name: 'The Jailer', hp: 16, sc: 1.4, sp: 70, atk: ['keyring', 'keys', 'sweepLow'], gap: 1.45, coat: '#4e5560' },
     baron: { name: 'The Babylon Baron', hp: 22, sc: 1.45, sp: 75, atk: ['coinsHigh', 'coinsLow', 'swingHigh', 'sweepLow', 'summon'], gap: 1.25, coat: '#3a3440' },
     fencer: { name: 'The Chain Fencer', hp: 18, sc: 1.4, sp: 72, atk: ['posts', 'fence', 'swingHigh', 'fence'], gap: 1.35, coat: '#4c4c54', tip: 'Fence: aú over it.  Posts: keep moving.  Chain: crouch.' } };
+  // v5.9 more sinister, more devious, more Babylon (Solo): each boss has his own look, his own scheme, a signature trick from the
+  // start and a second, nastier phase at half strength. Taunts are kid-safe. sig: the trick; rage: what he adds in phase two.
+  var SCHEME = {
+    chainmaster: { sig: 'hook', rage: 'whirl', taunt: ['Every link is mine!', 'Chains never sleep.', 'You will never break the chain!'], mad: 'Now feel the whole chain!',
+      tip: 'Chain hook: crouch or it yanks you in.  Swing: crouch.  Sweep: aú.', look: { coat: '#3a2850', trim: '#7a5a9a', pants: '#231c2c', eye: '#ff3a3a' } },
+    overseer: { sig: 'vent', rage: 'vent2', taunt: ['Back to work!', 'The furnace never stops.', 'Quotas! Quotas!'], mad: 'Stoke the furnace!',
+      tip: 'Steam vents: step off the glowing spot.  Charge: aú over him.', look: { coat: '#5a2e1c', trim: '#c8642a', pants: '#2c1c14', eye: '#ffb02a' } },
+    twins: { sig: 'pincer', rage: 'pincer', taunt: ['Two against one!', 'Left or right? Guess!', 'We see everything twice.'], mad: 'You freed my brother? Now I am mad!',
+      tip: 'Pincer: they rush from both sides. Aú over one of them.', look: { coat: '#18181e', trim: '#c8322a', pants: '#101014', eye: '#ff3a3a', coat2: '#d8d8de', pants2: '#a8a8b0' } },
+    jailer: { sig: 'cage', rage: 'cage2', taunt: ['Lights out!', 'Every cell has your name.', 'Nobody leaves my jail.'], mad: 'Lock it ALL down!',
+      tip: 'Falling cage: move off the shadow. Caught? Shake ◀ ▶.  Keys: crouch.', look: { coat: '#1e2c44', trim: '#c8a84a', pants: '#141c2c', eye: '#ffd24a' } },
+    baron: { sig: 'bribe', rage: 'shield', taunt: ['Everyone has a price.', 'Gold talks. Chains listen.', 'I will buy your Axé!'], mad: 'Guards! Protect my gold!',
+      tip: 'Gold sack: crouch, or it steals your Axé.  Shield: free his guards first.', look: { coat: '#2a1830', trim: '#d4af37', pants: '#1c1020', eye: '#ff3a8a' } },
+    fencer: { sig: 'wall', rage: 'wall2', taunt: ['This land? Sold!', 'Fences make money.', 'Private property! Keep out!'], mad: 'Fence it ALL in!',
+      tip: 'Chain-link wall: break it with a kick or spin.  Fence: aú.  Posts: keep moving.', look: { coat: '#3a3a26', trim: '#e07a2a', pants: '#26261a', eye: '#ff5a2a' } } };
+  Object.keys(SCHEME).forEach(function (k) { BOSS[k].tip = SCHEME[k].tip; });
   var MOVES = {
     martelo: { name: 'Martelo', dur: 0.26, on: [0.06, 0.17], reach: 78, hi: ['high', 'mid'], dmg: 1, knock: 50 },
     rasteira: { name: 'Rasteira', dur: 0.34, on: [0.08, 0.24], reach: 90, hi: ['low'], dmg: 1, knock: 30 },
@@ -10360,7 +10376,7 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
   function zonesOf(o) { if (o.boss) return ['high', 'mid', 'low']; if (o.kind === 'lookout') return o.y > 30 ? ['mid', 'high'] : ['low']; return ['high', 'mid', 'low']; }
   function heroBand(h) { if (h.air) return [h.y + 10, h.y + 80]; return h.crouch || (h.act && (h.act.mv === 'rasteira' || h.act.mv === 'compasso')) ? [0, 70] : [0, 120]; }
   var BAND = { low: [0, 42], mid: [42, 88], high: [88, 128] };
-  function bandHit(band, h2) { var b = BAND[h2]; return band[1] > b[0] && band[0] < b[1]; }
+  function bandHit(band, h2) { if (h2 === 'all') return true; var b = BAND[h2]; return band[1] > b[0] && band[0] < b[1]; }
 
   function hurtHero(dmg, fromX, why) {
     var h = S.hero; if (h.hurtT > 0 || h.down || S.phase !== 'play') return false;
@@ -10391,6 +10407,7 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
       if (o.freed || a.hits[o.id]) return; var dx = o.x - h.x, side = dx * h.face;
       if (!m.both && side < -12) return; if (Math.abs(dx) > m.reach + (o.w || 30) / 2 * (o.sc || 1)) return;
       var zs = zonesOf(o); if (!m.hi.some(function (z) { return zs.indexOf(z) >= 0; })) return;
+      if (o.boss && o.shield) { a.hits[o.id] = 1; pop(o.x, 170, 'Shielded!', '#d4af37'); sfx('brk'); return; }   // v5.9 free his guards first
       if (o.boss && o.state === 'charge' && a.mv !== 'armada' && a.mv !== 'compasso' && a.mv !== 'chapa') return;   // only a spin stops a charge (v5.3: the chapa giratória too)
       a.hits[o.id] = 1; var beat = onBeat(), dmg = m.dmg + (beat ? 1 : 0);
       if (beat) S.axe = Math.min(100, S.axe + 6);
@@ -10422,6 +10439,9 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
           if (mate) { h.down = 0.01; return; }   // no lives: stay down while the other plays on
           h.down = 0; if (S.lives > 0) loadStage(S.stage); else gameOver(); return; }
         h.down = 0; if (S.lives > 0) loadStage(S.stage); else gameOver(); } return; }
+    if (h.lock > 0) {   // v5.9 caged by the Jailer: shake free
+      h.lock -= dt; h.act = null; h.crouch = false; if (edge.l || edge.r || edge.k || edge.s || edge.u) { h.lock -= 0.18; if (!reduce) S.shake = 0.06; }
+      if (h.lock <= 0) { h.lock = 0; pop(h.x, 150, 'Broke out!', '#fff'); h.hurtT = 0.5; } return; }
     if (h.grabbed.length) {   // shake free
       h.hp -= S.diff.grab * h.grabbed.length * dt; h.crouch = false; h.act = null;
       var pressed = (edge.l && h.lastDir !== -1) || (edge.r && h.lastDir !== 1) || edge.k || edge.s || edge.u || edge.d;
@@ -10500,6 +10520,17 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     if (s.moved) dt = 0; s.moved = true;   // a shot moves once a frame, then checks each player
     {
       if (s.dead) return;
+      if (s.kind === 'vent') {   // v5.9 a glowing spot, then a column of steam
+        if (s.warn > 0) { s.warn -= dt; return; } s.t += dt; if (s.t > 0.55) { s.dead = true; return; }
+        if (Math.abs(s.x - h.x) < s.r && hurtHero(9, s.x, 'Steam from a vent hit ' + heroName(h) + '. Step off the glowing spot.')) s.hitOnce = true; return; }
+      if (s.kind === 'cage') {   // a cage drops on the shadow; caught, you shake free
+        if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * dt; s.y -= s.vy * dt;
+        if (s.y <= 0) { s.y = 0; s.dead = true; sfx('brk'); if (Math.abs(s.x - h.x) < s.r && !h.down && !(h.air && h.y > 60)) { h.lock = 1.6; h.shakes = 0; hurtHero(6, s.x, heroName(h) + ' is caged! Shake ◀ ▶ to get out.'); h.hurtT = 0; h.lock = 1.6; } } return; }
+      if (s.kind === 'wall') {   // slides out, then stands in the way until it is kicked down
+        s.t += dt; if (s.t > 0.45) s.vx = 0; s.life -= dt; if (s.life <= 0) { s.dead = true; return; } s.x += s.vx * dt;
+        if (s.vx && Math.abs(s.x - h.x) < s.r + 10 && !(h.air && h.y > 50)) { if (hurtHero(8, s.x, 'A chain-link wall slid into ' + heroName(h) + '.')) s.vx = 0; }
+        if (!s.vx && !h.air && Math.abs(s.x - h.x) < s.r + 4) h.x = h.x < s.x ? s.x - s.r - 4 : s.x + s.r + 4;
+        return; }
       if (s.kind === 'shackle') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.7 * dt; s.y -= s.vy * dt; s.h = s.y > 88 ? 'high' : s.y > 42 ? 'mid' : 'low'; if (s.y <= 0) { s.dead = true; for (var i = 0; i < 3; i++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); sfx('brk'); return; }
         if (Math.abs(s.x - h.x) < 24 && s.y < band[1] && s.y > band[0] && hurtHero(8, s.x, 'A falling shackle hit Ras Randy.')) s.dead = true; return; }
       if (s.kind === 'weight' || s.kind === 'post') { s.t += dt; var p = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.x1 - s.x0) * p; s.y = 4 * 190 * p * (1 - p) + 10; s.h = s.y > 88 ? 'high' : 'low'; if (p >= 1) { s.dead = true; if (!reduce) S.shake = 0.15; if (Math.abs(s.x - h.x) < 40 && !h.air) hurtHero(10, s.x, s.kind === 'post' ? 'A fence post landed on Ras Randy.' : 'The iron weight landed on Ras Randy.'); } return; }
@@ -10507,6 +10538,9 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
       if (s.kind === 'wave') { s.t += dt; if (s.t > 1.6) s.dead = true; }
       s.x += s.vx * dt; s.spin = (s.spin || 0) + dt * 12;
       if (s.x < S.cam - 200 || s.x > S.cam + W + 200) { s.dead = true; return; }
+      if (s.kind === 'hook' && Math.abs(s.x - s.x0) > 520) { s.dead = true; return; }
+      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h) && s.kind === 'hook') { var hb = S.boss.filter(function (q) { return q.id === s.from; })[0]; if (hurtHero(6, s.x, 'The chain hook yanked ' + heroName(h) + ' in. Crouch under it.')) { s.dead = true; if (hb) { h.x = hb.x + hb.face * 70; pop(h.x, 150, 'Yanked!', '#ff5a3a'); } } return; }
+      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h) && s.kind === 'bag') { if (hurtHero(5, s.x, 'The Baron threw gold at ' + heroName(h) + '.')) { s.dead = true; var lost = Math.min(S.axe, 40); S.axe -= lost; pop(h.x, 160, lost ? 'Bribed! Axé −' + Math.round(lost) : 'Bribed!', '#d4af37'); } return; }
       if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10, fence: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit ' + heroName(h) + '.', wheel: 'An iron wheel hit ' + heroName(h) + '.' }[s.kind])) s.dead = true; }
     }
   }
@@ -10522,29 +10556,43 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     var B = BOSS[b.type], list = B.atk.slice(), h = S.hero;
     if (b.type === 'twins') list = b.sub ? ['sweepLow', 'sweepLow', 'baton'] : ['baton', 'baton', 'sweepLow'];
     if (b.type === 'baron') { if (b.hp > b.max / 2 || b.summoned) list = list.filter(function (k) { return k !== 'summon'; }); }
+    var SC = SCHEME[b.type]; if (SC) { list.push(SC.sig, SC.sig); if (b.rage) list.push(SC.rage, SC.rage, SC.sig); }   // v5.9 the signature trick, more in phase two
+    if (b.type === 'baron' && (b.shield || !b.rage || b.shielded)) list = list.filter(function (k) { return k !== 'shield'; });
+    if (b.type === 'twins' && S.boss.filter(function (q) { return !q.freed; }).length < 2) list = list.filter(function (k) { return k !== 'pincer'; });
     var k = list[(Math.random() * list.length) | 0], ad = Math.abs(h.x - b.x);
+    if (SC && Math.random() < 0.3) bossSay(b, SC.taunt[(Math.random() * SC.taunt.length) | 0]);
     if ((k === 'swingHigh' || k === 'sweepLow' || k === 'baton' || k === 'keyring') && ad > 200) k = b.type === 'overseer' ? 'weight' : b.type === 'jailer' ? 'keys' : b.type === 'baron' ? (Math.random() < 0.5 ? 'coinsHigh' : 'coinsLow') : k;
+    if (k === 'pincer') { bossAttackForce(b, 'pincer'); return; }   // both twins rush from their sides
+    if (k === 'whirl' || k === 'vent2' || k === 'cage2' || k === 'wall2') { b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }
     b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false;
   }
+  function bossAttackForce(b, k) { var h = S.hero; if (k === 'pincer') { S.boss.forEach(function (q) { if (q.freed) return; q.atk = 'charge'; q.state = 'tele'; q.t = 0; q.hitDone = false; q.face = h.x >= q.x ? 1 : -1; q.tgt = h; }); bossSay(b, 'Pincer!'); } }   // the Twin Wardens' pincer
+  function bossSay(b, txt) { S.fx = S.fx.filter(function (f) { return !(f.k === 'say' && f.id === b.id); }); S.fx.push({ k: 'say', id: b.id, txt: txt, t: 2.2 }); }
+  function gapOf(b) { return (b.rage ? 0.7 : 1) / S.diff.foe; }
   function updateBoss(dt) {
     if (S.bossIn > 0) S.bossIn -= dt;
     S.boss.forEach(function (b) {
       var h = b.state === 'walk' || !b.tgt ? (b.tgt = nearHero(b.x)) : b.tgt; S.hero = h;   // v5.8 a boss picks the nearer player for each attack
       b.t += dt; b.flash = Math.max(0, b.flash - dt); b.ph += dt * 5;
       if (b.freed) { b.freed = Math.max(0.01, b.freed - dt * 0.4); return; }
+      var SCb = SCHEME[b.type];
+      if (SCb && !b.rage && (b.hp <= b.max / 2 || (b.type === 'twins' && S.boss.some(function (q) { return q !== b && q.freed; })))) {   // v5.9 phase two: angrier, faster, nastier
+        b.rage = true; b.sp *= 1.25; b.flash = 0.4; bossSay(b, SCb.mad); if (!reduce) S.shake = 0.3; sfx('boss'); pop(b.x, 220, 'Babylon rage!', '#ff5a3a'); say(BOSS[b.type].name + ' gets angry: ' + SCb.mad); }
+      if (b.shield && !S.foes.some(function (o) { return o.baronGuard && !o.freed; })) { b.shield = false; pop(b.x, 200, 'Shield down!', '#9fe870'); bossSay(b, 'My guards! My gold!'); }
       if (b.stun > 0) { b.stun -= dt; return; }
       var dx = h.x - b.x, ad = Math.abs(dx), B = BOSS[b.type];
       if (b.state === 'walk') { b.face = dx >= 0 ? 1 : -1; var pref = b.type === 'baron' ? 125 : 95; if (ad > pref) b.x += b.face * b.sp * dt; else if (ad < 70) b.x -= b.face * b.sp * 0.5 * dt;
         b.cd -= dt; if (b.cd <= 0 && S.bossIn <= 0) bossAttack(b); return; }
       if (b.state === 'tele') { if (b.t >= (b.atk === 'charge' ? 0.7 : 0.55)) { b.state = b.atk === 'charge' ? 'charge' : 'atk'; b.t = 0; fireBoss(b); } return; }
       if (b.state === 'charge') { b.x += b.face * 430 * dt; var lim = S.dir > 0 ? [S.len - W + 40, S.len - 40] : [40, W - 40];
-        if (!b.hitDone && ad < 40 && !(h.air && h.y > 45)) { b.hitDone = true; hurtHero(14, b.x, 'The Iron Overseer charged into ' + heroName(h) + '.'); }
-        if (b.t > 0.85 || b.x < lim[0] || b.x > lim[1]) { b.x = Math.max(lim[0], Math.min(lim[1], b.x)); b.state = 'walk'; b.cd = B.gap / S.diff.foe; b.stun = 0.5; } return; }
+        if (!b.hitDone && ad < 40 && !(h.air && h.y > 45)) { b.hitDone = true; hurtHero(14, b.x, B.name + (b.type === 'twins' ? ' rushed ' : ' charged into ') + heroName(h) + '.'); }
+        if (b.t > 0.85 || b.x < lim[0] || b.x > lim[1]) { b.x = Math.max(lim[0], Math.min(lim[1], b.x)); b.state = 'walk'; b.cd = B.gap * gapOf(b); b.stun = 0.5; } return; }
       if (b.state === 'atk') {
         if (!b.hitDone && b.t > 0.08) { b.hitDone = true; var band = heroBand(h), reach = b.atk === 'baton' ? 120 : 175;
-          if ((b.atk === 'swingHigh' || b.atk === 'keyring' || b.atk === 'baton') && ad < reach && dx * b.face > -20 && bandHit(band, 'high') && (b.atk !== 'baton' || bandHit(band, 'mid'))) hurtHero(b.atk === 'baton' ? 10 : 12, b.x, B.name + ' swung high. Crouch under it.');
+          if ((b.atk === 'swingHigh' || b.atk === 'keyring' || b.atk === 'baton' || b.atk === 'whirl') && ad < reach && dx * b.face > -20 && bandHit(band, 'high') && (b.atk !== 'baton' || bandHit(band, 'mid'))) hurtHero(b.atk === 'baton' ? 10 : 12, b.x, B.name + ' swung high. Crouch under it.');
           if (b.atk === 'sweepLow' && ad < 175 && dx * b.face > -20 && bandHit(band, 'low')) hurtHero(12, b.x, B.name + ' swept low. Cartwheel over it.'); }
-        if (b.t > 0.45) { b.state = 'walk'; b.cd = (B.gap + Math.random() * 0.6) / S.diff.foe; } }
+        if (b.atk === 'whirl' && !b.hit2 && b.t > 0.3) { b.hit2 = true; var bd2 = heroBand(h); if (ad < 175 && bandHit(bd2, 'low')) hurtHero(10, b.x, B.name + ' whirled the chain low. Aú over it.'); }   // v5.9 the whirl: high, then low
+        if (b.t > (b.atk === 'whirl' ? 0.6 : 0.45)) { b.state = 'walk'; b.hit2 = false; b.cd = (B.gap + Math.random() * 0.6) * gapOf(b); } }
     });
     S.hero = S.heroes[0];
     if (S.boss.length && S.boss.every(function (b) { return b.freed; }) && !S.cleared) { S.cleared = true; S.phase = 'clear'; S.t = 0; stageClear(); }
@@ -10558,6 +10606,13 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     if (k === 'keys') S.shots.push({ kind: 'key', x: b.x + b.face * 30, y: 108, vx: b.face * 380, h: 'high', r: 15, t: 0, back: 1.0 });
     if (k === 'coinsHigh' || k === 'coinsLow') S.shots.push({ kind: 'coin', x: b.x + b.face * 30, y: k === 'coinsHigh' ? 108 : 22, vx: b.face * sp, h: k === 'coinsHigh' ? 'high' : 'low', r: 15 });
     if (k === 'summon') { b.summoned = true; spawnFoe('guard', 1); spawnFoe('guard', -1); say('The Baron called his guards.'); }
+    // v5.9 the signature tricks
+    if (k === 'hook') { S.shots.push({ kind: 'hook', x: b.x + b.face * 30, y: 104, vx: b.face * 430, h: 'high', r: 14, from: b.id, x0: b.x + b.face * 30 }); bossSay(b, 'Come here!'); }
+    if (k === 'vent' || k === 'vent2') { var xs = k === 'vent2' ? [h.x, h.x - 130, h.x + 130] : [h.x]; xs.forEach(function (vx2) { S.shots.push({ kind: 'vent', x: vx2, y: 0, vx: 0, h: 'all', r: 30, warn: 0.85, t: 0 }); }); if (!reduce) S.shake = 0.15; }
+    if (k === 'cage' || k === 'cage2') { var cx = k === 'cage2' ? [h.x, h.x + (Math.random() < 0.5 ? -110 : 110)] : [h.x]; cx.forEach(function (x2) { S.shots.push({ kind: 'cage', x: x2, y: 300, vy: 0, vx: 0, h: 'high', r: 30, warn: 0.75 }); }); bossSay(b, 'Lock him up!'); }
+    if (k === 'bribe') { S.shots.push({ kind: 'bag', x: b.x + b.face * 30, y: 104, vx: b.face * sp * 0.9, h: 'high', r: 15, spin: 0 }); }
+    if (k === 'shield') { b.shield = true; b.shielded = true; [1, -1].forEach(function (sd) { var o = spawnFoe('guard', sd); o.baronGuard = true; }); say('The Baron hides behind his guards. Free them to break his shield.'); }
+    if (k === 'wall' || k === 'wall2') { (k === 'wall2' ? [1, 0.55] : [1]).forEach(function (m2) { S.shots.push({ kind: 'wall', x: b.x + b.face * 40, y: 0, vx: b.face * 520 * m2, h: 'mid', r: 22, breakable: true, t: 0, life: 5.5 }); }); bossSay(b, 'Private property!'); }
   }
 
   function stageClear() {
@@ -10721,7 +10776,45 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     head: function (hx, hy) { g.fillStyle = '#1a0f08'; for (var i = 0; i < 6; i++) { g.beginPath(); g.arc(hx - 10 + i * 4, hy - 10 - (i % 2) * 2, 4, 0, 7); g.fill(); }
       g.fillStyle = '#d4af37'; g.fillRect(hx - 13, hy - 8, 26, 3); g.fillStyle = '#1a0f08'; g.beginPath(); g.arc(hx + 6, hy - 1, 1.8, 0, 7); g.fill(); } };
   function heroSkin(h) { return h && h.who === 'eugene' ? EUGENE : RANDY; }
+  // v5.9 each Babylon boss has his own look while he's still Babylon: his own colours, glowing eyes, his own gear
+  function bossSkin(o) {
+    var L = SCHEME[o.type].look, two = o.type === 'twins' && o.sub, coat = two ? L.coat2 : L.coat, pants = two ? L.pants2 : L.pants, eye = L.eye, glow = o.rage ? 1 : 0.6 + 0.3 * Math.sin((S ? S.t : 0) * 4);
+    var d = { skin: '#6a625c', skinB: '#544c46', shirt: o.flash > 0 ? '#fff' : coat, shirtB: lerpC(coat, '#000000', 0.25), pants: pants, pantsB: lerpC(pants, '#000000', 0.2), feet: '#141414', sleeve: true, sc: o.sc };
+    function eyes(hx, hy) { g.save(); g.shadowColor = eye; g.shadowBlur = o.rage ? 14 : 8; g.fillStyle = eye; g.globalAlpha = glow; g.fillRect(hx + 3, hy - 3, 6, 2.6); g.fillRect(hx - 4, hy - 3, 4, 2.6); g.restore(); }
+    d.torso = function (hx, hy, tx, ty) {
+      g.strokeStyle = L.trim; g.lineWidth = 2.5;
+      if (o.type === 'chainmaster') { chain(hx - 9, hy - 2, tx + 9, ty + 6); chain(hx + 9, hy - 2, tx - 9, ty + 6); g.fillStyle = '#5a5e66'; for (var i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(tx + i * 6 - 3, ty + 2); g.lineTo(tx + i * 6, ty - 6); g.lineTo(tx + i * 6 + 3, ty + 2); g.fill(); } }   // crossed chains, a spiked collar
+      else if (o.type === 'overseer') { g.fillStyle = '#3a2418'; g.fillRect(hx - 12, ty + 4, 24, hy - ty + 10); g.fillStyle = L.trim; for (var r = 0; r < 4; r++) { g.beginPath(); g.arc(hx - 8 + r * 5.3, ty + 8, 1.6, 0, 7); g.fill(); } }   // the leather apron, rivets
+      else if (o.type === 'twins') { seg(hx - 10, hy - 2, tx + 10, ty + 4, L.trim, 5); }   // a red sash
+      else if (o.type === 'jailer') { g.fillStyle = L.trim; for (var bb = 0; bb < 4; bb++) { g.beginPath(); g.arc(tx + 2, ty + 6 + bb * 8, 2, 0, 7); g.fill(); } seg(hx - 12, hy - 4, hx + 12, hy - 4, '#2a2a2a', 4); }   // brass buttons, the belt
+      else if (o.type === 'baron') { seg(tx - 2, ty + 2, hx - 2, hy - 4, L.trim, 3); chain(tx - 6, ty + 14, tx + 8, ty + 18); }   // gold trim and a pocket-watch chain
+      else if (o.type === 'fencer') { seg(hx - 11, hy - 6, tx - 11, ty + 6, L.trim, 4); seg(hx + 11, hy - 6, tx + 11, ty + 6, L.trim, 4); g.fillStyle = '#5a5e66'; g.fillRect(tx - 30, ty - 4, 16, 44); g.strokeStyle = '#8a9098'; g.lineWidth = 1.5; for (var q = 0; q < 44; q += 7) { g.beginPath(); g.moveTo(tx - 30, ty - 4 + q); g.lineTo(tx - 14, ty + 3 + q); g.moveTo(tx - 14, ty - 4 + q); g.lineTo(tx - 30, ty + 3 + q); g.stroke(); } }   // stripes, the roll of chain-link
+    };
+    d.backHair = function (hx, hy, p) {
+      if (o.type === 'baron') { g.fillStyle = '#1a0e1e'; g.beginPath(); g.moveTo(hx - 6, hy + 10); g.quadraticCurveTo(hx - 40, hy + 60, hx - 30, hy + 118); g.lineTo(hx + 4, hy + 100); g.closePath(); g.fill(); g.strokeStyle = L.trim; g.lineWidth = 2; g.stroke(); }   // the cape
+      if (o.type === 'chainmaster') { g.fillStyle = '#2a1c3a'; g.beginPath(); g.moveTo(hx - 4, hy + 6); g.lineTo(hx - 26, hy + 70); g.lineTo(hx + 2, hy + 60); g.closePath(); g.fill(); }   // the hood's tail
+    };
+    d.head = function (hx, hy) {
+      if (o.type === 'chainmaster') { g.fillStyle = '#2a1c3a'; g.beginPath(); g.arc(hx, hy - 2, 16, Math.PI * 0.95, Math.PI * 2.05); g.lineTo(hx + 14, hy + 10); g.lineTo(hx - 14, hy + 12); g.fill(); g.fillStyle = '#0c0810'; g.beginPath(); g.ellipse(hx + 4, hy, 9, 8, 0, 0, 7); g.fill(); eyes(hx, hy + 1); return; }   // a deep hood, only the eyes show
+      if (o.type === 'overseer') { g.fillStyle = '#2c2a2a'; g.fillRect(hx - 15, hy - 17, 30, 30); g.fillStyle = '#4a4646'; g.fillRect(hx - 17, hy - 19, 34, 5); g.save(); g.shadowColor = eye; g.shadowBlur = 12; g.fillStyle = eye; g.globalAlpha = glow; g.fillRect(hx - 9, hy - 4, 22, 4); g.restore(); return; }   // the furnace helm, a glowing slit
+      if (o.type === 'twins') { g.fillStyle = two ? '#141418' : '#ececf0'; g.beginPath(); g.ellipse(hx + 1, hy, 13, 14, 0, 0, 7); g.fill(); g.fillStyle = two ? '#ececf0' : '#141418'; g.fillRect(hx - 13, hy - 16, 26, 5); eyes(hx, hy); return; }   // mirror masks, black and white
+      if (o.type === 'jailer') { g.fillStyle = '#141c2c'; g.beginPath(); g.moveTo(hx - 15, hy - 8); g.lineTo(hx + 18, hy - 8); g.lineTo(hx + 10, hy - 24); g.lineTo(hx - 12, hy - 22); g.fill(); g.fillStyle = '#0a0e16'; g.fillRect(hx - 4, hy - 9, 24, 3); g.fillStyle = L.trim; g.beginPath(); g.arc(hx + 2, hy - 16, 3, 0, 7); g.fill(); eyes(hx, hy); return; }   // the peaked cap and badge
+      if (o.type === 'baron') { g.fillStyle = '#120a14'; g.fillRect(hx - 11, hy - 42, 22, 30); g.fillRect(hx - 17, hy - 13, 34, 4); g.fillStyle = L.trim; g.fillRect(hx - 11, hy - 18, 22, 4); eyes(hx, hy); g.strokeStyle = L.trim; g.lineWidth = 1.5; g.beginPath(); g.arc(hx + 6, hy - 2, 5, 0, 7); g.stroke(); seg(hx + 11, hy - 1, hx + 13, hy + 12, L.trim, 1); return; }   // the tall top hat, a monocle
+      if (o.type === 'fencer') { g.fillStyle = '#c8b030'; g.beginPath(); g.arc(hx, hy - 5, 14, Math.PI, 0); g.fill(); g.fillRect(hx - 17, hy - 6, 34, 4); eyes(hx, hy + 1); return; }   // the hard hat
+    };
+    d.hand = function (wx, wy) {
+      g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5;
+      if (o.type === 'chainmaster') { if (o.state !== 'walk') chain(wx, wy, wx + 90, wy + (o.atk === 'sweepLow' ? 60 : o.atk === 'whirl' ? -40 : -10)); else { g.beginPath(); g.arc(wx + 6, wy + 4, 9, 0, 7); g.stroke(); } }
+      if (o.type === 'overseer') { seg(wx, wy, wx + 8, wy - 40, '#5a3a22', 5); g.fillStyle = '#3a3a40'; g.fillRect(wx - 4, wy - 54, 26, 16); }   // the forge hammer
+      if (o.type === 'twins') seg(wx, wy, wx + 34, wy - 22, two ? '#ececf0' : '#2a2a2a', 6);
+      if (o.type === 'jailer') { g.save(); g.shadowColor = '#ffd24a'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,210,74,.85)'; g.fillRect(wx + 2, wy + 2, 10, 13); g.restore(); g.strokeStyle = L.trim; g.lineWidth = 3; g.beginPath(); g.arc(wx - 6, wy + 10, 9, 0, 7); g.stroke(); }   // the lantern and the key ring
+      if (o.type === 'baron') { seg(wx, wy, wx + 4, wy + 46, '#120a14', 4); g.fillStyle = L.trim; g.beginPath(); g.arc(wx, wy, 5, 0, 7); g.fill(); if (o.state === 'tele') { g.beginPath(); g.arc(wx + 14, wy - 8, 9, 0, 7); g.fill(); } }   // the gold-topped cane
+      if (o.type === 'fencer' && (o.state === 'walk' || o.atk === 'posts')) seg(wx, wy - 26, wx, wy + 22, '#6b4a2b', 6);
+    };
+    return d;
+  }
   function foeSkin(o) {
+    if (o.boss && !o.freed && SCHEME[o.type]) return bossSkin(o);
     var free = o.freed || (o.boss && o.freed), sk = free ? o.skin : grey(o.skin), sh = free ? o.shirt : (o.boss ? grey(BOSS[o.type].coat) : '#56606e');
     var d = { skin: sk, skinB: free ? lerpC(o.skin, '#000000', 0.15) : grey('#504840'), shirt: sh, shirtB: free ? sh : '#4a5260', pants: free ? '#efe9d8' : '#454b58', pantsB: free ? '#d8d0bc' : '#3c414c', feet: '#2a2a2a', sleeve: true, sc: o.boss ? o.sc : o.kind === 'lookout' ? 0.66 : 1 };
     if (!free) d.torso = function (hx, hy, tx, ty) { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(hx - 8, hy - 2, tx + 8, ty + 4);
@@ -10794,6 +10887,11 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     else if (s.kind === 'coin') { g.translate(x, y); g.fillStyle = '#b08a2a'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.fillStyle = '#e8c860'; g.beginPath(); g.arc(-3, -3, 5, 0, 7); g.fill(); }
     else if (s.kind === 'post') { g.translate(x, y); g.rotate(s.t * 9); g.fillStyle = '#6b4a2b'; g.fillRect(-4, -20, 8, 40); }
     else if (s.kind === 'fence') { g.strokeStyle = '#a0a6ae'; g.lineWidth = 2; g.fillStyle = 'rgba(70,74,82,.5)'; g.fillRect(x - 22, FLOOR - 44, 44, 44); for (var f2 = -22; f2 < 22; f2 += 8) { g.beginPath(); g.moveTo(x + f2, FLOOR - 44); g.lineTo(x + f2 + 8, FLOOR); g.moveTo(x + f2 + 8, FLOOR - 44); g.lineTo(x + f2, FLOOR); g.stroke(); } seg(x - 22, FLOOR - 46, x - 22, FLOOR, '#6b4a2b', 4); seg(x + 22, FLOOR - 46, x + 22, FLOOR, '#6b4a2b', 4); }
+    else if (s.kind === 'hook') { g.restore(); g.save(); g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(s.x0 - S.cam, FLOOR - 104, x, y); g.translate(x, y); g.strokeStyle = '#c8ccd4'; g.lineWidth = 4; g.beginPath(); g.arc(0, 6, 9, Math.PI * 1.1, Math.PI * 2.4); g.stroke(); }   // v5.9 the chain hook
+    else if (s.kind === 'vent') { if (s.warn > 0) { g.fillStyle = 'rgba(255,120,40,' + (0.3 + 0.25 * Math.sin(S.t * 24)) + ')'; g.beginPath(); g.ellipse(x, FLOOR + 4, 30, 8, 0, 0, 7); g.fill(); } else { var gr2 = g.createLinearGradient(0, FLOOR, 0, FLOOR - 170); gr2.addColorStop(0, 'rgba(255,255,255,.9)'); gr2.addColorStop(1, 'rgba(220,220,230,0)'); g.fillStyle = gr2; g.fillRect(x - 26, FLOOR - 170, 52, 170); } }   // the glowing spot, then steam
+    else if (s.kind === 'cage') { if (s.warn > 0) { g.fillStyle = 'rgba(0,0,0,' + (0.3 + 0.2 * Math.sin(S.t * 30)) + ')'; g.beginPath(); g.ellipse(x, FLOOR + 6, 34, 8, 0, 0, 7); g.fill(); } else { g.strokeStyle = '#7a7e86'; g.lineWidth = 4; for (var cb2 = -30; cb2 <= 30; cb2 += 12) seg(x + cb2, y - 130, x + cb2, y, '#7a7e86', 4); seg(x - 32, y - 130, x + 32, y - 130, '#5a5e66', 6); } }
+    else if (s.kind === 'bag') { g.translate(x, y); g.rotate(s.spin * 0.3); g.fillStyle = '#b08a2a'; g.beginPath(); g.arc(0, 4, 13, 0, 7); g.fill(); g.fillRect(-5, -12, 10, 8); g.fillStyle = '#5a3a10'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText('B', 0, 9); }   // a sack of Babylon gold
+    else if (s.kind === 'wall') { g.fillStyle = 'rgba(70,74,82,.55)'; g.fillRect(x - 22, FLOOR - 120, 44, 120); g.strokeStyle = '#a0a6ae'; g.lineWidth = 2; for (var wq = 0; wq < 120; wq += 10) { g.beginPath(); g.moveTo(x - 22, FLOOR - 120 + wq); g.lineTo(x + 22, FLOOR - 110 + wq); g.moveTo(x + 22, FLOOR - 120 + wq); g.lineTo(x - 22, FLOOR - 110 + wq); g.stroke(); } seg(x - 22, FLOOR, x - 22, FLOOR - 124, '#6b4a2b', 5); seg(x + 22, FLOOR, x + 22, FLOOR - 124, '#6b4a2b', 5); }   // a chain-link wall
     else if (s.kind === 'wave') { g.fillStyle = 'rgba(200,160,90,.7)'; g.beginPath(); g.ellipse(x, FLOOR - 8, 22, 10, 0, Math.PI, 0); g.fill(); }
     g.restore();
   }
@@ -10809,6 +10907,11 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
     figs.forEach(function (o) { var sk = foeSkin(o); if (o.flash > 0 && !o.freed) { sk.shirt = '#fff'; } drawRig(o.x - S.cam, FLOOR - (o.y || 0), o.face, foePose(o, t), sk); });
     S.heroes.slice().reverse().forEach(function (q) { if (!(q.hurtT > 0 && Math.floor(t * 20) % 2 && !q.down && !S.cine)) drawRig(q.x - S.cam, FLOOR - q.y, q.face, heroPose(q, t), heroSkin(q));
       if (S.two && !S.cine && !q.down) { g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillStyle = q.who === 'eugene' ? '#9fe870' : '#f2c14e'; g.fillText(q.who === 'eugene' ? 'P2 Eugene' : 'P1 Ras Randy', q.x - S.cam, FLOOR - q.y - 150 * (q.who === 'eugene' ? 1.08 : 1)); } });
+    S.heroes.forEach(function (q) { if (q.lock > 0) { var qx = q.x - S.cam; for (var cb3 = -30; cb3 <= 30; cb3 += 12) seg(qx + cb3, FLOOR - 140, qx + cb3, FLOOR, '#7a7e86', 4); seg(qx - 32, FLOOR - 140, qx + 32, FLOOR - 140, '#5a5e66', 6); } });   // v5.9 caged
+    S.boss.forEach(function (b) { if (b.freed) return; var bx = b.x - S.cam, top = FLOOR - 150 * (b.sc || 1.3);
+      if (b.shield) { g.strokeStyle = 'rgba(212,175,55,' + (0.5 + 0.3 * Math.sin(S.t * 6)) + ')'; g.lineWidth = 5; g.beginPath(); g.ellipse(bx, FLOOR - 80 * (b.sc || 1.3), 52, 92 * (b.sc || 1.3) / 1.3, 0, 0, 7); g.stroke(); }
+      if (b.rage && !reduce) { g.fillStyle = 'rgba(200,40,30,' + (0.08 + 0.06 * Math.sin(S.t * 8)) + ')'; g.beginPath(); g.ellipse(bx, FLOOR - 70 * (b.sc || 1.3), 60, 100, 0, 0, 7); g.fill(); }
+      S.fx.forEach(function (f) { if (f.k !== 'say' || f.id !== b.id) return; g.save(); g.globalAlpha = Math.min(1, f.t * 3); g.font = 'bold 16px Georgia, serif'; var tw = g.measureText(f.txt).width + 20, by = top - 34; g.fillStyle = 'rgba(14,10,20,.88)'; g.strokeStyle = '#c8322a'; g.lineWidth = 2; g.beginPath(); if (g.roundRect) g.roundRect(bx - tw / 2, by - 20, tw, 30, 8); else g.rect(bx - tw / 2, by - 20, tw, 30); g.fill(); g.stroke(); g.fillStyle = '#ffdcd0'; g.textAlign = 'center'; g.fillText(f.txt, bx, by); g.restore(); }); });   // what the boss says
     S.heroes.forEach(function (h) {
     if (h.act && (h.act.mv === 'armada' || h.act.mv === 'compasso')) { var p = h.act.t / MOVES[h.act.mv].dur; g.strokeStyle = 'rgba(255,230,140,' + (0.6 * Math.sin(p * Math.PI)) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(h.x - S.cam, FLOOR - (h.act.mv === 'armada' ? 100 : 40), MOVES[h.act.mv].reach * 0.8, Math.PI + p * 3, Math.PI + p * 3 + 2.2); g.stroke(); } });
     S.fx.forEach(function (f) {
@@ -11019,12 +11122,12 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
       'Babylon Jail. Every cell holds a story. Every lock... is about to open.',
       'The Tower of Babylon. Built high to look down on everyone. Ras Randy looks up... and climbs.',
       'Home. New lava, new gardens, and one last fence. The new land belongs to everyone.'],
-    boss: { chainmaster: 'The Chainmaster. Iron in his hands... but no rhythm in his heart.',
-      overseer: 'The Iron Overseer. He runs the works with a heavy hand. Today, the works run out.',
-      twins: 'The Twin Wardens. Two of them. One Ras Randy. The odds... are even.',
-      jailer: 'The Jailer. Every key in Babylon on one ring. Ras Randy only needs one move.',
-      baron: 'The Babylon Baron. Gold in his pockets, chains on everyone else. Not for long.',
-      fencer: 'The Chain Fencer. He wants to fence in the new land. The new land says no.' },
+    boss: { chainmaster: 'The Chainmaster. He hoards every chain in Babylon... and he wants one more. His hook never misses... or so he says.',   // v5.9 more sinister
+      overseer: 'The Iron Overseer. Behind that helm, the furnace never cools. Every vent in the floor answers to him.',
+      twins: 'The Twin Wardens. One in white, one in black. They never fight fair... they come from both sides.',
+      jailer: 'The Jailer. Every key in Babylon on one ring, and a cage for anyone who dances. Keep moving.',
+      baron: 'The Babylon Baron. He buys guards, he buys fences... and he thinks he can buy your Axé.',
+      fencer: 'The Chain Fencer. He wants to wall in the new land and sell it back to everyone. The new land says no.' },
     clear: ['The chains fall. The drum plays again.', 'Free! And the roda grows by one more.', 'Babylon loses another link.'],
     axe: ['Axé! The berimbau calls... and Ras Randy answers with the parafuso: the tornado kick!', 'The roda opens. One leap, one turn... the parafuso!', 'Full axé! Ras Randy spins into the air: the parafuso!'],
     win: 'And so Babylon fell... not to anger, but to rhythm. In Zion, the roda plays on.' };
@@ -11240,7 +11343,7 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
-    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, showMenu: function () { showPanel('menu'); }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
+    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, SCHEME: SCHEME, pincer: function (b) { S.hero = S.heroes[0]; bossAttackForce(b, 'pincer'); }, showMenu: function () { showPanel('menu'); }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
       spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.heroes.forEach(function (q, i) { q.x = (S.dir > 0 ? S.len - W / 2 : W / 2) - i * S.dir * 60; }); S.cam = camFor(heroMid()); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();
 
@@ -14880,7 +14983,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
              ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {}, arena: 'island' }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v51: { ride: false, rideTrust: 0, pledge: false, met: {}, waved: {}, passed: false, passDay: -1, tests: 0, lift: { runs: 0, best: 0, groups: 0, people: 0, pledge: false } }, v52: { truck: false, idSilver: 0, opCredit: null, helpers: [], talked: {}, pickDay: -1, picks: 0, rides: 0, drives: 0, given: 0, park: null }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
-             lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
+             lore: { found: {}, uncovered: {}, hints: 0 }, voices: false, voicesV59: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
              village: { harborSeen: -1, planted: false, crops: [], fund: 0, kingdom: 0, sales: 0, harvests: 0, built: {}, given: 0, starts: {}, boost: 0, olenaOn: false, olena: 0, shotsBought: 0, trades: 0 }, tools: {}, tod: (STORY && STORY.daynight && STORY.daynight.start) || 7.5,
              story: { step: 0, seen: {}, hilo: false, chapterDone: false, volcano: false, ch2Done: false, kupunaAsk: false } };
@@ -14922,7 +15025,8 @@ try {
     if (save.erupt && save.erupt.run === 'active') save.erupt.run = 'missed';   // v1.9: a reload mid-run waits for the next episode
     save.khpaId = !!s0.khpaId || (s0.story && (s0.story.step | 0) >= 6);   // v1.7: saves past the KHPA Office already have the ID
     save.silver = Math.max(0, s0.silver | 0); save.silverGot = !!s0.silverGot;
-    if (typeof s0.voices === 'boolean') save.voices = s0.voices;   // v2.2   // v2.0: the kupuna's two silver coins
+    if (typeof s0.voices === 'boolean') save.voices = s0.voices;
+    if (!s0.voicesV59) save.voices = false; save.voicesV59 = true;   // v5.9 the device voices sounded robotic (Solo): off for everyone once; Bag > Voices turns them back on   // v2.2   // v2.0: the kupuna's two silver coins
     if (!save.silverGot && (save.khpaId || save.story.step >= 2)) { save.silverGot = true; if (!save.khpaId) save.silver = Math.max(save.silver, 2); }   // saves from before v2.0 that are past the kupuna
     if (typeof s0.tod === 'number' && s0.tod >= 0 && s0.tod < 24) save.tod = s0.tod;   // v1.7 time of day (v2.0: restored, a v1.9 edit had folded these lines into a comment)
     if (s0.crb && typeof s0.crb === 'object') {

@@ -409,6 +409,18 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.9: The Babylon bosses, and voices off by default
+- Solo: the bosses weren't changing; make them "more sinister, more devious, more BABYLON". `SCHEME` in `african-kung-fu.js` gives
+  each boss his own look (`bossSkin`: colours, glowing eyes, gear), taunts in a speech bubble, a signature trick from the start
+  and a phase two at half strength (`b.rage`: faster, shorter gaps, more tricks). Tricks: Chainmaster `hook` (yanks you in;
+  crouch) and `whirl` (high then low); Overseer `vent`/`vent2` (steam on the glowing spot); Twin Wardens `pincer` (both charge
+  from their sides; a twin rages when his brother is freed); Jailer `cage`/`cage2` (`h.lock`: shake free); Baron `bribe` (steals
+  up to 40 Axé) and `shield` (invulnerable until his two guards are freed); Fencer `wall`/`wall2` (blocks the way until kicked
+  down). Kid-safe: nobody is hurt, the taunts are mild. The narrator's boss lines are darker.
+- Voices: the device's text-to-speech sounded robotic, so `save.voices` now starts off, and old saves are switched off once
+  (`voicesV59`). Bag > Voices turns them back on; subtitles always show.
+- Tests: `t102.js` (23). Includes v5.8.
+
 ### v5.8: Two players in Ras Randy's Capoeira (Eugene) and the Capoeira crew mission
 - `game/african-kung-fu.js`: `open({ players: 2 })` or the menu's Players choice. Eugene (`who: 'eugene'`, rig scale 1.08, walk 210,
   aú vy 640 and vx 255) is player 2. `S.heroes` holds both; `S.hero` is the player being updated (foes, shots and bosses set it to
