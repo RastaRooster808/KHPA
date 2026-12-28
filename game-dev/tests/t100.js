@@ -160,6 +160,14 @@ run('invite link', () => {
   check(!E.room.on, 'the link never joins by itself', null);
   const F = game('F', 'pF', 500, '?room=<script>'); F.tick(0.1); check(F.opened.length === 0 && !F.$('rm-code').value, 'a link with a bad code is ignored', null);
 });
+run('crew-net events', () => {   // every event the game sends must be one crew-net.js listens for, or the other side never gets it
+  const net = fs.readFileSync(path.join(__dirname, '..', '..', 'game', 'crew-net.js'), 'utf8');
+  const ev = JSON.parse((/var EVENTS = (\[[^\]]*\])/.exec(net) || [, '[]'])[1].replace(/'/g, '"'));
+  const src = fs.readdirSync(path.join(__dirname, '..', '..', 'game', 'src')).flatMap(d => { const D = path.join(__dirname, '..', '..', 'game', 'src', d); return fs.statSync(D).isDirectory() ? fs.readdirSync(D).map(f => fs.readFileSync(path.join(D, f), 'utf8')) : []; }).join('\n');
+  const sent = [...new Set([...src.matchAll(/roomSend\('([a-z]+)'/g)].map(m => m[1]))];
+  const missing = sent.filter(e => ev.indexOf(e) < 0);
+  check(sent.length > 3 && !missing.length, 'crew-net.js listens for every event the game sends (cm included)', { sent, missing });
+});
 errs.forEach(e => log.push(['FAILED error', e]));
 log.forEach(([k, v]) => console.log((k.startsWith('FAILED') ? '✗ ' : '✓ ') + k + (v != null && k.startsWith('FAILED') ? '  ' + JSON.stringify(v) : '')));
 const bad = log.filter(([k]) => k.startsWith('FAILED')).length;
