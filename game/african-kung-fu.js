@@ -14,15 +14,21 @@
  * and every one Ras Randy beats is set free (the chains break, their colour comes back and they dance off). Nobody gets hurt.
  * Moves are capoeira: the ginga (the rocking step) when standing, Martelo (kick), Rasteira (sweep, crouching), Armada (the
  * 360° spin kick: hits both sides), Meia lua de compasso (crouching spin: the strongest), Aú (cartwheel: over low attacks) and
- * Vôo do morcego (kick in the air). Crouch (esquiva) under high throws. v5.3, from Solo's reference clip: kick strings
+ * Vôo do morcego (kick in the air). Crouch under high throws (the negativa since v5.4). v5.3, from Solo's reference clip: kick strings
  * (Martelo, Ponteira, Bênção), spin strings (Armada, Meia lua de frente, Chapa giratória), Bênção and Queixada on the move, the
  * Rolê (crouch and move: roll low under high throws) and the Macaquinho (crouch + aú: a back flip away). "Iê!" opens the roda. A guard who grabs you drains energy: shake ◀ ▶ to get
  * free. The berimbau sets the rhythm: hits on the beat score double and fill the Axé meter; full Axé opens the roda, which
  * frees every guard on screen. The ending: Zion, a roda where everyone freed plays. Then round 2, harder.
- * Controls: ← → (or A D) move, ↓ (S) crouch (with ← → the rolê), ↑ (W) aú (crouching: macaquinho), J or Z kick, K or X spin,
+ * Controls: ← → (or A D) move, ↓ (S) crouch: the negativa (with ← → the rolê), ↑ (W) aú (crouching: macaquinho), J or Z kick, K or X spin,
  * Space axé, Esc or P pause. Gamepad: stick or
  * d-pad, A kick, B spin, X or Y aú, a shoulder button axé, Start pause. Tablet (v4.6): the TouchKit thumbstick on the left (down to
  * crouch, flick up for the aú) and round Kick, Spin, Aú and Axé buttons on the right.
+ * v5.4 the words: each capoeira word comes with what it means (a caption the first 3 times, and a list in the menu).
+ * v5.4 the roda with Ras Randy (open({ mode: 'roda' }) or the menu): call and respond on the berimbau, like the hula. Aquecimento
+ * (the warm-up: ginga, negativa, resistência, aú, bananeira, rasteira, following him), then the jogo: he calls a kick, you answer
+ * (negativa, resistência or aú) as it lands; you counter (rasteira or meia lua de compasso) and he gets out of it. Nobody gets
+ * hurt: a missed answer is a tap and the right word to use. Keys: ◀ ▶ ginga, ▼ negativa, Q resistência, ▲ aú, E bananeira,
+ * J/Z rasteira, K/X meia lua (or 1 to 7); gamepad d-pad, X, Y, A, B; touch and mouse: big word buttons. progress.roda, progress.words.
  */
 (function () {
   'use strict';
@@ -188,9 +194,9 @@
       for (var i = 0; i < 4; i++) S.fx.push({ k: 'link', x: s.x, y: (s.y || 20), vx: rnd(-160, 160), vy: rnd(150, 400), t: 0.9, r: Math.random() * 6 });
     });
   }
-  function startMove(h, mv) { h.act = { mv: mv, t: 0, hits: {} }; pop(h.x, h.air ? h.y + 150 : 150, MOVES[mv].name, '#f2c14e'); }
+  function startMove(h, mv) { h.act = { mv: mv, t: 0, hits: {} }; pop(h.x, h.air ? h.y + 150 : 150, MOVES[mv].name, '#f2c14e'); teach(mv); }
   function roda() {   // full Axé: the roda frees every guard on screen and stuns the boss
-    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); pop(S.hero.x, 190, 'Iê!', '#ffd34d'); say('Iê! Axé! The roda frees everyone around Ras Randy.');
+    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); pop(S.hero.x, 190, 'Iê!', '#ffd34d'); teach('ie'); say('Iê! Axé! The roda frees everyone around Ras Randy.');
     S.foes.forEach(function (o) { if (!o.freed && Math.abs(o.x - S.hero.x) < W) freeFoe(o, ''); });
     S.shots.forEach(function (s) { s.dead = true; });
     S.boss.forEach(function (b) { if (!b.freed) { b.hp -= 3; b.stun = 1.6; b.state = 'walk'; b.flash = 0.3; if (b.hp <= 0) freeFoe(b, ''); } });
@@ -223,13 +229,15 @@
     } else if (!h.act) {
       h.crouch = !!inp.d;
       var mvDir = inp.l && !inp.r ? -1 : inp.r && !inp.l ? 1 : 0;
-      if (edge.u && h.crouch) { h.air = true; h.maca = true; h.crouch = false; h.vy = -500; h.y = 0.1; h.auT = 0; h.vx = -h.face * 220; pop(h.x, 160, 'Macaquinho', '#f2c14e'); sfx('au'); }   // v5.3: the back flip away
-      else if (edge.u) { h.air = true; h.maca = false; h.crouch = false; h.vy = -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * 230; if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); }
+      if (edge.u && h.crouch) { h.air = true; h.maca = true; h.crouch = false; h.vy = -500; h.y = 0.1; h.auT = 0; h.vx = -h.face * 220; pop(h.x, 160, 'Macaquinho', '#f2c14e'); sfx('au'); teach('macaquinho'); }   // v5.3: the back flip away
+      else if (edge.u) { h.air = true; h.maca = false; h.crouch = false; h.vy = -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * 230; if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); teach('au'); }
       else if (edge.k) { if (!h.crouch && mvDir) h.face = mvDir; startMove(h, h.crouch ? 'rasteira' : mvDir ? 'bencao' : 'martelo'); }   // v5.3: kick on the move is the bênção
       else if (edge.s) { if (!h.crouch && mvDir) h.face = mvDir; startMove(h, h.crouch ? 'compasso' : mvDir ? 'queixada' : 'armada'); }   // spin on the move is the queixada
       else if (!h.crouch) { if (mvDir) { h.face = mvDir; h.x += mvDir * 185 * dt; h.walkPh += dt * 9; } }
-      else if (mvDir) { if (!h.rolled) { h.rolled = true; pop(h.x, 120, 'Rolê', '#f2c14e'); } h.face = mvDir; h.role = true; h.x += mvDir * 150 * dt; h.walkPh += dt * 7; }   // v5.3: the rolê, low under high throws
+      else if (mvDir) { if (!h.rolled) { h.rolled = true; pop(h.x, 120, 'Rolê', '#f2c14e'); teach('role'); } h.face = mvDir; h.role = true; h.x += mvDir * 150 * dt; h.walkPh += dt * 7; }   // v5.3: the rolê, low under high throws
       if (!h.role) h.rolled = false;
+      if (h.crouch && !h.role && !h.negSaid) { h.negSaid = true; pop(h.x, 110, 'Negativa', '#f2c14e'); teach('negativa'); }   // v5.4: the crouch is the negativa
+      if (!h.crouch) h.negSaid = false;
     }
     var lo = S.arena ? (S.dir > 0 ? S.len - W + 20 : 20) : 20, hi = S.arena ? (S.dir > 0 ? S.len - 20 : W - 20) : S.len - 20; h.x = Math.max(lo, Math.min(hi, h.x));
   }
@@ -344,7 +352,8 @@
 
   function update(dt) {
     if (!S || S.paused) return;
-    var inp = readInput(); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt);
+    if (S.mode === 'roda') { rodaUpdate(dt); return; }   // v5.4
+    var inp = readInput(); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt); if (S.cap) S.cap.t -= dt;
     S.fx.forEach(function (f) { f.t -= dt; if (f.k === 'link') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } f.r += dt * 8; } if (f.k === 'txt') f.y += 40 * dt; });
     S.fx = S.fx.filter(function (f) { return f.t > 0; });
     if (S.phase === 'intro') { if (S.t > 1.8) { S.phase = 'play'; S.t = 0; } S.cam += (camFor(S.hero.x) - S.cam) * Math.min(1, dt * 6); return; }
@@ -517,7 +526,7 @@
     if (h.air && h.maca) return pose(44, 0.25, 1.1, 1.2, 0.5, 1.5, 2.7, 0.3, 1.6, 0.2, -h.face * Math.min(1, h.auT / 0.52) * Math.PI * 2);   // the macaquinho, one hand down, flipping back
     if (h.role) { var rs = Math.sin(h.walkPh); return pose(28, 1.05, 1.3 + 0.25 * rs, 2.2, -0.5 - 0.25 * rs, 0.9, 0.25 + 0.15 * rs, 0.05, 0.1 - 0.15 * rs, 0.05); }   // the rolê: low, hands on the floor
     if (h.air) return pose(50, 0, 0.9, 0.05, -0.9, 0.05, 3.0, 0.1, -3.0, -0.1, h.face * Math.min(1, h.auT / 0.62) * Math.PI * 2);
-    if (h.crouch) return pose(30, 0.45, 1.3, 2.3, -0.3, 1.9, 2.6, 1.5, 0.4, 0.3);
+    if (h.crouch) return pose(22, -0.7, 1.2, 0.1, 0.8, 2.35, 2.7, 1.5, -0.1, 0.05);   // v5.4: the negativa, low over the bent leg, one leg out, a hand on the floor, the other guarding the head
     var walk = (held.l || held.r) && !h.act ? Math.sin(h.walkPh) : 0;
     return pose(52 + 2 * Math.abs(s), 0.14, 0.45 + 0.28 * s + walk * 0.3, 0.55, -0.45 + 0.28 * s - walk * 0.3, 0.6, 2.2 + 0.35 * s, 1.25, -0.6 - 0.3 * s, 0.4);   // the ginga
   }
@@ -552,6 +561,7 @@
   }
   function bar(x, y, w, h, p, col, label) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = '#333'; g.fillRect(x, y, w, h); g.fillStyle = col; g.fillRect(x, y, w * Math.max(0, Math.min(1, p)), h); if (label) { g.fillStyle = '#fff'; g.font = 'bold 13px sans-serif'; g.textAlign = 'left'; g.fillText(label, x, y - 5); } }
   function draw() {
+    if (S.mode === 'roda') { rodaDraw(); return; }   // v5.4
     var sh = S.shake > 0 ? (Math.random() - 0.5) * 8 : 0; g.save(); g.translate(sh, 0);
     if (S.phase === 'zion') { drawZion(); g.restore(); return; }
     drawBG();
@@ -577,6 +587,7 @@
     if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].tip || (BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.'));
     if (S.phase === 'clear') banner(S.st.name + ' is free!', 1, '#9fe870', 'Bonus ' + S.clearBonus);
     if (h.down) banner(S.lives > 0 ? 'Get up, Ras Randy!' : 'Game over', 1, '#fff');
+    drawCaption(112);   // v5.4: what the word means
   }
   function banner(t, a, col, sub) { g.fillStyle = 'rgba(10,14,26,.72)'; g.fillRect(0, H * 0.3, W, sub ? 96 : 64); g.fillStyle = col; g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center'; g.fillText(t, W / 2, H * 0.3 + 44); if (sub) { g.font = '18px sans-serif'; g.fillStyle = '#e8e2d0'; g.fillText(sub, W / 2, H * 0.3 + 78); } }
   function drawZion() {   // the ending: Zion is home, a roda on the new lava at sunset, with the crack gardens and everyone freed playing
@@ -592,6 +603,169 @@
     g.font = '20px sans-serif'; g.strokeText('Zion: home on the new land. The roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104); g.fillText('Zion: home on the new land. The roda plays on. Score ' + S.score + ' · freed ' + S.freed, W / 2, 104);
   }
 
+  /* ---------- v5.4 the words: what each capoeira word means, shown in the game the first times it comes up ---------- */
+  var WORDS = {
+    ginga: ['Ginga', 'the rocking step. Every move grows out of it'],
+    negativa: ['Negativa', 'drop low to one side, under a high kick'],
+    resistencia: ['Resistência', '"resistance": sit back low and lean out of a kick'],
+    au: ['Aú', 'the cartwheel: hands down, feet over'],
+    bananeira: ['Bananeira', '"banana tree": the handstand'],
+    rasteira: ['Rasteira', 'the sweep, low at the feet'],
+    compasso: ['Meia lua de compasso', '"half moon of the compass": a low spinning kick, hands down'],
+    armada: ['Armada', 'a high spinning kick'],
+    martelo: ['Martelo', '"hammer": a kick from the side'],
+    ponteira: ['Ponteira', '"tip": a quick front kick, toes first'],
+    bencao: ['Bênção', '"blessing": a straight push kick with the sole'],
+    meialua: ['Meia lua de frente', '"half moon, in front": the straight leg sweeps across'],
+    chapa: ['Chapa giratória', '"turning plate": turn your back, push out with the sole'],
+    queixada: ['Queixada', '"jaw": a crescent kick, stepping outside'],
+    morcego: ['Vôo do morcego', '"flight of the bat": a kick in the air'],
+    role: ['Rolê', 'a low roll along the floor'],
+    macaquinho: ['Macaquinho', '"little monkey": a back flip away, one hand down'],
+    aquecimento: ['Aquecimento', 'the warm-up'],
+    jogo: ['Jogo', '"game": two people playing in the roda'],
+    roda: ['Roda', 'the circle where capoeira is played'],
+    axe: ['Axé', 'good energy, the spirit of the roda'],
+    ie: ['Iê!', 'the call that opens and closes the roda'],
+    berimbau: ['Berimbau', 'the one-string bow that sets the rhythm'] };
+  var WORD_ORDER = ['ginga', 'negativa', 'resistencia', 'au', 'bananeira', 'rasteira', 'compasso', 'armada', 'martelo', 'ponteira', 'bencao', 'meialua', 'chapa', 'queixada', 'morcego', 'role', 'macaquinho', 'aquecimento', 'jogo', 'roda', 'axe', 'ie', 'berimbau'];
+  function meaning(w) { var o = WORDS[w]; return o ? o[0] + ': ' + o[1] : ''; }
+  function teach(w, force) {   // the caption under the HUD: each word's meaning, the first 3 times it comes up (always in the roda)
+    if (!S || !WORDS[w]) return; P.words = P.words || {}; var n = P.words[w] | 0;
+    if (!force && n >= 3) return; if (n < 3) { P.words[w] = n + 1; changed(); }
+    S.cap = { w: w, t: force ? 2.4 : 2.8 }; say(meaning(w));
+  }
+  function drawCaption(y) {
+    var c = S.cap; if (!c || c.t <= 0 || !WORDS[c.w]) return; var o = WORDS[c.w]; g.save(); g.globalAlpha = Math.min(1, c.t * 2.5);
+    g.font = 'bold 22px Georgia, serif'; var w1 = g.measureText(o[0]).width || o[0].length * 12; g.font = '17px sans-serif'; var w2 = g.measureText(' · ' + o[1]).width || o[1].length * 8;
+    var tw = w1 + w2, x0 = W / 2 - tw / 2; g.fillStyle = 'rgba(10,14,26,.78)'; g.fillRect(x0 - 14, y - 26, tw + 28, 38);
+    g.textAlign = 'left'; g.font = 'bold 22px Georgia, serif'; g.fillStyle = '#f2c14e'; g.fillText(o[0], x0, y); g.font = '17px sans-serif'; g.fillStyle = '#f6efdc'; g.fillText(' · ' + o[1], x0 + w1, y); g.restore();
+  }
+
+  /* ---------- v5.4 the roda with Ras Randy: he calls, you answer, you counter, he answers back, on the berimbau (like the hula) ---------- */
+  var RODA_EX = [['armada', 'negativa'], ['bencao', 'resistencia'], ['rasteira', 'au'], ['compasso', 'negativa'], ['queixada', 'resistencia'], ['martelo', 'negativa'], ['rasteira', 'au'], ['bencao', 'resistencia']];   // his attack, your answer
+  var RODA_CT = [['rasteira', 'au'], ['compasso', 'negativa']];   // your counter, how he gets out of it
+  var RODA_BTN = [['ginga', 'Ginga', '◀ ▶'], ['negativa', 'Negativa', '▼'], ['resistencia', 'Resistência', 'Q'], ['au', 'Aú', '▲'], ['bananeira', 'Bananeira', 'E'], ['rasteira', 'Rasteira', 'Kick'], ['compasso', 'Meia lua', 'Spin']];
+  var RODA_KEY = { ArrowLeft: 'ginga', ArrowRight: 'ginga', KeyA: 'ginga', KeyD: 'ginga', Digit1: 'ginga', ArrowDown: 'negativa', KeyS: 'negativa', Digit2: 'negativa', KeyQ: 'resistencia', Digit3: 'resistencia',
+    ArrowUp: 'au', KeyW: 'au', Digit4: 'au', KeyE: 'bananeira', Digit5: 'bananeira', KeyJ: 'rasteira', KeyZ: 'rasteira', Digit6: 'rasteira', KeyK: 'compasso', KeyX: 'compasso', Digit7: 'compasso' };
+  var RODA_PAD = [[14, 'ginga'], [15, 'ginga'], [13, 'negativa'], [12, 'au'], [2, 'resistencia'], [3, 'bananeira'], [0, 'rasteira'], [1, 'compasso']];
+  var LANE_T = 3, HITX = 150, LANE_Y = 104, RF = 404;
+  var YOU = { skin: '#a86c44', skinB: '#8d5a3b', shirt: '#2f8a4a', shirtB: '#256e3b', pants: '#f4f1e8', pantsB: '#d8d3c4', feet: '#3a2a1a',
+    head: function (hx, hy) { g.fillStyle = '#2b1d12'; g.beginPath(); g.arc(hx - 1, hy - 3, 12, Math.PI, 0); g.fill(); } };
+  function rodaStart() {
+    var d = P.diff in DIFF ? P.diff : 'normal', sp = d === 'easy' ? 3 : 2, n = d === 'easy' ? 6 : d === 'hard' ? 10 : 8, b = 8, items = [];
+    var add = function (k, w, x) { var it = { k: k, w: w, at: b * BEAT, res: null }; if (k === 'call') it.a = x; if (k === 'counter') it.esc = x; items.push(it); return it; };
+    items.push({ k: 'banner', w: 'aquecimento', at: 2 * BEAT, txt: 'Aquecimento · the warm-up', sub: 'Do what Ras Randy does, on the beat' });
+    ['ginga', 'ginga', 'ginga', 'ginga', 'negativa', 'resistencia', 'au', 'bananeira', 'rasteira'].forEach(function (w) { add('warm', w); b += w === 'ginga' ? 2 : sp + 1; });
+    b += 2; items.push({ k: 'banner', w: 'jogo', at: b * BEAT, txt: 'Jogo · the game', sub: 'Ras Randy kicks, you answer. Then you kick, he answers.' }); b += 6;
+    for (var i = 0; i < n; i++) { var ex = RODA_EX[i % RODA_EX.length], ct = RODA_CT[i % RODA_CT.length]; add('call', ex[1], ex[0]); b += sp; add('counter', ct[0], ct[1]); b += sp + 2; }
+    add('warm', 'bananeira'); b += 4; items.push({ k: 'banner', w: 'ie', at: b * BEAT, txt: 'Iê!', sub: 'The roda closes', end: true });
+    S = { mode: 'roda', phase: 'roda', diff: DIFF[d], dname: d, t: 0, fx: [], hero: newHero(), cap: null, paused: false,
+      R: { now: 0, items: items, pts: 0, max: 0, mnext: 0, mstep: 0, randy: { x: W / 2 + 120, face: -1, act: null, hurt: 0 }, you: { x: W / 2 - 120, face: 1, act: null, hurt: 0 }, bubble: null, banner: null, streak: 0, last: '', seen: {}, done: false, pad: {} } };
+    S.R.max = items.filter(function (it) { return it.k === 'warm' || it.k === 'call' || it.k === 'counter'; }).length * 3;
+    P.roda = P.roda || {}; P.roda.plays = (P.roda.plays | 0) + 1; changed(); say('The roda with Ras Randy. Aquecimento, the warm-up: do what he does, on the beat.');
+  }
+  function rodaDur(w) { return w === 'au' ? 0.62 : w === 'bananeira' ? 1.3 : w === 'negativa' || w === 'resistencia' ? 0.95 : w === 'ginga' ? BEAT * 2 : MOVES[w] ? MOVES[w].dur : 0.5; }
+  function rodaAct(f, w, t0) { f.act = { w: w, t0: t0 == null ? S.R.now : t0, dur: rodaDur(w) }; }
+  function rodaNext() { var R = S.R; for (var i = 0; i < R.items.length; i++) { var it = R.items[i]; if (it.res == null && it.w && (it.k === 'warm' || it.k === 'call' || it.k === 'counter') && it.at > R.now - 0.45) return it; } return null; }
+  function rodaInput(w) {
+    if (!S || S.mode !== 'roda' || S.paused || panel || S.R.done) return; var R = S.R; rodaAct(R.you, w); sfx('au');
+    var best = null, bd = 9; R.items.forEach(function (it) { if (it.res != null || !(it.k === 'warm' || it.k === 'call' || it.k === 'counter')) return; var dd = Math.abs(it.at - R.now); if (dd < bd) { bd = dd; best = it; } });
+    if (!best || bd > 0.45) { teach(w, true); return; }   // between prompts: you can still play any move, and learn its name
+    var right = best.w === w || (best.w === 'ginga' && w === 'ginga');
+    if (!right) { best.res = 'wrong'; best.got = w; R.streak = 0; rodaMiss(best); return; }
+    var q = bd <= 0.13 ? 'perfect' : bd <= 0.3 ? 'good' : 'late'; if (q === 'late') q = 'good';
+    best.res = q; R.pts += q === 'perfect' ? 3 : 2; R.streak++; R.seen[w] = 1; teach(w, true);
+    rodaPop(R.you.x, 168, q === 'perfect' ? 'Perfect! ' + WORDS[w][0] : 'Good · ' + WORDS[w][0], q === 'perfect' ? '#ffd34d' : '#9fe870'); sfx(q === 'perfect' ? 'free' : 'hit');
+    if (best.k === 'counter') { rodaAct(R.randy, best.esc, R.now + 0.05); rodaPop(R.randy.x, 168, 'Ras Randy: ' + WORDS[best.esc][0] + '!', '#f6efdc'); }
+  }
+  function rodaMiss(it) {
+    var R = S.R; if (it.k === 'call') { R.you.hurt = 0.55; rodaPop(R.you.x, 168, 'Next time: ' + WORDS[it.w][0] + ' (' + rodaKeyOf(it.w) + ')', '#ffb3a0'); }
+    else rodaPop(R.you.x, 168, 'That one is ' + WORDS[it.w][0] + ' (' + rodaKeyOf(it.w) + ')', '#ffb3a0');
+    if (it.k === 'counter') rodaAct(R.randy, 'ginga');
+    teach(it.w, true);
+  }
+  function rodaKeyOf(w) { for (var i = 0; i < RODA_BTN.length; i++) if (RODA_BTN[i][0] === w) return RODA_BTN[i][2]; return ''; }
+  function rodaPop(x, y, txt, col) { S.fx.push({ k: 'rtxt', x: x, y: y, t: 1.3, txt: txt, col: col }); }
+  function rodaUpdate(dt) {
+    var R = S.R; R.now += dt; S.t += dt; if (S.cap) S.cap.t -= dt;
+    S.fx.forEach(function (f) { f.t -= dt; f.y += dt * 18; }); S.fx = S.fx.filter(function (f) { return f.t > 0; });
+    R.you.hurt = Math.max(0, R.you.hurt - dt);
+    // the berimbau, scheduled on the audio clock from the roda's own clock (so a pause stops it and the beat stays on the prompts)
+    var a = AC(); while (R.mnext < R.now + 0.12) { var k = PATTERN[R.mstep % 8]; if (a && R.mnext >= R.now - 0.05) { var at = a.currentTime + Math.max(0, R.mnext - R.now); if (k) berimbau(at, k); berimbau(at, 'cax'); } R.mstep++; R.mnext += BEAT / 2; }
+    // a gamepad: its own buttons in the roda
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [], pd = null; for (var i = 0; pads && i < pads.length; i++) if (pads[i]) { pd = pads[i]; break; }
+    if (pd) { RODA_PAD.forEach(function (m) { var on = !!(pd.buttons[m[0]] && pd.buttons[m[0]].pressed); if (on && !R.pad[m[0]]) rodaInput(m[1]); R.pad[m[0]] = on; }); if (pd.buttons[9] && pd.buttons[9].pressed && !padWas.start) togglePause(); padWas.start = !!(pd.buttons[9] && pd.buttons[9].pressed); }
+    R.items.forEach(function (it) {
+      if (it.k === 'banner') { if (!it.shown && R.now >= it.at) { it.shown = true; R.banner = { txt: it.txt, sub: it.sub, t: 2.2 }; teach(it.w, true); if (it.end) rodaEnd(); } return; }
+      // Ras Randy leads: the warm-up move on its beat, the attack landing on its beat (shown a beat before), and his call above him
+      if (it.k === 'warm' && !it.led && R.now >= it.at - 0.12) { it.led = true; rodaAct(R.randy, it.w, it.at - 0.12); if (it.w !== 'ginga' || !R.ging) { teach(it.w, true); R.ging = true; } }
+      if (it.k === 'call' && !it.called && R.now >= it.at - BEAT * 1.5) { it.called = true; R.bubble = { txt: WORDS[it.a][0] + '!', t: BEAT * 1.6 }; teach(it.a, true); }
+      if (it.k === 'call' && !it.led && R.now >= it.at - 0.22) { it.led = true; rodaAct(R.randy, it.a, it.at - 0.22); }
+      if (it.k === 'counter' && !it.called && R.now >= it.at - BEAT * 1.5) { it.called = true; R.bubble = { txt: 'Your turn! ' + WORDS[it.w][0], t: BEAT * 1.6 }; }
+      if (it.res == null && it.w && R.now > it.at + 0.45) { it.res = 'miss'; R.streak = 0; rodaMiss(it); }
+    });
+    if (R.bubble) { R.bubble.t -= dt; if (R.bubble.t <= 0) R.bubble = null; }
+    if (R.banner) { R.banner.t -= dt; if (R.banner.t <= 0) R.banner = null; }
+    if (R.done && !panel && R.now > R.doneAt + 1.8) showPanel('rodaEnd');
+  }
+  function rodaEnd() {
+    var R = S.R; if (R.done) return; R.done = true; R.doneAt = R.now; var pct = R.max ? Math.round(R.pts / R.max * 100) : 0, stars = pct >= 85 ? 3 : pct >= 60 ? 2 : 1;
+    R.pct = pct; R.stars = stars; var Q = P.roda; if (pct > (Q.best | 0)) Q.best = pct; if (stars > (Q.stars | 0)) Q.stars = stars; Q.done = (Q.done | 0) + 1; sfx('clear');
+    if (!P.paid.roda1) { P.paid.roda1 = 1; if (opts.onReward) try { opts.onReward(10, 'The roda with Ras Randy: first jogo'); } catch (e) { } }
+    if (stars === 3 && !P.paid.roda3) { P.paid.roda3 = 1; if (opts.onReward) try { opts.onReward(10, 'The roda with Ras Randy: full axé'); } catch (e) { } }
+    changed(); say('Iê! The roda closes. Axé ' + pct + ' percent.');
+  }
+  function rodaPose(f, t) {
+    if (f.hurt > 0) return pose(54, -0.45, 0.4, 0.4, -0.3, 0.5, 1.8, 0.4, 2.2, 0.3);
+    var a = f.act, R = S.R, p = a ? (R.now - a.t0) / a.dur : 1, ph = R.now * Math.PI * 2 / (BEAT * 2), s = Math.sin(ph);
+    var ginga = pose(52 + 2 * Math.abs(s), 0.14, 0.45 + 0.28 * s, 0.55, -0.45 + 0.28 * s, 0.6, 2.2 + 0.35 * s, 1.25, -0.6 - 0.3 * s, 0.4);
+    if (!a || p < 0 || p >= 1 || a.w === 'ginga') return ginga;
+    if (a.w === 'negativa') return pose(22, -0.7, 1.2, 0.1, 0.8, 2.35, 2.7, 1.5, -0.1, 0.05);
+    if (a.w === 'resistencia') return pose(26, -0.15, 1.5, 2.6, 0.6, 2.1, 2.7, 1.7, -0.4, -0.1);   // sit back low on both feet, a hand on the floor behind, the other guarding the face
+    if (a.w === 'bananeira') return pose(37, 0.05 * Math.sin(R.now * 3), 0.2, 0.15, -0.3, 0.6, 2.95, 0, 3.33, 0, Math.PI * Math.max(0, Math.min(1, p / 0.18, (1 - p) / 0.18)));   // up on the hands, feet to the sky
+    if (a.w === 'au') return pose(50, 0, 0.9, 0.05, -0.9, 0.05, 3.0, 0.1, -3.0, -0.1, f.face * p * Math.PI * 2);
+    if (MOVES[a.w]) return heroPose({ act: { mv: a.w, t: p * MOVES[a.w].dur }, grabbed: [], hurtT: 0, down: 0 }, t);
+    return ginga;
+  }
+  function rodaX(f) { var a = f.act, p = a ? (S.R.now - a.t0) / a.dur : 1; if (a && a.w === 'au' && p >= 0 && p < 1) return f.x - f.face * 70 * Math.sin(Math.PI * p); if (a && a.w === 'resistencia' && p >= 0 && p < 1) return f.x - f.face * 18; return f.x; }
+  function rodaY(f) { var a = f.act, p = a ? (S.R.now - a.t0) / a.dur : 1; return a && a.w === 'au' && p >= 0 && p < 1 ? 20 * Math.sin(Math.PI * p) : 0; }   // the aú lifts off the floor
+  function rodaDraw() {
+    var R = S.R, t = S.t, i;
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#3e2a1c'); gr.addColorStop(1, '#1c140e'); g.fillStyle = gr; g.fillRect(0, 0, W, H);   // the roda hall, lamplight on wood
+    g.fillStyle = '#6a4a2e'; g.fillRect(0, RF - 100, W, H - RF + 100); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; for (i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * 90, RF - 100); g.lineTo(i * 90 - 80, H); g.stroke(); }
+    g.strokeStyle = 'rgba(242,193,78,.5)'; g.lineWidth = 4; g.beginPath(); g.ellipse(W / 2, RF + 10, 330, 52, 0, 0, 7); g.stroke();   // the circle
+    for (i = 0; i < 9; i++) { var ax = W / 2 - 300 + i * 75, cl = Math.sin(R.now * Math.PI * 2 / BEAT + i) > 0.6; g.globalAlpha = 0.85; drawRig(ax, RF - 86, i < 4 ? 1 : -1, pose(54, 0.05, 0.15, 0.4, -0.15, 0.4, cl ? 2.4 : 2.0, cl ? 1.9 : 1.2, cl ? -2.4 : -2.0, cl ? -1.9 : -1.2), { skin: SKIN_FREE[i % 6], skinB: SKIN_FREE[i % 6], shirt: SHIRT_FREE[(i + 1) % 6], shirtB: SHIRT_FREE[(i + 1) % 6], pants: '#efe9d8', pantsB: '#d8d0bc', feet: '#2a2a2a', sc: 0.55 }); g.globalAlpha = 1; }
+    seg(W / 2 + 4, RF - 190, W / 2 + 10, RF - 96, '#7a5a2a', 4); g.fillStyle = '#c89a4a'; g.beginPath(); g.arc(W / 2 + 8, RF - 110, 9, 0, 7); g.fill();   // the berimbau, behind the players
+    [R.you, R.randy].forEach(function (f) { drawRig(rodaX(f), RF - rodaY(f), f.face, rodaPose(f, t), f === R.randy ? RANDY : YOU); });
+    g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#d9cfb8'; g.fillText('You', R.you.x, RF + 26); g.fillText('Ras Randy', R.randy.x, RF + 26);
+    if (R.bubble) { var bx = R.randy.x + 40, by = RF - 190; g.font = 'bold 22px Georgia, serif'; var bw = (g.measureText(R.bubble.txt).width || R.bubble.txt.length * 12) + 28; g.fillStyle = '#fff6e0'; g.fillRect(bx - bw / 2, by - 28, bw, 40); g.fillStyle = '#2a1d12'; g.fillText(R.bubble.txt, bx, by); }
+    S.fx.forEach(function (f) { if (f.k !== 'rtxt') return; g.globalAlpha = Math.min(1, f.t * 2); g.fillStyle = f.col; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4; g.strokeText(f.txt, f.x, RF - f.y); g.fillText(f.txt, f.x, RF - f.y); g.globalAlpha = 1; });
+    // the lane: each move slides to the ring; play it as it reaches the ring
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(20, LANE_Y - 26, W - 40, 52); var on = ((R.now % BEAT) + BEAT) % BEAT < 0.11 || ((R.now % BEAT) + BEAT) % BEAT > BEAT - 0.11;
+    g.strokeStyle = on ? '#ffd34d' : '#d4af37'; g.lineWidth = on ? 5 : 3; g.beginPath(); g.arc(HITX, LANE_Y, 24, 0, 7); g.stroke();
+    var nx = rodaNext();
+    R.items.forEach(function (it) {
+      if (!it.w || it.k === 'banner') return; var dd = it.at - R.now; if (dd > LANE_T || dd < -0.6) return; if (it.res && it.res !== 'miss' && it.res !== 'wrong' && dd < -0.15) return;
+      var x = HITX + dd / LANE_T * (W - HITX - 60), lab = WORDS[it.w][0], key = rodaKeyOf(it.w); g.font = 'bold 17px sans-serif'; var lw = (g.measureText(lab).width || lab.length * 9) + 44;
+      g.fillStyle = it.res === 'miss' || it.res === 'wrong' ? 'rgba(160,80,70,.8)' : it.k === 'counter' ? '#c8642a' : it.k === 'call' ? '#2f8a4a' : '#b8952e'; g.fillRect(x - lw / 2, LANE_Y - 18, lw, 36);
+      if (it === nx && S.dname !== 'hard') { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x - lw / 2, LANE_Y - 18, lw, 36); }
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(lab + '  ' + key, x, LANE_Y + 6);
+    });
+    g.textAlign = 'left'; g.font = 'bold 16px sans-serif'; g.fillStyle = '#f2c14e'; g.fillText('The roda with Ras Randy', 24, 34);
+    bar(W - 260, 22, 220, 12, R.max ? R.pts / R.max : 0, '#d4af37', 'AXÉ');
+    if (R.streak >= 3) { g.textAlign = 'right'; g.fillStyle = '#9fe870'; g.font = 'bold 14px sans-serif'; g.fillText(R.streak + ' in a row', W - 40, 60); }
+    drawCaption(166);
+    if (R.banner) banner(R.banner.txt, 1, '#f2c14e', R.banner.sub);
+    if (ui.rb) ui.rb.querySelectorAll('button').forEach(function (b) { var due = nx && S.dname !== 'hard' && nx.at - R.now < 1.2 && b.getAttribute('data-word') === nx.w; if (b._due !== due) { b._due = due; b.classList[due ? 'add' : 'remove']('due'); } });
+  }
+  function rodaButtons() {   // big word buttons for touch and mouse; the keys are shown on each
+    ui.rb = el('div', { class: 'akf-rbar', role: 'group', 'aria-label': 'Capoeira moves' });
+    RODA_BTN.forEach(function (o) { var b = el('button', { type: 'button', 'data-word': o[0], 'aria-label': WORDS[o[0]][0] + ', ' + WORDS[o[0]][1] }); b.appendChild(el('span', { class: 'w' }, o[1])); b.appendChild(el('span', { class: 'k' }, o[2]));
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); rodaInput(o[0]); }); b.addEventListener('click', function (e) { if (e.detail === 0) rodaInput(o[0]); }); ui.rb.appendChild(b); });
+    root.appendChild(ui.rb); ui.rb.style.display = 'none';
+  }
+
   /* ---------- the page: overlay, touch buttons, menus ---------- */
   function css() {
     if (document.getElementById('akf-css')) return; var st = document.createElement('style'); st.id = 'akf-css';
@@ -602,7 +776,10 @@
       '#akf .akf-row{display:flex;flex-wrap:wrap;gap:8px}#akf button{min-height:48px;min-width:48px;padding:0 14px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #d4af37;background:#14233a;color:#f6efdc;cursor:pointer;font-family:inherit}' +
       '#akf button[aria-pressed=true]{background:#d4af37;color:#14233a}#akf button.go{background:#2f6b3a}#akf button:focus-visible{outline:3px solid #fff;outline-offset:2px}#akf .akf-how{font-size:14px;color:#d9cfb8;line-height:1.45}#akf details{margin:6px 0;font-size:14px;line-height:1.45;color:#e6dcc4}#akf summary{cursor:pointer;color:#f2c14e;font-weight:700;min-height:32px}' +
       '#akf .akf-pause{position:absolute;top:8px;right:10px;opacity:.85}' +
-      '#akf .akf-sr{position:absolute;left:-9999px}';
+      '#akf .akf-sr{position:absolute;left:-9999px}' +
+      '#akf .akf-rbar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(980px,98vw)}' +
+      '#akf .akf-rbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:104px;min-height:62px;padding:4px 10px;background:rgba(20,35,58,.92)}#akf .akf-rbar .w{font-size:17px}#akf .akf-rbar .k{font-size:12px;opacity:.75;font-weight:600}' +
+      '#akf .akf-rbar button.due{background:#2f6b3a;box-shadow:0 0 0 3px #ffd34d}#akf .akf-rbar button:active{background:#d4af37;color:#14233a}#akf dl.akf-words{margin:4px 0;columns:2 260px}#akf dl.akf-words dt{color:#f2c14e;font-weight:700}#akf dl.akf-words dd{margin:0 0 6px}';
     document.head.appendChild(st);
   }
   function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
@@ -614,12 +791,13 @@
     // v4.6 touch: the TouchKit thumbstick on the left (push down to crouch, flick up for the aú) and round buttons on the right
     var TK = window.TouchKit; ui.tk = [];
     if (TK) {
-      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ crouch · ▼◀▶ rolê · ▲ aú',
+      ui.stick = TK.stick(root, { area: { x0: 0, x1: 0.46, y0: 0.32, y1: 1 }, size: 150, label: 'Move', hint: 'Move · ▼ negativa · ▼◀▶ rolê · ▲ aú',
         onMove: function (x, y) { tdown.l = x < -0.35 ? 1 : 0; tdown.r = x > 0.35 ? 1 : 0; tdown.d = y < -0.5 ? 1 : 0; tdown.u = y > 0.62 ? 1 : 0; } });
       var bt = function (k, label, aria, size, right, bottom) { var b = TK.button(root, { label: label, aria: aria, size: size, right: right, bottom: bottom, onDown: function () { tdown[k] = 1; }, onUp: function () { tdown[k] = 0; } }); ui.tk.push(b); return b; };
       bt('k', 'Kick', 'Kick (martelo, ponteira, bênção; on the move: bênção; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada, meia lua de frente, chapa giratória; on the move: queixada; crouching: meia lua de compasso)', 88, 132, 14);
       bt('u', 'Aú', 'Cartwheel (aú; crouching: macaquinho)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: open the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
     }
+    rodaButtons();   // v5.4: the roda's word buttons
     ui.panel = el('div', { class: 'akf-panel' }); root.appendChild(ui.panel);
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', fit);
   }
@@ -640,13 +818,24 @@
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));
-      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch + move: Rolê, low under high throws. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch: Negativa, low under high throws. Crouch + move: Rolê. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé opens the roda and frees everyone around you. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
       p.appendChild(el('p', { class: 'akf-how' }, 'Best: ' + (P.best | 0) + ' stage' + ((P.best | 0) === 1 ? '' : 's') + ' cleared · high score ' + (P.hi | 0) + ' · freed, all time: ' + (P.freed | 0) + (P.wins ? ' · Babylon fell ' + P.wins + '×' : '')));
       var det = el('details'); det.appendChild(el('summary', {}, 'About capoeira and Babylon'));
       det.appendChild(el('p', {}, 'Capoeira is an Afro-Brazilian art that mixes fighting, dance, acrobatics and music. It was created by enslaved Africans in Brazil as a form of cultural and physical resistance. It is played in a circle, the roda, to the rhythm of the berimbau, a single-string bow. Every move grows out of the ginga, the rocking step. In 2014 UNESCO gave capoeira protected status as intangible cultural heritage.'));
       det.appendChild(el('p', {}, 'In Rastafari, Babylon is the name for a system of oppression. The Babylon in this game is made up: its guards and bosses wear chains too, and every one Ras Randy beats is set free.'));
       p.appendChild(det);
-      btn('Start', function () { startRun({ diff: menu.diff, stage: menu.stage }); showPanel(null); }, 'start', 'go'); btn('Close', close, 'close'); p.appendChild(row);
+      var wd = el('details'); wd.appendChild(el('summary', {}, 'Capoeira words and what they mean')); var dl = el('dl', { class: 'akf-words' });   // v5.4
+      WORD_ORDER.forEach(function (w) { dl.appendChild(el('dt', {}, WORDS[w][0])); dl.appendChild(el('dd', {}, WORDS[w][1])); }); wd.appendChild(dl); p.appendChild(wd);
+      if (P.roda && P.roda.done) p.appendChild(el('p', { class: 'akf-how' }, 'Roda with Ras Randy: best axé ' + (P.roda.best | 0) + '% ' + '★★★'.slice(0, P.roda.stars | 0)));
+      btn('Start', function () { startRun({ diff: menu.diff, stage: menu.stage }); showPanel(null); }, 'start', 'go'); btn('Play in the roda with Ras Randy', function () { P.diff = menu.diff; rodaStart(); showPanel(null); }, 'roda'); btn('Close', close, 'close'); p.appendChild(row);
+    } else if (kind === 'pause' && S.mode === 'roda') {   // v5.4
+      p.appendChild(el('h2', {}, 'Paused')); p.appendChild(el('p', { class: 'akf-sub' }, 'The roda with Ras Randy · axé ' + S.R.pts + ' of ' + S.R.max));
+      btn('Resume', togglePause, 'resume', 'go'); btn('Start the roda again', function () { rodaStart(); showPanel(null); }, 'restart'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+    } else if (kind === 'rodaEnd') {
+      var R = S.R, played = WORD_ORDER.filter(function (w) { return R.seen[w]; }).map(function (w) { return WORDS[w][0]; });
+      p.appendChild(el('h2', {}, 'Iê! ' + '★★★'.slice(0, R.stars))); p.appendChild(el('p', { class: 'akf-sub' }, 'Axé ' + R.pct + '%. ' + (R.stars === 3 ? 'Ras Randy: "Beautiful jogo! Real axé."' : R.stars === 2 ? 'Ras Randy: "Nice! Keep the ginga going and come play again."' : 'Ras Randy: "Good start. Every capoeirista starts right there."')));
+      if (played.length) p.appendChild(el('p', { class: 'akf-how' }, 'Words you played: ' + played.join(', ') + '.'));
+      btn('Play again', function () { rodaStart(); showPanel(null); }, 'again', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
     } else if (kind === 'pause') {
       p.appendChild(el('h2', {}, 'Paused')); p.appendChild(el('p', { class: 'akf-sub' }, 'Stage ' + S.stage + ' · ' + S.st.name + ' · score ' + S.score));
       btn('Resume', togglePause, 'resume', 'go'); btn('Restart stage', function () { S.paused = false; loadStage(S.stage); showPanel(null); }, 'restart'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
@@ -659,14 +848,15 @@
     }
     setTimeout(function () { var f = p.querySelector(focusSel || 'button.go') || p.querySelector('button'); if (f) f.focus(); }, 20);
   }
-  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), v = !!(on && touch && S); if (ui.stick) ui.stick.show(v); (ui.tk || []).forEach(function (b) { if (b.el !== ui.axe) b.show(v); }); if (!v && ui.axe) ui.axe.style.display = 'none'; }
-  function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion') return; S.paused = !S.paused; keys = {}; tdown = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
+  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), rd = !!(S && S.mode === 'roda'), v = !!(on && touch && S && !rd); if (ui.rb) ui.rb.style.display = on && rd ? 'flex' : 'none'; if (ui.stick) ui.stick.show(v); (ui.tk || []).forEach(function (b) { if (b.el !== ui.axe) b.show(v); }); if (!v && ui.axe) ui.axe.style.display = 'none'; }
+  function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion' || (S.mode === 'roda' && S.R.done)) return; S.paused = !S.paused; keys = {}; tdown = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
   function say(t) { if (ann) ann.textContent = t; }
   function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) { } }
   function onKey(e) {
     if (!isOpen()) return;
     if (e.type === 'keydown') {
       if (e.code === 'Escape' || e.code === 'KeyP') { if (S && S.phase !== 'over' && S.phase !== 'zion' && panel !== 'menu') togglePause(); else if (panel === 'menu' && e.code === 'Escape') close(); e.preventDefault(); e.stopPropagation(); return; }
+      if (S && S.mode === 'roda' && playing()) { if (RODA_KEY[e.code]) { if (!e.repeat) rodaInput(RODA_KEY[e.code]); e.preventDefault(); } e.stopPropagation(); return; }   // v5.4
       if (KEYS[e.code] && playing()) { keys[e.code] = true; e.preventDefault(); }
     } else keys[e.code] = false;
     e.stopPropagation();
@@ -687,12 +877,12 @@
 
   function open(o) {
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
-    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function close() { if (!root) return; cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
     _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on) { tdown[a] = on ? 1 : 0; }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
-      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
+      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();

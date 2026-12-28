@@ -27,9 +27,11 @@ story/office-koi-flag.js   # v4.0 KHPA Office: the koi pond and the Kanaka flag
 story/sea-view-drums.js    # v4.1 the Sea View drum circle (Puna) and the call-and-answer drum game
 story/lele-moa-stand.js    # v4.1 Lele Moa at Kīlauea: the arcade pavilion (the game is lele-moa.js)
 story/pahoa-kung-fu.js     # v4.4 Ras Randy's Capoeira (African Kung Fu until v5.3): the roda hall in Pāhoa (the game is african-kung-fu.js)
+story/golden-register-stand.js   # v5.4 the Golden Shot Bar register in Hilo: work a shift (the game is golden-register.js)
 story/lava-crack-gardens.js # v4.5 the new lava in Puna (lobes, cracks, ferns) and the crack gardens by Kaimū
 ui/watch-calendar.js       # v4.4 the watch (weekday and time) and the calendar card
 story/on-the-road.js       # v5.1 on the road: riding with Faith, the road test with the Road Inspector, the Kōkua Lift
 story/travel.js            # v5.2 no buses: rides from neighbors, Faith's lifted truck, driving between towns, raising the kauhale homes
+story/rooster-coach.js     # v5.4 the Rooster coach: cheers each step, notices when you seem lost (wrong way, wandering, stuck at the spot)
 systems/camera-director.js # v4.8 the camera director: spline glides, cloud travel, the arrival flight, wide looks, danger framing, push-ins, goal pans
 core/input-loop.js         # input, interaction, the frame loop, debug hooks (closes the closure)
