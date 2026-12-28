@@ -844,7 +844,7 @@
     <p><b>Chapter 2 · Ka Nalu.</b> Pull every albizia sapling so the manō move on from Honoliʻi, surf three sets and beat Sushi in the final heat, and ride Highway 11 up to Kīlauea.</p>
     <p>Along the way: history markers in every area, the Kula Mele games, KaRas treats, power-up clothes at Savy Studio, Master Mason turning big albizia into lumber, Mariell and Mahi's hula studio to build by the beach (and its hula ceremony), Palm Guard against coconut rhinoceros beetles at Kaimū, and Mamacita's Dramalani Chicken Run in Honokaʻa, where rainbow eggs buy power-ups, and Connor's Zippin' Up zipline across the gulch, where you try for a selfie with the falls. At Kīlauea, a Ko Hawaiʻi Pae ʻĀina helicopter flies you around the caldera; beat it on Hard for a bonus flight over ʻIolani Palace. On the west rim, the Pae ʻĀina Observatory tells how the islands of the archipelago formed.</p>
     <p id="t-controls">Keyboard: WASD to move, Space to jump, mouse to look, hold F to interact, H for a hint, B for your Bag. iPad: joystick to move, drag to look, hold <b>Act</b> to interact, tap <b>Jump</b>, <b>Hint</b> and <b>Bag</b>.</p>
-    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v5.5. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
+    <p>Your care earns Kanaka Coin (KC), an in-game currency only. Prototype v5.7. The maps are stylised and not to scale. Story scenes are fiction; documents come from the KHPA archive with their sources.</p>
     <div class="actions"><button id="start" class="btn alt">Begin</button></div>
     <p id="t-cloud" class="meta" role="status" hidden></p>
   </div>
@@ -23297,6 +23297,39 @@ function pwfRender() {
 })();
 var _setCrewTab56 = setCrewTab; setCrewTab = function (t) { _setCrewTab56(t); if (t === 'room') pwfRender(); };
 DEBUG_EXTRA.push({ CM: CM, cmMission: cmMission, cmProgress: cmProgress, cmAdd: cmAdd, cmGo: cmGo, pwfSteps: pwfSteps, pwfOpen: pwfOpen });
+
+/* ---- v5.7 invite links: "Copy invite link" sends a khpa.io link with the room code; opening it fills the code in ---- */
+// The link only fills in the code and opens the Crew Room. The parent's okay, the nickname and the Join tap stay the same.
+// It always points at khpa.io, so a link copied in a preview (where rooms can't go online) still works for friends.
+var JOIN_HOST = 'https://khpa.io/game/puna.html';
+function joinLink(code) { var N = roomNet(); return JOIN_HOST + '?room=' + (N ? N.show(code) : code); }
+function joinInvite(code) { return 'Join our crew in Explore the ʻĀina! Tap this link, then tap Join room: ' + joinLink(code) + '  (Room code ' + (roomNet() ? roomNet().show(code) : code) + ')'; }
+var joinWant = '';
+(function joinRead() {   // ?room=K7M-2QX in the address
+  try { var m = /[?&]room=([A-Za-z0-9-]{6,8})(?:&|$)/.exec(location.search || ''); if (m) joinWant = m[1]; } catch (e) {}
+})();
+function joinFill() {
+  var N = roomNet(), c = N && N.cleanCode(joinWant); joinWant = ''; if (!c) return;   // a code that isn't a real room code is ignored
+  var box = $('rm-code'); if (box) box.value = N.show(c);
+  openCrew('room');
+  roomMsg(room.allowed ? 'Your crew sent you room ' + N.show(c) + '. Tap Join room.' : 'Your crew sent you room ' + N.show(c) + '. A parent or guardian needs to say okay first.');
+  pwfRender();
+}
+FRAME_HOOKS.push(function () { if (joinWant && started && !cs && !blocked()) joinFill(); });
+(function joinBuild() {
+  var copy = $('rm-made-copy'); if (copy) {   // the grown-up's invite now carries a link (replaces the old text-only copy)
+    var fresh = copy.cloneNode ? copy.cloneNode(true) : null;
+    if (fresh && copy.parentNode && copy.parentNode.replaceChild) { copy.parentNode.replaceChild(fresh, copy); copy = fresh; }
+    copy.textContent = 'Copy invite link';
+    copy.addEventListener('click', function () { if (room.made) copyText(joinInvite(room.made), 'rm-msg', 'Copied! Paste it in a text to your crew.'); });
+  }
+  var leave = $('rm-leave'); if (leave && leave.parentNode) {   // anyone in a room can invite one more
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'rm-in-copy'; b.className = 'btn'; b.textContent = 'Copy invite link';
+    b.addEventListener('click', function () { if (room.on) copyText(joinInvite(room.code), 'rm-msg', 'Copied! Paste it in a text to your crew.'); });
+    leave.parentNode.insertBefore(b, leave);
+  }
+})();
+DEBUG_EXTRA.push({ joinLink: joinLink, joinInvite: joinInvite, joinFill: joinFill, joinWant: function () { return joinWant; } });
 /* Explore the ʻĀina · systems/camera-director.js (assembled into puna.js inside its closure by tools/assemble.py)
    v4.8 the camera director: spline glides into, between and out of story scenes; clouds and a route card instead of a black
    screen when you travel; the arrival flight; a wide look the first time you reach a place; closer framing near danger; a
