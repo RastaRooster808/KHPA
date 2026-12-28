@@ -63,7 +63,7 @@ if (A) {
   run('skip', () => { d.start({ diff: 'normal', stage: 2 }); step(0.7); tap('k'); check(!S().cine && S().phase === 'play', 'any button skips a scene', S().phase); });
   run('retry', () => { d.stage(2); check(!S().cine, 'a retry of the same stage skips its title', null); });
   run('boss and parafuso', () => {
-    d.start({ diff: 'normal', stage: 1 }); step(0.7); tap('k'); d.boss(); const s = S(); check(s.cine && s.cine.k === 'boss' && s.cine.line === d.NARR.boss.chainmaster, 'a boss gets an entrance scene with a line', s.cine && s.cine.k);
+    d.start({ diff: 'normal', stage: 1 }); step(0.7); tap('k'); d.boss(); const s = S(); check(s.cine && s.cine.k === 'boss' && s.cine.line.indexOf(d.NARR.boss.chainmaster) === 0 && /His plan: /.test(s.cine.line), 'a boss gets an entrance scene with a line and his plan (v5.9)', s.cine && s.cine.k);
     frame(); step(0.7); tap('s'); check(!s.cine && s.bossIn === 0, 'the boss scene can be skipped too', null);
     const b = s.boss[0], hp0 = b.hp; b.x = s.hero.x + 200; s.axe = 100; tap('x');
     check(s.cine && s.cine.k === 'axe' && s.cine.tgt === b && s.cap && s.cap.w === 'parafuso', 'full Axé starts the parafuso aimed at the boss, and names it', s.cine && s.cine.k);

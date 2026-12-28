@@ -417,9 +417,15 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   from their sides; a twin rages when his brother is freed); Jailer `cage`/`cage2` (`h.lock`: shake free); Baron `bribe` (steals
   up to 40 Axé) and `shield` (invulnerable until his two guards are freed); Fencer `wall`/`wall2` (blocks the way until kicked
   down). Kid-safe: nobody is hurt, the taunts are mild. The narrator's boss lines are darker.
+- Second bosses (from Solo's references, drawn in our own style): Senator Goldsmile after the Jailer (a made-up politician, not
+  anyone real: `redtape` ties you up, `promise`/`promise2` speech balloons, the `flipflop` pops up behind you; Babylon's own
+  made-up flag), the Bronze Emperor after the Baron (`drawEmperor`, a colossal bronze head: `stare` high or low, `decree`
+  tablets, `slam`, then `bow`, the only time he can be kicked), the Marble General after the Fencer (`command` two marble
+  soldiers, laurels, `legion` shield). `PLANS`: every boss's plan is said in his entrance ("His plan: ..."), on the banner with
+  the tip under it, and as a shout ("Solo: make their ruthless intentions clear").
 - Voices: the device's text-to-speech sounded robotic, so `save.voices` now starts off, and old saves are switched off once
   (`voicesV59`). Bag > Voices turns them back on; subtitles always show.
-- Tests: `t102.js` (23). Includes v5.8.
+- Tests: `t102.js` (39). Includes v5.8.
 
 ### v5.8: Two players in Ras Randy's Capoeira (Eugene) and the Capoeira crew mission
 - `game/african-kung-fu.js`: `open({ players: 2 })` or the menu's Players choice. Eugene (`who: 'eugene'`, rig scale 1.08, walk 210,

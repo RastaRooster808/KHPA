@@ -5,7 +5,10 @@
 // you in (crouch under it), the Overseer's steam vents hit only on the glowing spot, the Jailer's cage locks you until you shake
 // free, the Baron's gold steals Axé and his shield blocks hits until his guards are freed, the Fencer's wall blocks the way until
 // it is kicked down, the Twin Wardens rush from both sides; at half strength each boss gets angrier (a taunt, faster attacks); a
-// twin gets angry when his brother is freed; every boss and trick draws; the game's voices start off. Not covered: how it looks.
+// twin gets angry when his brother is freed; the Bronze Emperor (can only be kicked when he bows after a slam), the Marble General
+// (soldiers on command, a legion shield) and Senator Goldsmile (red tape, promises, the flip-flop) appear after the Baron, the
+// Fencer and the Jailer; every boss has a plain plan said in his entrance; every boss and trick draws; the voices start off.
+// Not covered: how it looks (see the preview).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const FILE = process.argv[2] || path.join(__dirname, '..', '..', 'game', 'african-kung-fu.js');
 const log = [], errs = []; const check = (c, k, v) => log.push([(c ? '' : 'FAILED ') + k, v]);
@@ -109,7 +112,42 @@ if (A) {
     check(b.rage && b.sp > sp0 && s.fx.some(f => f.k === 'say' && f.txt === d.SCHEME.overseer.mad), 'at half strength a boss gets angry, says so and moves faster', [b.rage, b.sp, sp0]);
     const s3 = fight(3); calm(s3); s3.boss[0].hp = 0; s3.boss[0].freed = 1.6; step(0.1); check(s3.boss[1].rage, 'a twin gets angry when his brother is freed', s3.boss[1].rage);
   });
-  run('draw', () => { [1, 2, 3, 4, 5, 6].forEach(n => { const s = fight(n); s.boss.forEach(b => b.rage = true); ['hook', 'vent', 'cage', 'bribe', 'wall', 'whirl'].forEach(k => { force(s.boss[0], k); step(0.7); for (let i = 0; i < 6; i++) frame(); }); }); check(true, 'every boss and trick draws', null); });
+  const clearBoss = (s) => { s.boss.forEach(b => { b.hp = 0; b.freed = 1.6; b.state = 'freed'; }); step(0.2); };
+  run('emperor', () => {
+    const s = fight(5); calm(s); clearBoss(s); const e = s.boss[0];
+    check(e && e.type === 'emperor' && s.phase === 'play', 'when the Baron falls, the Bronze Emperor rises (the stage goes on)', e && e.type);
+    s.bossIn = 0; e.cd = 0; const h = s.hero; h.x = e.x - (s.dir > 0 ? 70 : -70); h.face = e.x > h.x ? 1 : -1; const hp0 = e.hp;
+    d.press('k', 1); d.step(1 / 60, 1); d.press('k', 0); step(0.3); check(e.hp === hp0, 'floating high, he can\'t be kicked', hp0 - e.hp);
+    e.state = 'atk'; e.atk = 'slam'; e.t = 0; e.y = 10; h.hurtT = 9; step(0.6); check(e.state === 'bow', 'after a slam he bows low', e.state);
+    h.x = e.x - (s.dir > 0 ? 80 : -80); h.face = e.x > h.x ? 1 : -1; h.act = null; h.lock = 0; h.grabbed = []; const hp1 = e.hp; d.press('k', 1); d.step(1 / 60, 1); d.press('k', 0); step(0.3);
+    check(e.hp < hp1, 'and then he can be kicked', hp1 - e.hp);
+    e.state = 'atk'; e.atk = 'stare'; e.hiT = 'high'; e.t = 0; e.hitDone = false; h.hurtT = 0; h.hp = h.max; d.press('d', 1); step(0.1); d.press('d', 0); check(h.hp === h.max, 'crouch under his high stare', h.hp);
+    clearBoss(s); check(s.cleared && s.phase === 'clear', 'free him and the Tower is cleared', s.phase);
+  });
+  run('general', () => {
+    const s = fight(6); calm(s); clearBoss(s); const gnl = s.boss[0];
+    check(gnl && gnl.type === 'general', 'when the Fencer falls, the Marble General steps down', gnl && gnl.type);
+    s.bossIn = 0; s.foes = []; force(gnl, 'command'); step(0.7); check(s.foes.filter(o => o.marble && !o.freed).length === 2, 'he points and two marble soldiers march', s.foes.length);
+    s.foes = []; gnl.rage = true; force(gnl, 'legion'); step(0.7); check(gnl.shield && s.foes.filter(o => o.baronGuard).length === 3, 'in phase two his legion shields him', s.foes.length);
+  });
+  run('senator', () => {
+    const s = fight(4); calm(s); clearBoss(s); const sn = s.boss[0];
+    check(sn && sn.type === 'senator', 'when the Jailer falls, Senator Goldsmile steps out', sn && sn.type);
+    s.bossIn = 0; const h = s.hero; h.x = sn.x + (sn.face > 0 ? 260 : -260); sn.face = h.x > sn.x ? 1 : -1; h.hurtT = 0; force(sn, 'redtape'); step(1.4);
+    check(h.lock > 0 && h.lockKind === 'tape', 'his red tape ties you up', h.lock);
+    for (let i = 0; i < 12; i++) { d.press(i % 2 ? 'l' : 'r', 1); d.step(1 / 60, 1); d.press('l', 0); d.press('r', 0); d.step(1 / 60, 1); } check(!(h.lock > 0), 'shake to get free', h.lock);
+    calm(s); force(sn, 'promise'); step(0.7); check(s.shots.filter(q => q.kind === 'balloon').length === 2, 'he sends promises in speech balloons', s.shots.length);
+    s.shots = []; calm(s); sn.state = 'walk'; sn.cd = 0; const keep = Math.random; Math.random = () => 0.01; d.step(1 / 60, 1); Math.random = keep; step(0.65);
+    check(Math.sign(sn.x - h.x) === -h.face || (sn.x - h.x) * h.face < 0, 'the flip-flop: he pops up behind you', [Math.round(sn.x - h.x), h.face]);
+  });
+  run('plans', () => {
+    check(Object.keys(d.SCHEME).length === 9 && Object.keys(d.SCHEME).every(k => d.SCHEME[k].plan && d.SCHEME[k].plan.length > 20 && d.SCHEME[k].shout), 'all nine bosses have a plain, ruthless plan and a shout', Object.keys(d.SCHEME));
+    const s = fight(2); check(true, '', null); log.pop();
+    d.cine(true); d.start({ diff: 'normal', stage: 3 }); step(0.1); d.boss(); const c = S().cine; check(c && /His plan: Fence off the cane road/.test(c.line), 'the entrance scene says the plan out loud', c && c.line); d.cine(false);
+  });
+  run('draw', () => { [1, 2, 3, 4, 5, 6].forEach(n => { const s = fight(n); s.boss.forEach(b => b.rage = true); ['hook', 'vent', 'cage', 'bribe', 'wall', 'whirl'].forEach(k => { force(s.boss[0], k); step(0.7); for (let i = 0; i < 6; i++) frame(); });
+    if (n >= 4) { clearBoss(s); s.bossIn = 1; for (let i = 0; i < 6; i++) frame(); s.bossIn = 0; ['slam', 'stare', 'decree', 'command', 'legion', 'redtape', 'promise2', 'laurelHigh'].forEach(k => { const b = s.boss[0]; if (b.type === 'emperor') { b.state = 'tele'; b.atk = k === 'slam' || k === 'stare' || k === 'decree' ? k : 'stare'; b.t = 0; b.hiT = 'low'; b.tx = s.hero.x; } else force(b, k); step(0.9); for (let i = 0; i < 6; i++) frame(); }); } });
+    check(true, 'every boss and trick draws (the Emperor, the General and the Senator too)', null); });
   run('voices', () => { const src = fs.readFileSync(path.join(__dirname, '..', '..', 'game', 'src', 'core', 'daynight-save.js'), 'utf8'); check(/voices: false, voicesV59: true/.test(src) && /if \(!s0\.voicesV59\) save\.voices = false/.test(src), 'the game\'s voices start off (and are switched off once for old saves)', null); });
 }
 errs.forEach(e => log.push(['FAILED error', e]));

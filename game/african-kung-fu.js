@@ -74,6 +74,33 @@
       tip: 'Gold sack: crouch, or it steals your Axé.  Shield: free his guards first.', look: { coat: '#2a1830', trim: '#d4af37', pants: '#1c1020', eye: '#ff3a8a' } },
     fencer: { sig: 'wall', rage: 'wall2', taunt: ['This land? Sold!', 'Fences make money.', 'Private property! Keep out!'], mad: 'Fence it ALL in!',
       tip: 'Chain-link wall: break it with a kick or spin.  Fence: aú.  Posts: keep moving.', look: { coat: '#3a3a26', trim: '#e07a2a', pants: '#26261a', eye: '#ff5a2a' } } };
+  // v5.9 the Bronze Emperor (Solo's reference: a colossal bronze emperor's head): the power behind Babylon. When the Baron falls
+  // at the Tower, the giant head rises: it stares, it decrees, it slams. It can only be kicked when it bows low after a slam.
+  BOSS.emperor = { name: 'The Bronze Emperor', hp: 20, sc: 1, sp: 0, atk: [], gap: 1.5, coat: '#6a5638', tip: 'Stare: crouch under a high beam, aú over a low one.  Decrees: move.  When he bows after a slam: kick!' };
+  SCHEME.emperor = { sig: 'slam', rage: 'stare2', taunt: ['Kneel before Babylon.', 'I see everything.', 'All roads lead to me.', 'Babylon is forever.'], mad: 'Babylon is ETERNAL!', tip: BOSS.emperor.tip, look: { coat: '#6a5638', trim: '#b89a5a', pants: '#3a2e20', eye: '#ff3a2a' } };
+  // v5.9 the Marble General (Solo's second reference: a marble emperor-general, arm raised, commanding): when the Fencer falls in the
+  // new land, the statue steps down from its plinth. He points and his soldiers march; he throws marble laurels; in phase two he
+  // calls his legion and his cloak shields him until they're freed.
+  BOSS.general = { name: 'The Marble General', hp: 20, sc: 1.55, sp: 70, atk: ['laurelHigh', 'laurelLow', 'sweepLow', 'swingHigh'], gap: 1.4, coat: '#e4d8c0', tip: 'He points: soldiers march.  Laurels: crouch or aú.  Legion: free them to break his shield.' };
+  SCHEME.general = { sig: 'command', rage: 'legion', taunt: ['Soldiers, advance!', 'This land belongs to Babylon.', 'I command. You obey.', 'Stand in line!'], mad: 'Legion! To me!', tip: BOSS.general.tip, look: { coat: '#e4d8c0', trim: '#b8a888', pants: '#d8ccb2', eye: '#7ad0ff' } };
+  // v5.9 Senator Goldsmile (Solo's third idea: a modern politician): a made-up Babylon politician, not anyone real. Dark suit, red
+  // striped tie, a big practised smile, Babylon's own flag behind him. He's the one the Jailer works for: red tape that ties you
+  // up, promises that pop into nothing, and the flip-flop (he vanishes and pops up behind you).
+  BOSS.senator = { name: 'Senator Goldsmile', hp: 18, sc: 1.3, sp: 85, atk: ['swingHigh', 'sweepLow', 'promise'], gap: 1.35, coat: '#1e2230', tip: 'Red tape: crouch, or shake free.  Promises: kick them.  Flip-flop: he pops up behind you, turn around!' };
+  SCHEME.senator = { sig: 'redtape', rage: 'promise2', taunt: ['Trust me!', 'Vote for chains!', 'I promise... nothing.', 'Smile for the cameras!'], mad: 'No more Mister Nice Smile!', tip: BOSS.senator.tip, look: { coat: '#1e2230', trim: '#c8322a', pants: '#181b26', eye: '#ffd24a' } };
+  // v5.9 the plans (Solo: "make their ruthless intentions clear"): what each boss wants, said plainly in his entrance, on the
+  // banner and by him, so keiki know why he has to be stopped. Ruthless schemes, nobody hurt.
+  var PLANS = {
+    chainmaster: ['Chain up every drum in Pāhoa so the roda never plays again.', 'No more drums!'],
+    overseer: ['Melt down the people\'s tools and make everyone work his furnaces for nothing.', 'Work for free!'],
+    twins: ['Fence off the cane road and charge a toll to walk on your own land.', 'Pay the toll!'],
+    jailer: ['Lock up anyone who dances or sings, and throw away the keys.', 'No dancing!'],
+    senator: ['Sell the beaches, tax the water, and tie up anyone who complains in red tape.', 'Sold! Taxed! Signed!'],
+    baron: ['Buy every farm and spring on the island, then sell the water back by the cup.', 'All mine!'],
+    emperor: ['Rule the whole island forever: every road, every river, every heart.', 'Kneel!'],
+    fencer: ['Fence off the new lava land and sell it to the highest bidder.', 'Keep out!'],
+    general: ['March his legion onto the new land and claim it all for Babylon.', 'Claim it all!'] };
+  Object.keys(PLANS).forEach(function (k) { SCHEME[k].plan = PLANS[k][0]; SCHEME[k].shout = PLANS[k][1]; });
   Object.keys(SCHEME).forEach(function (k) { BOSS[k].tip = SCHEME[k].tip; });
   var MOVES = {
     martelo: { name: 'Martelo', dur: 0.26, on: [0.06, 0.17], reach: 78, hi: ['high', 'mid'], dmg: 1, knock: 50 },
@@ -216,6 +243,7 @@
       if (o.freed || a.hits[o.id]) return; var dx = o.x - h.x, side = dx * h.face;
       if (!m.both && side < -12) return; if (Math.abs(dx) > m.reach + (o.w || 30) / 2 * (o.sc || 1)) return;
       var zs = zonesOf(o); if (!m.hi.some(function (z) { return zs.indexOf(z) >= 0; })) return;
+      if (o.boss && o.type === 'emperor' && o.state !== 'bow') { a.hits[o.id] = 1; if (Math.abs(o.x - h.x) < 140) pop(o.x, 230, 'Too high! Wait for him to bow.', '#d9cfb8'); return; }   // v5.9 the Emperor only comes in reach when he bows
       if (o.boss && o.shield) { a.hits[o.id] = 1; pop(o.x, 170, 'Shielded!', '#d4af37'); sfx('brk'); return; }   // v5.9 free his guards first
       if (o.boss && o.state === 'charge' && a.mv !== 'armada' && a.mv !== 'compasso' && a.mv !== 'chapa') return;   // only a spin stops a charge (v5.3: the chapa giratória too)
       a.hits[o.id] = 1; var beat = onBeat(), dmg = m.dmg + (beat ? 1 : 0);
@@ -225,7 +253,7 @@
       if (h.grabbed.indexOf(o) >= 0) h.grabbed.splice(h.grabbed.indexOf(o), 1);
     });
     S.shots.forEach(function (s) {
-      if (s.dead || !s.breakable && s.kind !== 'wheel' && s.kind !== 'bola' && s.kind !== 'key' && s.kind !== 'coin' && s.kind !== 'shackle' && s.kind !== 'fence') return;
+      if (s.dead || !s.breakable && s.kind !== 'wheel' && s.kind !== 'bola' && s.kind !== 'key' && s.kind !== 'coin' && s.kind !== 'laurel' && s.kind !== 'shackle' && s.kind !== 'fence') return;
       var dx = s.x - h.x; if (!m.both && dx * h.face < -10) return; if (Math.abs(dx) > m.reach + s.r) return;
       if (m.hi.indexOf(s.h) < 0) return; s.dead = true; S.score += 50 * S.round; S.axe = Math.min(100, S.axe + 4); pop(s.x, 110, '+50', '#cfe'); sfx('brk');
       for (var i = 0; i < 4; i++) S.fx.push({ k: 'link', x: s.x, y: (s.y || 20), vx: rnd(-160, 160), vy: rnd(150, 400), t: 0.9, r: Math.random() * 6 });
@@ -332,9 +360,12 @@
       if (s.kind === 'vent') {   // v5.9 a glowing spot, then a column of steam
         if (s.warn > 0) { s.warn -= dt; return; } s.t += dt; if (s.t > 0.55) { s.dead = true; return; }
         if (Math.abs(s.x - h.x) < s.r && hurtHero(9, s.x, 'Steam from a vent hit ' + heroName(h) + '. Step off the glowing spot.')) s.hitOnce = true; return; }
+      if (s.kind === 'balloon') { s.bob = (s.bob || 0) + dt * 4; s.y += Math.sin(s.bob) * 12 * dt; }
+      if (s.kind === 'tablet') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.8 * dt; s.y -= s.vy * dt; if (s.y <= 0) { s.dead = true; sfx('brk'); for (var ti = 0; ti < 3; ti++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); return; }
+        if (Math.abs(s.x - h.x) < s.r + 6 && s.y < heroBand(h)[1] && hurtHero(9, s.x, 'A bronze decree fell on ' + heroName(h) + '.')) s.dead = true; return; }
       if (s.kind === 'cage') {   // a cage drops on the shadow; caught, you shake free
         if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * dt; s.y -= s.vy * dt;
-        if (s.y <= 0) { s.y = 0; s.dead = true; sfx('brk'); if (Math.abs(s.x - h.x) < s.r && !h.down && !(h.air && h.y > 60)) { h.lock = 1.6; h.shakes = 0; hurtHero(6, s.x, heroName(h) + ' is caged! Shake ◀ ▶ to get out.'); h.hurtT = 0; h.lock = 1.6; } } return; }
+        if (s.y <= 0) { s.y = 0; s.dead = true; sfx('brk'); if (Math.abs(s.x - h.x) < s.r && !h.down && !(h.air && h.y > 60)) { h.lock = 1.6; h.lockKind = 'cage'; h.shakes = 0; hurtHero(6, s.x, heroName(h) + ' is caged! Shake ◀ ▶ to get out.'); h.hurtT = 0; h.lock = 1.6; } } return; }
       if (s.kind === 'wall') {   // slides out, then stands in the way until it is kicked down
         s.t += dt; if (s.t > 0.45) s.vx = 0; s.life -= dt; if (s.life <= 0) { s.dead = true; return; } s.x += s.vx * dt;
         if (s.vx && Math.abs(s.x - h.x) < s.r + 10 && !(h.air && h.y > 50)) { if (hurtHero(8, s.x, 'A chain-link wall slid into ' + heroName(h) + '.')) s.vx = 0; }
@@ -348,9 +379,11 @@
       s.x += s.vx * dt; s.spin = (s.spin || 0) + dt * 12;
       if (s.x < S.cam - 200 || s.x > S.cam + W + 200) { s.dead = true; return; }
       if (s.kind === 'hook' && Math.abs(s.x - s.x0) > 520) { s.dead = true; return; }
+      if (s.kind === 'tape' && Math.abs(s.x - s.x0) > 560) { s.dead = true; return; }
+      if (s.kind === 'tape' && Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, 'high')) { if (hurtHero(5, s.x, 'Red tape tied up ' + heroName(h) + '! Shake ◀ ▶ to get free.')) { s.dead = true; h.hurtT = 0; h.lock = 1.4; h.lockKind = 'tape'; } return; }
       if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h) && s.kind === 'hook') { var hb = S.boss.filter(function (q) { return q.id === s.from; })[0]; if (hurtHero(6, s.x, 'The chain hook yanked ' + heroName(h) + ' in. Crouch under it.')) { s.dead = true; if (hb) { h.x = hb.x + hb.face * 70; pop(h.x, 150, 'Yanked!', '#ff5a3a'); } } return; }
       if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h) && s.kind === 'bag') { if (hurtHero(5, s.x, 'The Baron threw gold at ' + heroName(h) + '.')) { s.dead = true; var lost = Math.min(S.axe, 40); S.axe -= lost; pop(h.x, 160, lost ? 'Bribed! Axé −' + Math.round(lost) : 'Bribed!', '#d4af37'); } return; }
-      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10, fence: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit ' + heroName(h) + '.', wheel: 'An iron wheel hit ' + heroName(h) + '.' }[s.kind])) s.dead = true; }
+      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10, fence: 10, laurel: 9, balloon: 5 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit ' + heroName(h) + '.', wheel: 'An iron wheel hit ' + heroName(h) + '.' }[s.kind])) s.dead = true; }
     }
   }
 
@@ -359,7 +392,7 @@
     var bt = S.st.boss, B = BOSS[bt], x = S.dir > 0 ? S.len - 120 : 120, n = B.name;
     var mk = function (dx, sub) { var b = { id: S.uid++, boss: true, type: bt, sub: sub || 0, x: x + dx, y: 0, face: -S.dir, hp: B.hp + (S.round - 1) * 4, max: B.hp + (S.round - 1) * 4, sc: B.sc, w: 40, state: 'walk', t: 0, cd: 1.4, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : S.diff.foe < 1 ? 0.9 : 1), skin: SKIN_FREE[(Math.random() * 6) | 0], shirt: SHIRT_FREE[(Math.random() * 6) | 0], ph: 0, summoned: false }; S.boss.push(b); return b; };
     if (B.atk && bt === 'twins') { mk(0, 0); mk(-S.dir * -0, 1).x = S.dir > 0 ? S.len - W + 60 : W - 60; } else mk(0);
-    S.bossName = n; S.bossIn = 2.2; sfx('boss'); say(n + '!'); cine('boss', { line: NARR.boss[bt] || n + '!' });   // v5.5
+    S.bossName = n; S.bossIn = 2.2; sfx('boss'); say(n + '!'); cine('boss', { line: (NARR.boss[bt] || n + '!') + (SCHEME[bt] ? ' His plan: ' + SCHEME[bt].plan : '') }); if (SCHEME[bt]) S.boss.forEach(function (q) { bossSay(q, SCHEME[bt].shout); });   // v5.5
   }
   function bossAttack(b) {
     var B = BOSS[b.type], list = B.atk.slice(), h = S.hero;
@@ -367,15 +400,80 @@
     if (b.type === 'baron') { if (b.hp > b.max / 2 || b.summoned) list = list.filter(function (k) { return k !== 'summon'; }); }
     var SC = SCHEME[b.type]; if (SC) { list.push(SC.sig, SC.sig); if (b.rage) list.push(SC.rage, SC.rage, SC.sig); }   // v5.9 the signature trick, more in phase two
     if (b.type === 'baron' && (b.shield || !b.rage || b.shielded)) list = list.filter(function (k) { return k !== 'shield'; });
+    if (b.type === 'general') { var live = S.foes.filter(function (o) { return !o.freed; }).length; if (live >= 3) list = list.filter(function (k) { return k !== 'command' && k !== 'legion'; }); if (b.shield) list = list.filter(function (k) { return k !== 'legion'; }); }
     if (b.type === 'twins' && S.boss.filter(function (q) { return !q.freed; }).length < 2) list = list.filter(function (k) { return k !== 'pincer'; });
     var k = list[(Math.random() * list.length) | 0], ad = Math.abs(h.x - b.x);
-    if (SC && Math.random() < 0.3) bossSay(b, SC.taunt[(Math.random() * SC.taunt.length) | 0]);
-    if ((k === 'swingHigh' || k === 'sweepLow' || k === 'baton' || k === 'keyring') && ad > 200) k = b.type === 'overseer' ? 'weight' : b.type === 'jailer' ? 'keys' : b.type === 'baron' ? (Math.random() < 0.5 ? 'coinsHigh' : 'coinsLow') : k;
+    if (SC && Math.random() < 0.3) bossSay(b, Math.random() < 0.3 && SC.shout ? SC.shout : SC.taunt[(Math.random() * SC.taunt.length) | 0]);
+    if ((k === 'swingHigh' || k === 'sweepLow' || k === 'baton' || k === 'keyring') && ad > 200) k = b.type === 'overseer' ? 'weight' : b.type === 'jailer' ? 'keys' : b.type === 'baron' ? (Math.random() < 0.5 ? 'coinsHigh' : 'coinsLow') : b.type === 'general' ? (Math.random() < 0.5 ? 'laurelHigh' : 'laurelLow') : k;
     if (k === 'pincer') { bossAttackForce(b, 'pincer'); return; }   // both twins rush from their sides
+    if (k === 'command' || k === 'legion' || k === 'promise2') { b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }
+    if (b.type === 'senator' && Math.random() < (b.rage ? 0.35 : 0.2)) { b.atk = 'flipflop'; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }   // the flip-flop
     if (k === 'whirl' || k === 'vent2' || k === 'cage2' || k === 'wall2') { b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }
     b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false;
   }
   function bossAttackForce(b, k) { var h = S.hero; if (k === 'pincer') { S.boss.forEach(function (q) { if (q.freed) return; q.atk = 'charge'; q.state = 'tele'; q.t = 0; q.hitDone = false; q.face = h.x >= q.x ? 1 : -1; q.tgt = h; }); bossSay(b, 'Pincer!'); } }   // the Twin Wardens' pincer
+  function spawnEmperor() {
+    S.emperor = true; S.boss.forEach(function (b) { b.freed = 1.6; b.state = 'freed'; S.foes.push(b); b.boss = false; b.kind = 'guard'; });   // the freed Baron dances off with the others
+    var x = S.dir > 0 ? S.len - 220 : 220, B = BOSS.emperor, hp = B.hp + (S.round - 1) * 5;
+    S.boss = [{ id: S.uid++, boss: true, type: 'emperor', x: x, y: 150, face: -S.dir, hp: hp, max: hp, sc: 1, w: 120, state: 'float', t: 0, cd: 2.2, stun: 0, flash: 0, sp: 0, ph: 0, low: 0, skin: '#8d5a3b', shirt: '#2f8a4a' }];
+    S.bossName = B.name; S.bossIn = 2.2; sfx('boss'); say('The Bronze Emperor rises behind the Tower!'); if (!reduce) S.shake = 0.5;
+    cine('boss', { line: NARR.boss.emperor + ' His plan: ' + SCHEME.emperor.plan }); bossSay(S.boss[0], SCHEME.emperor.shout);
+  }
+  function spawnSenator() {
+    S.senator = true; S.boss.forEach(function (b) { b.freed = 1.6; b.state = 'freed'; S.foes.push(b); b.boss = false; b.kind = 'guard'; });
+    var B = BOSS.senator, hp = B.hp + (S.round - 1) * 5, x = S.dir > 0 ? S.len - 150 : 150;
+    S.boss = [{ id: S.uid++, boss: true, type: 'senator', x: x, y: 0, face: -S.dir, hp: hp, max: hp, sc: B.sc, w: 40, state: 'walk', t: 0, cd: 1.4, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : 1), ph: 0, skin: '#c48e64', shirt: '#2a6ab0' }];
+    S.flagX = x + S.dir * 70; S.bossName = B.name; S.bossIn = 2.2; sfx('boss'); say('Senator Goldsmile steps out from behind the Jail!'); if (!reduce) S.shake = 0.3;
+    cine('boss', { line: NARR.boss.senator + ' His plan: ' + SCHEME.senator.plan }); bossSay(S.boss[0], SCHEME.senator.shout);
+  }
+  function spawnGeneral() {
+    S.general = true; S.boss.forEach(function (b) { b.freed = 1.6; b.state = 'freed'; S.foes.push(b); b.boss = false; b.kind = 'guard'; });
+    var B = BOSS.general, hp = B.hp + (S.round - 1) * 5, x = S.dir > 0 ? S.len - 140 : 140;
+    S.boss = [{ id: S.uid++, boss: true, type: 'general', x: x, y: 0, face: -S.dir, hp: hp, max: hp, sc: B.sc, w: 44, state: 'walk', t: 0, cd: 1.6, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : 1), ph: 0, skin: '#8d5a3b', shirt: '#2f8a4a' }];
+    S.bossName = B.name; S.bossIn = 2.2; sfx('boss'); say('The Marble General steps down from his plinth!'); if (!reduce) S.shake = 0.4;
+    cine('boss', { line: NARR.boss.general + ' His plan: ' + SCHEME.general.plan }); bossSay(S.boss[0], SCHEME.general.shout);
+  }
+  function updEmperor(b, dt, h) {   // floats high; stares, decrees and slams; bows low (and can be kicked) after a slam
+    var SC = SCHEME.emperor, gap = (b.rage ? 0.65 : 1) / S.diff.foe, home = S.dir > 0 ? S.len - 220 : 220;
+    if (b.state === 'float') { b.y += (150 + Math.sin(b.ph) * 12 - b.y) * Math.min(1, dt * 3); b.x += (home + Math.sin(b.ph * 0.6) * 60 - b.x) * Math.min(1, dt * 1.5); b.face = h.x >= b.x ? 1 : -1;
+      b.cd -= dt; if (b.cd <= 0 && S.bossIn <= 0) { var list = ['stare', 'decree', 'slam', 'slam']; if (b.rage) list.push('stare2', 'decree2'); b.atk = list[(Math.random() * list.length) | 0]; b.state = 'tele'; b.t = 0; b.hiT = Math.random() < 0.5 ? 'high' : 'low'; b.tx = h.x; if (Math.random() < 0.35) bossSay(b, SC.taunt[(Math.random() * SC.taunt.length) | 0]); } return; }
+    if (b.state === 'tele') { if (b.atk === 'slam') b.x += (b.tx - b.x) * Math.min(1, dt * 2.5);
+      if (b.t >= (b.atk === 'slam' ? 0.9 : 0.8)) { b.state = 'atk'; b.t = 0; b.hitDone = false;
+        if (b.atk === 'decree' || b.atk === 'decree2') { var xs = b.atk === 'decree2' ? [h.x - 140, h.x, h.x + 140] : [h.x - 90, h.x + 90]; xs.forEach(function (x2) { S.shots.push({ kind: 'tablet', x: x2, y: 560, vx: 0, vy: 0, h: 'high', r: 22, warn: 0.7 }); }); bossSay(b, 'By my decree!'); } }
+      return; }
+    if (b.state === 'atk') {
+      if ((b.atk === 'stare' || b.atk === 'stare2') && !b.hitDone && b.t > 0.05) { b.hitDone = true; var band2 = b.hiT;   // the stare: a beam across the floor, high or low
+        S.heroes.forEach(function (q) { if (q.down) return; S.hero = q; if (bandHit(heroBand(q), band2)) hurtHero(10, b.x, 'The Bronze Emperor\'s stare hit ' + heroName(q) + '. ' + (band2 === 'high' ? 'Crouch under it.' : 'Aú over it.')); }); S.hero = h; sfx('hit'); }
+      if (b.atk === 'stare2' && b.t > 0.5 && !b.hit2) { b.hit2 = true; b.hiT = b.hiT === 'high' ? 'low' : 'high'; var band3 = b.hiT; S.heroes.forEach(function (q) { if (q.down) return; S.hero = q; if (bandHit(heroBand(q), band3)) hurtHero(10, b.x, 'A second stare!'); }); S.hero = h; }
+      if (b.atk === 'slam') { b.y = Math.max(0, b.y - dt * 900); if (b.y <= 0 && !b.hitDone) { b.hitDone = true; if (!reduce) S.shake = 0.45; sfx('hit'); [-1, 1].forEach(function (sd) { S.shots.push({ kind: 'wave', x: b.x + sd * 70, y: 10, vx: sd * 380, h: 'low', r: 18, t: 0 }); });
+          S.heroes.forEach(function (q) { if (!q.down && Math.abs(q.x - b.x) < 75 && !(q.air && q.y > 90)) { S.hero = q; hurtHero(14, b.x, 'The Bronze Emperor slammed down on ' + heroName(q) + '.'); } }); S.hero = h;
+          b.low = 1.8; pop(b.x, 200, 'He bows! Kick him!', '#9fe870'); } }
+      var dur = b.atk === 'slam' ? 0.5 : b.atk === 'stare2' ? 0.9 : 0.55;
+      if (b.t > dur) { b.state = b.atk === 'slam' ? 'bow' : 'float'; b.hit2 = false; b.t = 0; b.cd = (1.3 + Math.random() * 0.6) * gap; } return; }
+    if (b.state === 'bow') { b.y = 0; b.low -= dt; if (b.low <= 0) { b.state = 'float'; b.cd = (1.0 + Math.random() * 0.5) * gap; } }
+  }
+  function drawEmperor(o) {   // a colossal bronze emperor's head, our own drawing: stiff curled fringe, heavy brow, staring eyes
+    var free = o.freed, x = o.x - S.cam, base = FLOOR - (o.y || 0), sc = 1.15, t = S ? S.t : 0;
+    g.save(); g.translate(x, base); g.scale(sc, sc);
+    var gr = g.createLinearGradient(-70, -230, 70, 0); gr.addColorStop(0, free ? '#7a8a5a' : '#8a7350'); gr.addColorStop(1, free ? '#4a5a34' : '#4a3a26'); g.fillStyle = o.flash > 0 ? '#e8d8b0' : gr;
+    g.beginPath(); g.moveTo(-30, 0); g.lineTo(-36, -60); g.quadraticCurveTo(-72, -100, -66, -170); g.quadraticCurveTo(-60, -232, 0, -236); g.quadraticCurveTo(60, -232, 66, -170); g.quadraticCurveTo(72, -100, 36, -60); g.lineTo(30, 0); g.closePath(); g.fill();   // the head and the broken neck
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-30, -8, 60, 8);
+    g.fillStyle = free ? '#5a6a3e' : '#5e4c32'; for (var r = 0; r < 11; r++) { g.beginPath(); g.arc(-56 + r * 11.2, -186 + Math.abs(r - 5) * 1.6, 8, 0, 7); g.fill(); }   // the stiff curled fringe
+    for (var r2 = 0; r2 < 8; r2++) { g.beginPath(); g.arc(-40 + r2 * 11.4, -214, 9, 0, 7); g.fill(); }
+    for (var sd = -1; sd <= 1; sd += 2) for (var c = 0; c < 6; c++) { g.beginPath(); g.arc(sd * (62 - c * 0.5), -170 + c * 13, 6, 0, 7); g.fill(); }   // curls down the sides
+    g.strokeStyle = 'rgba(30,20,10,.55)'; g.lineWidth = 4; g.beginPath(); g.moveTo(-44, -158); g.quadraticCurveTo(-24, -168, -6, -156); g.moveTo(6, -156); g.quadraticCurveTo(24, -168, 44, -158); g.stroke();   // the heavy brow
+    var angry = !free && (o.rage || o.state === 'tele'), stare = o.state === 'atk' && (o.atk === 'stare' || o.atk === 'stare2');
+    [-24, 24].forEach(function (ex) {
+      if (free) { g.strokeStyle = 'rgba(30,20,10,.7)'; g.lineWidth = 3; g.beginPath(); g.arc(ex, -140, 10, 0.2, Math.PI - 0.2); g.stroke(); return; }   // eyes closed, at peace
+      g.fillStyle = '#c8b890'; g.beginPath(); g.ellipse(ex, -140, 15, 10, 0, 0, 7); g.fill();
+      g.save(); if (angry || stare) { g.shadowColor = '#ff3a2a'; g.shadowBlur = stare ? 24 : 12; } g.fillStyle = angry || stare ? '#ff3a2a' : '#4a3a26'; g.beginPath(); g.arc(ex + (o.face || -1) * 2, -140, 6, 0, 7); g.fill(); g.restore(); });
+    g.strokeStyle = 'rgba(30,20,10,.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -136); g.lineTo(-6, -104); g.lineTo(6, -100); g.stroke();   // the nose
+    g.beginPath(); if (free) { g.arc(0, -84, 12, 0.2, Math.PI - 0.2); } else { g.moveTo(-13, -80); g.lineTo(13, -80); } g.stroke();   // the mouth: a flat line, a smile once free
+    if (free) { [[-40, -200], [-10, -222], [26, -210], [48, -186]].forEach(function (f, i) { g.fillStyle = ['#ff8fb1', '#ffd34d', '#ffffff', '#ff8fb1'][i]; for (var pt = 0; pt < 5; pt++) { var a = pt / 5 * 6.28; g.beginPath(); g.arc(f[0] + Math.cos(a) * 5, f[1] + Math.sin(a) * 5, 3.4, 0, 7); g.fill(); } g.fillStyle = '#d4af37'; g.beginPath(); g.arc(f[0], f[1], 2.6, 0, 7); g.fill(); }); }   // flowers grow on him
+    g.restore();
+    if (stare && !free) { var hy = o.hiT === 'high' ? FLOOR - 104 : FLOOR - 22; g.save(); g.strokeStyle = 'rgba(255,60,40,' + (0.5 + 0.3 * Math.sin(t * 40)) + ')'; g.lineWidth = 10; g.shadowColor = '#ff3a2a'; g.shadowBlur = 16; g.beginPath(); g.moveTo(0, hy); g.lineTo(960, hy); g.stroke(); g.restore(); }   // the stare
+    if (o.state === 'tele' && !free) { g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(o.atk === 'slam' ? '▼ SLAM ▼' : o.atk.indexOf('stare') === 0 ? (o.hiT === 'high' ? 'STARE: high' : 'STARE: low') : 'DECREE', x, base - 280); if (o.atk === 'slam') { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(o.tx - S.cam, FLOOR + 6, 70, 10, 0, 0, 7); g.fill(); } }
+  }
   function bossSay(b, txt) { S.fx = S.fx.filter(function (f) { return !(f.k === 'say' && f.id === b.id); }); S.fx.push({ k: 'say', id: b.id, txt: txt, t: 2.2 }); }
   function gapOf(b) { return (b.rage ? 0.7 : 1) / S.diff.foe; }
   function updateBoss(dt) {
@@ -384,10 +482,11 @@
       var h = b.state === 'walk' || !b.tgt ? (b.tgt = nearHero(b.x)) : b.tgt; S.hero = h;   // v5.8 a boss picks the nearer player for each attack
       b.t += dt; b.flash = Math.max(0, b.flash - dt); b.ph += dt * 5;
       if (b.freed) { b.freed = Math.max(0.01, b.freed - dt * 0.4); return; }
+      if (b.type === 'emperor') { if (!b.rage && b.hp <= b.max / 2) { b.rage = true; b.flash = 0.4; bossSay(b, SCHEME.emperor.mad); if (!reduce) S.shake = 0.4; sfx('boss'); pop(b.x, 260, 'Babylon rage!', '#ff5a3a'); } updEmperor(b, dt, h); return; }
       var SCb = SCHEME[b.type];
       if (SCb && !b.rage && (b.hp <= b.max / 2 || (b.type === 'twins' && S.boss.some(function (q) { return q !== b && q.freed; })))) {   // v5.9 phase two: angrier, faster, nastier
         b.rage = true; b.sp *= 1.25; b.flash = 0.4; bossSay(b, SCb.mad); if (!reduce) S.shake = 0.3; sfx('boss'); pop(b.x, 220, 'Babylon rage!', '#ff5a3a'); say(BOSS[b.type].name + ' gets angry: ' + SCb.mad); }
-      if (b.shield && !S.foes.some(function (o) { return o.baronGuard && !o.freed; })) { b.shield = false; pop(b.x, 200, 'Shield down!', '#9fe870'); bossSay(b, 'My guards! My gold!'); }
+      if (b.shield && !S.foes.some(function (o) { return o.baronGuard && !o.freed; })) { b.shield = false; pop(b.x, 200, 'Shield down!', '#9fe870'); bossSay(b, b.type === 'general' ? 'My legion... free?' : 'My guards! My gold!'); }
       if (b.stun > 0) { b.stun -= dt; return; }
       var dx = h.x - b.x, ad = Math.abs(dx), B = BOSS[b.type];
       if (b.state === 'walk') { b.face = dx >= 0 ? 1 : -1; var pref = b.type === 'baron' ? 125 : 95; if (ad > pref) b.x += b.face * b.sp * dt; else if (ad < 70) b.x -= b.face * b.sp * 0.5 * dt;
@@ -404,6 +503,9 @@
         if (b.t > (b.atk === 'whirl' ? 0.6 : 0.45)) { b.state = 'walk'; b.hit2 = false; b.cd = (B.gap + Math.random() * 0.6) * gapOf(b); } }
     });
     S.hero = S.heroes[0];
+    if (S.st.boss === 'jailer' && !S.senator && S.boss.length && S.boss.every(function (b) { return b.freed; })) spawnSenator();   // v5.9 the man the Jailer works for
+    if (S.st.boss === 'fencer' && !S.general && S.boss.length && S.boss.every(function (b) { return b.freed; })) spawnGeneral();   // v5.9 the statue steps down
+    if (S.st.boss === 'baron' && !S.emperor && S.boss.length && S.boss.every(function (b) { return b.freed; })) spawnEmperor();   // v5.9 the head rises behind the Baron
     if (S.boss.length && S.boss.every(function (b) { return b.freed; }) && !S.cleared) { S.cleared = true; S.phase = 'clear'; S.t = 0; stageClear(); }
   }
   function fireBoss(b) {
@@ -419,6 +521,12 @@
     if (k === 'hook') { S.shots.push({ kind: 'hook', x: b.x + b.face * 30, y: 104, vx: b.face * 430, h: 'high', r: 14, from: b.id, x0: b.x + b.face * 30 }); bossSay(b, 'Come here!'); }
     if (k === 'vent' || k === 'vent2') { var xs = k === 'vent2' ? [h.x, h.x - 130, h.x + 130] : [h.x]; xs.forEach(function (vx2) { S.shots.push({ kind: 'vent', x: vx2, y: 0, vx: 0, h: 'all', r: 30, warn: 0.85, t: 0 }); }); if (!reduce) S.shake = 0.15; }
     if (k === 'cage' || k === 'cage2') { var cx = k === 'cage2' ? [h.x, h.x + (Math.random() < 0.5 ? -110 : 110)] : [h.x]; cx.forEach(function (x2) { S.shots.push({ kind: 'cage', x: x2, y: 300, vy: 0, vx: 0, h: 'high', r: 30, warn: 0.75 }); }); bossSay(b, 'Lock him up!'); }
+    if (k === 'redtape') { S.shots.push({ kind: 'tape', x: b.x + b.face * 30, y: 104, vx: b.face * 360, h: 'high', r: 16, x0: b.x }); bossSay(b, 'Paperwork!'); }
+    if (k === 'promise' || k === 'promise2') { (k === 'promise2' ? [104, 60, 22] : [104, 22]).forEach(function (yy, i) { S.shots.push({ kind: 'balloon', x: b.x + b.face * 40, y: yy, vx: b.face * (150 + i * 30), h: yy > 88 ? 'high' : yy > 42 ? 'mid' : 'low', r: 18, breakable: true, word: ['Promise!', 'Trust me!', 'Free stuff!'][i % 3] }); }); bossSay(b, 'I promise!'); }
+    if (k === 'flipflop') { var tx2 = h.x - h.face * 90; for (var cf = 0; cf < 10; cf++) S.fx.push({ k: 'link', x: b.x, y: 60 + Math.random() * 80, vx: rnd(-200, 200), vy: rnd(200, 420), t: 0.8, r: Math.random() * 6 }); b.x = Math.max(40, Math.min(S.len - 40, tx2)); b.face = h.x >= b.x ? 1 : -1; b.atk = 'swingHigh'; b.state = 'tele'; b.t = 0.3; b.hitDone = false; bossSay(b, 'Flip-flop!'); pop(b.x, 200, 'Behind you!', '#ffd24a'); return; }
+    if (k === 'command') { [0, 1].forEach(function (i) { var o = spawnFoe('guard', -b.face); o.x = b.x - b.face * (60 + i * 50); o.marble = true; }); bossSay(b, 'Soldiers, advance!'); say('The Marble General points: his soldiers march.'); }
+    if (k === 'legion') { b.shield = true; [0, 1, 2].forEach(function (i) { var o = spawnFoe('guard', i % 2 ? 1 : -1); o.baronGuard = true; o.marble = true; }); say('The Marble General calls his legion. His cloak shields him until they are free.'); }
+    if (k === 'laurelHigh' || k === 'laurelLow') S.shots.push({ kind: 'laurel', x: b.x + b.face * 30, y: k === 'laurelHigh' ? 108 : 22, vx: b.face * sp * 1.05, h: k === 'laurelHigh' ? 'high' : 'low', r: 15, spin: 0 });
     if (k === 'bribe') { S.shots.push({ kind: 'bag', x: b.x + b.face * 30, y: 104, vx: b.face * sp * 0.9, h: 'high', r: 15, spin: 0 }); }
     if (k === 'shield') { b.shield = true; b.shielded = true; [1, -1].forEach(function (sd) { var o = spawnFoe('guard', sd); o.baronGuard = true; }); say('The Baron hides behind his guards. Free them to break his shield.'); }
     if (k === 'wall' || k === 'wall2') { (k === 'wall2' ? [1, 0.55] : [1]).forEach(function (m2) { S.shots.push({ kind: 'wall', x: b.x + b.face * 40, y: 0, vx: b.face * 520 * m2, h: 'mid', r: 22, breakable: true, t: 0, life: 5.5 }); }); bossSay(b, 'Private property!'); }
@@ -588,7 +696,7 @@
   // v5.9 each Babylon boss has his own look while he's still Babylon: his own colours, glowing eyes, his own gear
   function bossSkin(o) {
     var L = SCHEME[o.type].look, two = o.type === 'twins' && o.sub, coat = two ? L.coat2 : L.coat, pants = two ? L.pants2 : L.pants, eye = L.eye, glow = o.rage ? 1 : 0.6 + 0.3 * Math.sin((S ? S.t : 0) * 4);
-    var d = { skin: '#6a625c', skinB: '#544c46', shirt: o.flash > 0 ? '#fff' : coat, shirtB: lerpC(coat, '#000000', 0.25), pants: pants, pantsB: lerpC(pants, '#000000', 0.2), feet: '#141414', sleeve: true, sc: o.sc };
+    var marble = o.type === 'general', sen = o.type === 'senator', d = { skin: marble ? '#ece2cc' : sen ? '#d0a07a' : '#6a625c', skinB: marble ? '#d4c8ae' : sen ? '#b88a66' : '#544c46', shirt: o.flash > 0 ? '#fff' : coat, shirtB: lerpC(coat, '#000000', 0.25), pants: pants, pantsB: lerpC(pants, '#000000', 0.2), feet: '#141414', sleeve: true, sc: o.sc };
     function eyes(hx, hy) { g.save(); g.shadowColor = eye; g.shadowBlur = o.rage ? 14 : 8; g.fillStyle = eye; g.globalAlpha = glow; g.fillRect(hx + 3, hy - 3, 6, 2.6); g.fillRect(hx - 4, hy - 3, 4, 2.6); g.restore(); }
     d.torso = function (hx, hy, tx, ty) {
       g.strokeStyle = L.trim; g.lineWidth = 2.5;
@@ -597,11 +705,14 @@
       else if (o.type === 'twins') { seg(hx - 10, hy - 2, tx + 10, ty + 4, L.trim, 5); }   // a red sash
       else if (o.type === 'jailer') { g.fillStyle = L.trim; for (var bb = 0; bb < 4; bb++) { g.beginPath(); g.arc(tx + 2, ty + 6 + bb * 8, 2, 0, 7); g.fill(); } seg(hx - 12, hy - 4, hx + 12, hy - 4, '#2a2a2a', 4); }   // brass buttons, the belt
       else if (o.type === 'baron') { seg(tx - 2, ty + 2, hx - 2, hy - 4, L.trim, 3); chain(tx - 6, ty + 14, tx + 8, ty + 18); }   // gold trim and a pocket-watch chain
+      else if (o.type === 'senator') { g.fillStyle = '#f2f2f2'; g.beginPath(); g.moveTo(tx - 6, ty - 2); g.lineTo(tx + 6, ty - 2); g.lineTo(tx, ty + 14); g.fill(); seg(tx, ty + 2, tx, ty + 30, '#c8322a', 5); for (var st2 = 0; st2 < 4; st2++) seg(tx - 2.5, ty + 6 + st2 * 6, tx + 2.5, ty + 9 + st2 * 6, '#f2f2f2', 1.5); g.fillStyle = '#d4af37'; g.beginPath(); g.arc(tx + 8, ty + 6, 2.2, 0, 7); g.fill(); }   // the white collar, a red striped tie, a gold lapel pin
+      else if (o.type === 'general') { g.strokeStyle = L.trim; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx - 8, ty + 10); g.quadraticCurveTo(tx, ty + 18, tx + 8, ty + 10); g.moveTo(tx - 6, ty + 22); g.lineTo(tx + 6, ty + 22); g.moveTo(tx, ty + 8); g.lineTo(tx, ty + 30); g.stroke(); g.fillStyle = L.trim; g.fillRect(tx - 12, ty - 2, 8, 6); g.fillRect(tx + 4, ty - 2, 8, 6); seg(hx - 12, hy + 4, hx + 12, hy, '#d8ccb2', 7); }   // the carved breastplate, shoulder guards, a drape at the waist
       else if (o.type === 'fencer') { seg(hx - 11, hy - 6, tx - 11, ty + 6, L.trim, 4); seg(hx + 11, hy - 6, tx + 11, ty + 6, L.trim, 4); g.fillStyle = '#5a5e66'; g.fillRect(tx - 30, ty - 4, 16, 44); g.strokeStyle = '#8a9098'; g.lineWidth = 1.5; for (var q = 0; q < 44; q += 7) { g.beginPath(); g.moveTo(tx - 30, ty - 4 + q); g.lineTo(tx - 14, ty + 3 + q); g.moveTo(tx - 14, ty - 4 + q); g.lineTo(tx - 30, ty + 3 + q); g.stroke(); } }   // stripes, the roll of chain-link
     };
     d.backHair = function (hx, hy, p) {
       if (o.type === 'baron') { g.fillStyle = '#1a0e1e'; g.beginPath(); g.moveTo(hx - 6, hy + 10); g.quadraticCurveTo(hx - 40, hy + 60, hx - 30, hy + 118); g.lineTo(hx + 4, hy + 100); g.closePath(); g.fill(); g.strokeStyle = L.trim; g.lineWidth = 2; g.stroke(); }   // the cape
       if (o.type === 'chainmaster') { g.fillStyle = '#2a1c3a'; g.beginPath(); g.moveTo(hx - 4, hy + 6); g.lineTo(hx - 26, hy + 70); g.lineTo(hx + 2, hy + 60); g.closePath(); g.fill(); }   // the hood's tail
+      if (o.type === 'general') { g.fillStyle = '#d8ccb2'; g.beginPath(); g.moveTo(hx + 2, hy + 14); g.quadraticCurveTo(hx - 34, hy + 50, hx - 24, hy + 124); g.lineTo(hx - 6, hy + 118); g.quadraticCurveTo(hx - 12, hy + 60, hx + 8, hy + 30); g.closePath(); g.fill(); g.strokeStyle = '#b8a888'; g.lineWidth = 1.5; g.stroke(); }   // the draped cloak
     };
     d.head = function (hx, hy) {
       if (o.type === 'chainmaster') { g.fillStyle = '#2a1c3a'; g.beginPath(); g.arc(hx, hy - 2, 16, Math.PI * 0.95, Math.PI * 2.05); g.lineTo(hx + 14, hy + 10); g.lineTo(hx - 14, hy + 12); g.fill(); g.fillStyle = '#0c0810'; g.beginPath(); g.ellipse(hx + 4, hy, 9, 8, 0, 0, 7); g.fill(); eyes(hx, hy + 1); return; }   // a deep hood, only the eyes show
@@ -609,6 +720,8 @@
       if (o.type === 'twins') { g.fillStyle = two ? '#141418' : '#ececf0'; g.beginPath(); g.ellipse(hx + 1, hy, 13, 14, 0, 0, 7); g.fill(); g.fillStyle = two ? '#ececf0' : '#141418'; g.fillRect(hx - 13, hy - 16, 26, 5); eyes(hx, hy); return; }   // mirror masks, black and white
       if (o.type === 'jailer') { g.fillStyle = '#141c2c'; g.beginPath(); g.moveTo(hx - 15, hy - 8); g.lineTo(hx + 18, hy - 8); g.lineTo(hx + 10, hy - 24); g.lineTo(hx - 12, hy - 22); g.fill(); g.fillStyle = '#0a0e16'; g.fillRect(hx - 4, hy - 9, 24, 3); g.fillStyle = L.trim; g.beginPath(); g.arc(hx + 2, hy - 16, 3, 0, 7); g.fill(); eyes(hx, hy); return; }   // the peaked cap and badge
       if (o.type === 'baron') { g.fillStyle = '#120a14'; g.fillRect(hx - 11, hy - 42, 22, 30); g.fillRect(hx - 17, hy - 13, 34, 4); g.fillStyle = L.trim; g.fillRect(hx - 11, hy - 18, 22, 4); eyes(hx, hy); g.strokeStyle = L.trim; g.lineWidth = 1.5; g.beginPath(); g.arc(hx + 6, hy - 2, 5, 0, 7); g.stroke(); seg(hx + 11, hy - 1, hx + 13, hy + 12, L.trim, 1); return; }   // the tall top hat, a monocle
+      if (o.type === 'senator') { g.fillStyle = '#8a6a4a'; g.beginPath(); g.ellipse(hx - 1, hy - 9, 13, 6, -0.25, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 7, hy - 11, 8, 4, 0.3, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(hx + 5, hy + 5, 7, 3, 0, 0, Math.PI); g.fill(); g.strokeStyle = '#3a2a1a'; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + 5, hy + 5, 7, 3, 0, 0, Math.PI); g.stroke(); g.fillStyle = '#1a1a1a'; g.fillRect(hx + 3, hy - 3, 3, 2.4); g.fillRect(hx + 9, hy - 3, 3, 2.4); if (o.rage) eyes(hx, hy); return; }   // the swept hair and the big practised grin
+      if (o.type === 'general') { g.fillStyle = '#d4c8ae'; for (var cu = 0; cu < 6; cu++) { g.beginPath(); g.arc(hx - 10 + cu * 4.2, hy - 10 - (cu % 2) * 1.5, 4.2, 0, 7); g.fill(); } g.strokeStyle = 'rgba(90,80,60,.6)'; g.lineWidth = 2; seg(hx + 1, hy - 5, hx + 11, hy - 6, 'rgba(90,80,60,.7)', 2); eyes(hx, hy + 1); return; }   // short marble curls, a stern brow, cold eyes
       if (o.type === 'fencer') { g.fillStyle = '#c8b030'; g.beginPath(); g.arc(hx, hy - 5, 14, Math.PI, 0); g.fill(); g.fillRect(hx - 17, hy - 6, 34, 4); eyes(hx, hy + 1); return; }   // the hard hat
     };
     d.hand = function (wx, wy) {
@@ -618,12 +731,16 @@
       if (o.type === 'twins') seg(wx, wy, wx + 34, wy - 22, two ? '#ececf0' : '#2a2a2a', 6);
       if (o.type === 'jailer') { g.save(); g.shadowColor = '#ffd24a'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,210,74,.85)'; g.fillRect(wx + 2, wy + 2, 10, 13); g.restore(); g.strokeStyle = L.trim; g.lineWidth = 3; g.beginPath(); g.arc(wx - 6, wy + 10, 9, 0, 7); g.stroke(); }   // the lantern and the key ring
       if (o.type === 'baron') { seg(wx, wy, wx + 4, wy + 46, '#120a14', 4); g.fillStyle = L.trim; g.beginPath(); g.arc(wx, wy, 5, 0, 7); g.fill(); if (o.state === 'tele') { g.beginPath(); g.arc(wx + 14, wy - 8, 9, 0, 7); g.fill(); } }   // the gold-topped cane
+      if (o.type === 'senator' && o.state !== 'walk') { g.fillStyle = '#c8322a'; g.fillRect(wx, wy - 3, 16, 6); }
+      if (o.type === 'general' && o.state === 'tele' && (o.atk === 'laurelHigh' || o.atk === 'laurelLow')) { g.strokeStyle = '#e4d8c0'; g.lineWidth = 3; g.beginPath(); g.arc(wx + 6, wy, 10, 0, 7); g.stroke(); }
       if (o.type === 'fencer' && (o.state === 'walk' || o.atk === 'posts')) seg(wx, wy - 26, wx, wy + 22, '#6b4a2b', 6);
     };
     return d;
   }
   function foeSkin(o) {
     if (o.boss && !o.freed && SCHEME[o.type]) return bossSkin(o);
+    if (o.marble && !o.freed) { var dm = { skin: '#e4dac4', skinB: '#cfc4ac', shirt: '#d8ccb2', shirtB: '#c4b89c', pants: '#cabea2', pantsB: '#b8ac90', feet: '#a89c80', sleeve: true, sc: 1 };   // the General's marble soldiers
+      dm.head = function (hx, hy) { g.fillStyle = '#c8bca0'; g.beginPath(); g.arc(hx, hy - 4, 13, Math.PI, 0); g.fill(); g.fillRect(hx - 2, hy - 22, 4, 8); g.fillStyle = '#7ad0ff'; g.fillRect(hx + 4, hy - 2, 5, 2); }; return dm; }
     var free = o.freed || (o.boss && o.freed), sk = free ? o.skin : grey(o.skin), sh = free ? o.shirt : (o.boss ? grey(BOSS[o.type].coat) : '#56606e');
     var d = { skin: sk, skinB: free ? lerpC(o.skin, '#000000', 0.15) : grey('#504840'), shirt: sh, shirtB: free ? sh : '#4a5260', pants: free ? '#efe9d8' : '#454b58', pantsB: free ? '#d8d0bc' : '#3c414c', feet: '#2a2a2a', sleeve: true, sc: o.boss ? o.sc : o.kind === 'lookout' ? 0.66 : 1 };
     if (!free) d.torso = function (hx, hy, tx, ty) { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(hx - 8, hy - 2, tx + 8, ty + 4);
@@ -678,6 +795,7 @@
     if (o.kind === 'thrower') { if (o.state === 'tele') return o.hiT === 'high' ? pose(58, -0.2, 0.3, 0.2, -0.4, 0.3, -2.6, 0.3, 0.8, 0.3) : pose(46, 0.4, 0.6, 0.8, -0.5, 0.9, -1.0, 0.2, 0.8, 0.3); return pose(58, 0.05, 0.35 * s, 0.3, -0.35 * s, 0.3, 0.4, 0.4, -0.4, 0.3); }
     if (o.kind === 'lookout') return o.y > 0 ? pose(40, 0.3, 1.2, 1.6, 0.8, 1.4, 2.4, 0.5, 2.0, 0.5) : pose(40, 0.3, 0.6 + 0.3 * s, 1.0, -0.2, 1.2, 1.4, 0.8, 1.0, 0.6);
     if (o.boss) { var B = o.state, at = o.atk;
+      if (o.type === 'general' && (B === 'tele' || B === 'atk') && (at === 'command' || at === 'legion')) return pose(60, -0.12, 0.35, 0.2, -0.4, 0.3, 2.55, 0.08, -0.4, 0.7);   // v5.9 arm raised, pointing
       if (B === 'tele') return at === 'sweepLow' ? pose(44, 0.5, 0.7, 0.9, -0.5, 1.0, -0.8, 0.2, 0.6, 0.3) : at === 'charge' ? pose(48, 0.7, 0.8, 1.0, -0.6, 0.8, 0.6, 0.6, 0.4, 0.6) : at === 'stomp' ? pose(60, -0.1, 1.4, 1.6, -0.2, 0.2, 2.6, 0.4, -2.6, -0.4) : pose(60, -0.25, 0.3, 0.2, -0.4, 0.3, -2.7, 0.2, 0.6, 0.3);
       if (B === 'atk') return at === 'sweepLow' ? pose(40, 0.6, 1.4, 0.2, -0.6, 1.2, 1.3, 0.1, 0.4, 0.3) : pose(58, 0.25, 0.6, 0.3, -0.4, 0.3, 1.6, 0.1, 0.5, 0.3);
       if (B === 'charge') return pose(50, 0.8, 1.0 * s, 0.8, -1.0 * s, 0.8, 0.9, 0.4, 0.7, 0.4);
@@ -696,6 +814,10 @@
     else if (s.kind === 'coin') { g.translate(x, y); g.fillStyle = '#b08a2a'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.fillStyle = '#e8c860'; g.beginPath(); g.arc(-3, -3, 5, 0, 7); g.fill(); }
     else if (s.kind === 'post') { g.translate(x, y); g.rotate(s.t * 9); g.fillStyle = '#6b4a2b'; g.fillRect(-4, -20, 8, 40); }
     else if (s.kind === 'fence') { g.strokeStyle = '#a0a6ae'; g.lineWidth = 2; g.fillStyle = 'rgba(70,74,82,.5)'; g.fillRect(x - 22, FLOOR - 44, 44, 44); for (var f2 = -22; f2 < 22; f2 += 8) { g.beginPath(); g.moveTo(x + f2, FLOOR - 44); g.lineTo(x + f2 + 8, FLOOR); g.moveTo(x + f2 + 8, FLOOR - 44); g.lineTo(x + f2, FLOOR); g.stroke(); } seg(x - 22, FLOOR - 46, x - 22, FLOOR, '#6b4a2b', 4); seg(x + 22, FLOOR - 46, x + 22, FLOOR, '#6b4a2b', 4); }
+    else if (s.kind === 'tape') { g.translate(x, y); g.fillStyle = '#c8322a'; g.fillRect(-18, -6, 36, 12); g.fillStyle = '#fff'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('RED TAPE', 0, 3); }   // v5.9 red tape
+    else if (s.kind === 'balloon') { g.translate(x, y); g.fillStyle = '#f6efdc'; g.strokeStyle = '#1e2230'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 30, 15, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-6, 14); g.lineTo(-12, 24); g.lineTo(2, 14); g.fill(); g.fillStyle = '#1e2230'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillText(s.word || 'Promise!', 0, 4); }   // a promise in a speech balloon
+    else if (s.kind === 'laurel') { g.translate(x, y); g.rotate(s.spin); g.strokeStyle = '#e4d8c0'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 13, 0.4, Math.PI * 2 - 0.4); g.stroke(); g.fillStyle = '#d0c4a8'; for (var lf = 0; lf < 8; lf++) { var la = 0.6 + lf * 0.65; g.beginPath(); g.ellipse(Math.cos(la) * 13, Math.sin(la) * 13, 5, 2.4, la + 1.2, 0, 7); g.fill(); } }   // a spinning marble laurel
+    else if (s.kind === 'tablet') { if (s.warn > 0) { g.fillStyle = 'rgba(0,0,0,' + (0.25 + 0.2 * Math.sin(S.t * 30)) + ')'; g.beginPath(); g.ellipse(x, FLOOR + 6, 28, 7, 0, 0, 7); g.fill(); } else { g.translate(x, y); g.fillStyle = '#8a7350'; g.fillRect(-20, -30, 40, 52); g.fillStyle = '#5e4c32'; for (var ln = 0; ln < 4; ln++) g.fillRect(-14, -22 + ln * 11, 28, 3); } }   // a bronze decree tablet
     else if (s.kind === 'hook') { g.restore(); g.save(); g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; chain(s.x0 - S.cam, FLOOR - 104, x, y); g.translate(x, y); g.strokeStyle = '#c8ccd4'; g.lineWidth = 4; g.beginPath(); g.arc(0, 6, 9, Math.PI * 1.1, Math.PI * 2.4); g.stroke(); }   // v5.9 the chain hook
     else if (s.kind === 'vent') { if (s.warn > 0) { g.fillStyle = 'rgba(255,120,40,' + (0.3 + 0.25 * Math.sin(S.t * 24)) + ')'; g.beginPath(); g.ellipse(x, FLOOR + 4, 30, 8, 0, 0, 7); g.fill(); } else { var gr2 = g.createLinearGradient(0, FLOOR, 0, FLOOR - 170); gr2.addColorStop(0, 'rgba(255,255,255,.9)'); gr2.addColorStop(1, 'rgba(220,220,230,0)'); g.fillStyle = gr2; g.fillRect(x - 26, FLOOR - 170, 52, 170); } }   // the glowing spot, then steam
     else if (s.kind === 'cage') { if (s.warn > 0) { g.fillStyle = 'rgba(0,0,0,' + (0.3 + 0.2 * Math.sin(S.t * 30)) + ')'; g.beginPath(); g.ellipse(x, FLOOR + 6, 34, 8, 0, 0, 7); g.fill(); } else { g.strokeStyle = '#7a7e86'; g.lineWidth = 4; for (var cb2 = -30; cb2 <= 30; cb2 += 12) seg(x + cb2, y - 130, x + cb2, y, '#7a7e86', 4); seg(x - 32, y - 130, x + 32, y - 130, '#5a5e66', 6); } }
@@ -713,10 +835,11 @@
     drawBG();
     S.shots.forEach(drawShot);
     var t = S.t, h = S.heroes[0], figs = S.foes.concat(S.boss);
-    figs.forEach(function (o) { var sk = foeSkin(o); if (o.flash > 0 && !o.freed) { sk.shirt = '#fff'; } drawRig(o.x - S.cam, FLOOR - (o.y || 0), o.face, foePose(o, t), sk); });
+    if (S.senator && S.flagX != null) { var fx2 = S.flagX - S.cam; seg(fx2, FLOOR, fx2, FLOOR - 210, '#8a8a90', 4); var wv = Math.sin(S.t * 3) * 4; g.fillStyle = '#4a2a6a'; g.beginPath(); g.moveTo(fx2, FLOOR - 208); g.lineTo(fx2 + 92, FLOOR - 204 + wv); g.lineTo(fx2 + 92, FLOOR - 150 + wv); g.lineTo(fx2, FLOOR - 154); g.fill(); g.fillStyle = '#d4af37'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center'; g.fillText('B', fx2 + 46, FLOOR - 168 + wv / 2); g.strokeStyle = '#d4af37'; g.lineWidth = 2; chain(fx2 + 12, FLOOR - 160 + wv / 2, fx2 + 80, FLOOR - 160 + wv / 2); }   // Babylon's own flag (made up), behind the Senator
+    figs.forEach(function (o) { if (o.type === 'emperor') { drawEmperor(o); return; } var sk = foeSkin(o); if (o.flash > 0 && !o.freed) { sk.shirt = '#fff'; } drawRig(o.x - S.cam, FLOOR - (o.y || 0), o.face, foePose(o, t), sk); });
     S.heroes.slice().reverse().forEach(function (q) { if (!(q.hurtT > 0 && Math.floor(t * 20) % 2 && !q.down && !S.cine)) drawRig(q.x - S.cam, FLOOR - q.y, q.face, heroPose(q, t), heroSkin(q));
       if (S.two && !S.cine && !q.down) { g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillStyle = q.who === 'eugene' ? '#9fe870' : '#f2c14e'; g.fillText(q.who === 'eugene' ? 'P2 Eugene' : 'P1 Ras Randy', q.x - S.cam, FLOOR - q.y - 150 * (q.who === 'eugene' ? 1.08 : 1)); } });
-    S.heroes.forEach(function (q) { if (q.lock > 0) { var qx = q.x - S.cam; for (var cb3 = -30; cb3 <= 30; cb3 += 12) seg(qx + cb3, FLOOR - 140, qx + cb3, FLOOR, '#7a7e86', 4); seg(qx - 32, FLOOR - 140, qx + 32, FLOOR - 140, '#5a5e66', 6); } });   // v5.9 caged
+    S.heroes.forEach(function (q) { if (q.lock > 0 && q.lockKind === 'tape') { var tx3 = q.x - S.cam; for (var tp = 0; tp < 4; tp++) seg(tx3 - 22, FLOOR - 30 - tp * 22, tx3 + 22, FLOOR - 40 - tp * 22, '#c8322a', 6); } else if (q.lock > 0) { var qx = q.x - S.cam; for (var cb3 = -30; cb3 <= 30; cb3 += 12) seg(qx + cb3, FLOOR - 140, qx + cb3, FLOOR, '#7a7e86', 4); seg(qx - 32, FLOOR - 140, qx + 32, FLOOR - 140, '#5a5e66', 6); } });   // v5.9 caged
     S.boss.forEach(function (b) { if (b.freed) return; var bx = b.x - S.cam, top = FLOOR - 150 * (b.sc || 1.3);
       if (b.shield) { g.strokeStyle = 'rgba(212,175,55,' + (0.5 + 0.3 * Math.sin(S.t * 6)) + ')'; g.lineWidth = 5; g.beginPath(); g.ellipse(bx, FLOOR - 80 * (b.sc || 1.3), 52, 92 * (b.sc || 1.3) / 1.3, 0, 0, 7); g.stroke(); }
       if (b.rage && !reduce) { g.fillStyle = 'rgba(200,40,30,' + (0.08 + 0.06 * Math.sin(S.t * 8)) + ')'; g.beginPath(); g.ellipse(bx, FLOOR - 70 * (b.sc || 1.3), 60, 100, 0, 0, 7); g.fill(); }
@@ -740,7 +863,8 @@
     if (S.boss.length) { var b = S.boss.reduce(function (a, q) { return a + Math.max(0, q.hp); }, 0), m = S.boss.reduce(function (a, q) { return a + q.max; }, 0); bar(W - 276, 80, 240, 12, b / m, '#9aa0a8', S.bossName); }
     var gh = S.heroes.filter(function (q) { return q.grabbed.length; })[0]; if (gh) banner((S.two ? heroName(gh) + ' grabbed! ' : 'Grabbed! ') + 'Shake ◀ ▶ to get free', 0.5, '#fff');
     if (S.phase === 'intro' && !S.cine) banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + (S.st.boss === 'fencer' ? '   Home to the new land: keep Babylon from fencing in the gardens' : '   Free everyone Babylon has chained'));
-    if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].tip || (BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.'));
+    if (S.bossIn > 0 && S.boss.length) { var bt2 = S.boss[0].type, SC2 = SCHEME[bt2]; banner(S.bossName, 1, '#e8e8e8', SC2 ? 'His plan: ' + SC2.plan : BOSS[bt2].tip);   // v5.9 what he wants, then how to beat him
+      if (SC2) { g.fillStyle = 'rgba(10,14,26,.72)'; g.fillRect(0, H * 0.3 + 96, W, 30); g.font = '15px sans-serif'; g.fillStyle = '#f2c14e'; g.textAlign = 'center'; g.fillText(BOSS[bt2].tip, W / 2, H * 0.3 + 116); } }
     if (S.phase === 'clear') banner(S.st.name + ' is free!', 1, '#9fe870', 'Bonus ' + S.clearBonus);
     var dh = S.heroes.filter(function (q) { return q.down; }); if (dh.length) banner(S.lives > 0 || dh.length < S.heroes.length ? 'Get up, ' + (dh.length > 1 ? 'crew' : heroName(dh[0])) + '!' : 'Game over', 1, '#fff');
     drawCaption(112);   // v5.4: what the word means
@@ -935,8 +1059,11 @@
       overseer: 'The Iron Overseer. Behind that helm, the furnace never cools. Every vent in the floor answers to him.',
       twins: 'The Twin Wardens. One in white, one in black. They never fight fair... they come from both sides.',
       jailer: 'The Jailer. Every key in Babylon on one ring, and a cage for anyone who dances. Keep moving.',
+      senator: 'The Jailer was just following orders. Here comes the man who gives them. Senator Goldsmile. Big smile... bigger promises... and miles of red tape.',
+      general: 'The Fencer falls... but on the hill, a marble statue steps down from its plinth. The Marble General. One raised hand... and his soldiers march.',
       baron: 'The Babylon Baron. He buys guards, he buys fences... and he thinks he can buy your Axé.',
-      fencer: 'The Chain Fencer. He wants to wall in the new land and sell it back to everyone. The new land says no.' },
+      fencer: 'The Chain Fencer. He wants to wall in the new land and sell it back to everyone. The new land says no.',
+      emperor: 'The Baron was only a servant. Behind the Tower... the real power of Babylon rises. The Bronze Emperor. He never blinks... he never bends.' },
     clear: ['The chains fall. The drum plays again.', 'Free! And the roda grows by one more.', 'Babylon loses another link.'],
     axe: ['Axé! The berimbau calls... and Ras Randy answers with the parafuso: the tornado kick!', 'The roda opens. One leap, one turn... the parafuso!', 'Full axé! Ras Randy spins into the air: the parafuso!'],
     win: 'And so Babylon fell... not to anger, but to rhythm. In Zion, the roda plays on.' };
