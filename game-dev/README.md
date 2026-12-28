@@ -409,6 +409,10 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.7.1: Crew missions share between devices
+- Fix: `crew-net.js` now listens for the `cm` event, so one player's crew mission progress reaches the others online (v5.6 sent it,
+  but the Supabase adapter only passed on the events in its list). `t100.js` now checks that every event the game sends is in that list.
+
 ### v5.7: Invite links for crew rooms
 - Asked for as "a copyable link to send". In `crew-missions.js`: **Copy invite link** (the grown-up's made code, and a new button
   for anyone already in a room) copies a message with `https://khpa.io/game/puna.html?room=K7M-2QX`. Always khpa.io, so a link
