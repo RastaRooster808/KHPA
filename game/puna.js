@@ -3610,7 +3610,7 @@ var save = { coins: 0, removed: [], planted: [], read: [], trust: 5, meleDone: f
              v29: { open: false, built: false, fund: 0, rides: 0, p: {}, paid: {}, at: {} },   // v2.9 Chapter 6
              ai: { v: 70, hint: 0, day: -1, picked: [], lowDay: -1, eaten: 0, niu: 0, fruit: {} }, v30: { h: {}, n: {}, learned: {}, cr: null, rb: 0, rbDbl: 0 }, duke: { met: false, mode: 'wait', shoo: {}, away: {}, pen: 0, caught: 0, fed: 0, hinted: false }, v31: { art: [], gsb: 0 }, kona: { visited: false, told: false, best: {}, cleared: {}, plays: {}, medals: {}, fishDay: -1, fishKept: 0 }, mf: { wins: 0, losses: 0, best: 0, lvl: 2, first: {}, arena: 'island' }, v41: { drum: { plays: 0, best: 0, day: -1, sundays: 0, heard: -1, cheer: false }, lm: { cps: { coop: 1, rivals: 1 }, best: { coop: 0, rivals: 0 }, hi: { coop: 0, rivals: 0 }, paid: {}, plays: 0, eggs: 0 }, lmSeen: false, lmHint: false }, v45: { beds: [], carry: { mulch: 0, soil: 0, slips: 0 }, made: 0, harvests: 0, busted: 0, hint: false }, v48: { cam: '', zones: {} }, v51: { ride: false, rideTrust: 0, pledge: false, met: {}, waved: {}, passed: false, passDay: -1, tests: 0, lift: { runs: 0, best: 0, groups: 0, people: 0, pledge: false } }, v52: { truck: false, idSilver: 0, opCredit: null, helpers: [], talked: {}, pickDay: -1, picks: 0, rides: 0, drives: 0, given: 0, park: null }, v44: { akf: { stage: 1, best: 0, hi: 0, plays: 0, freed: 0, wins: 0, paid: {}, diff: 'normal' }, akfSeen: false, akfHint: false, met: false }, v40: { met: false, bag: 0, bagNets: 0, cleaned: {}, picked: {}, loads: 0, nets: 0, sorted: {}, sortedTotal: 0, rounds: 0, best: 0, ran: {}, out: {}, used: {}, kg: 0, done: false, doneSeen: false, news: false, tipped: 0 }, v36: { missions: {}, film: true, glow: true, news39: false }, v35: { rings: {}, beats: true }, v34: { welcomed: false, seeAg: false, agMet: false, stamps: [], been: {}, warned: {}, photo: null, tip: 0, hi: 0, visits: 0 },   // v3.1, v3.2, v3.4   // v3.0 ʻAi and the homestead operations
              svc: { seen: false, op: false, veh: false, ves: false, moaReg: false, wallet: false, exDay: -1, exN: 0, days: {} },   // v2.8 KHPA Office services _t: 0,
-             lore: { found: {}, uncovered: {}, hints: 0 }, voices: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
+             lore: { found: {}, uncovered: {}, hints: 0 }, voices: false, voicesV59: true, fb: { secs: 0, next: 1800, done: false, never: false, asked: 0 },   // v2.2 quick feedback   // v2.2 story stones; read-aloud voices
              crew: { nick: '', color: '#1ec8e8', badges: {}, codes: {}, reports: 0, lastReport: '', rankSeen: 0, tee: false },   // v2.1 Crew HQ (on this device only)
              village: { harborSeen: -1, planted: false, crops: [], fund: 0, kingdom: 0, sales: 0, harvests: 0, built: {}, given: 0, starts: {}, boost: 0, olenaOn: false, olena: 0, shotsBought: 0, trades: 0 }, tools: {}, tod: (STORY && STORY.daynight && STORY.daynight.start) || 7.5,
              story: { step: 0, seen: {}, hilo: false, chapterDone: false, volcano: false, ch2Done: false, kupunaAsk: false } };
@@ -3652,7 +3652,8 @@ try {
     if (save.erupt && save.erupt.run === 'active') save.erupt.run = 'missed';   // v1.9: a reload mid-run waits for the next episode
     save.khpaId = !!s0.khpaId || (s0.story && (s0.story.step | 0) >= 6);   // v1.7: saves past the KHPA Office already have the ID
     save.silver = Math.max(0, s0.silver | 0); save.silverGot = !!s0.silverGot;
-    if (typeof s0.voices === 'boolean') save.voices = s0.voices;   // v2.2   // v2.0: the kupuna's two silver coins
+    if (typeof s0.voices === 'boolean') save.voices = s0.voices;
+    if (!s0.voicesV59) save.voices = false; save.voicesV59 = true;   // v5.9 the device voices sounded robotic (Solo): off for everyone once; Bag > Voices turns them back on   // v2.2   // v2.0: the kupuna's two silver coins
     if (!save.silverGot && (save.khpaId || save.story.step >= 2)) { save.silverGot = true; if (!save.khpaId) save.silver = Math.max(save.silver, 2); }   // saves from before v2.0 that are past the kupuna
     if (typeof s0.tod === 'number' && s0.tod >= 0 && s0.tod < 24) save.tod = s0.tod;   // v1.7 time of day (v2.0: restored, a v1.9 edit had folded these lines into a comment)
     if (s0.crb && typeof s0.crb === 'object') {
@@ -10479,10 +10480,10 @@ FRAME_HOOKS.push(function (dt) {   // Ras Randy keeps the ginga going when you'r
   var f = AKF.randy; if (!f || !started || areaAt(px).id !== 'puna') return; var near = dist(px, pz, f.g.position.x, f.g.position.z) < 60; f.g.visible = dist(px, pz, f.g.position.x, f.g.position.z) < 400;
   if (!near) return; AKF.tt += dt; if (f.rig) f.rig.update(dt, { speed: 0, hula: true, clock: AKF.tt * 0.83 }); else f.pv.rotation.z = Math.sin(AKF.tt * 5.2) * 0.1;
 });
-function akfOpen(mode) {
+function akfOpen(mode, players) {   // v5.8 players: 2 for Ras Randy and Eugene (crew missions)
   if (!window.AfricanKungFu || blocked() || cs) { if (!window.AfricanKungFu) toast('Ras Randy\'s Capoeira did not load. Try reloading the page.'); return; }
   var v = save.v44; v.akfSeen = true; persist();
-  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined, voices: !!save.voices,
+  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined, voices: !!save.voices, players: players === 2 ? 2 : undefined,
     onChange: function () { persist(); },
     onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
     onClose: function () { persist(); refreshHUD(); } });
@@ -11960,12 +11961,13 @@ var CM_LIST = [
   { id: 'shaka', name: 'Shaka circle', text: 'Send 8 shakas between you.', goal: 8 },
   { id: 'coins', name: 'Work together', text: 'Earn 60 KC between you: jobs, games, anything.', goal: 60 },
   { id: 'albizia', name: 'Albizia sweep', text: 'Pull 6 albizia saplings between you.', goal: 6 },
-  { id: 'coqui', name: 'Coquí Patrol', text: 'Catch 6 coquí between you (they come out after dark).', goal: 6 }];
+  { id: 'coqui', name: 'Coquí Patrol', text: 'Catch 6 coquí between you (they come out after dark).', goal: 6 },
+  { id: 'capo', name: 'Capoeira crew', text: "Free 12 people in Ras Randy's Capoeira between you. Two can play on one device, one as Eugene.", goal: 12 }];   // v5.8
 var CM = { k: 0, mine: 0, peers: {}, done: {}, code: '', sendT: 0, checkT: 0, coins: null, next: 0, el: null };
 function cmSave() { save.v55 = save.v55 || {}; var v = save.v55; v.cm = v.cm || { day: '', paid: 0, done: 0 }; if (v.cm.day !== localDay()) { v.cm.day = localDay(); v.cm.paid = 0; } return v.cm; }
 function cmHash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
 function cmMission(k) { return CM_LIST[(cmHash(room.code || 'x') + (k == null ? CM.k : k)) % CM_LIST.length]; }
-function cmReset() { CM.k = 0; CM.mine = 0; CM.peers = {}; CM.done = {}; CM.code = room.code; CM.coins = save.coins | 0; CM.next = 0; }
+function cmReset() { CM.k = 0; CM.mine = 0; CM.peers = {}; CM.done = {}; CM.code = room.code; CM.coins = save.coins | 0; CM.freed = null; CM.next = 0; }
 function cmCrew() { return room.list.filter(function (m) { return m.id !== room.id; }); }
 function cmTotal() {
   var t = CM.mine; cmCrew().forEach(function (m) { var c = CM.peers[m.id]; if (c && c.k === CM.k) t += c.n; }); return t;
@@ -11996,6 +11998,8 @@ function cmTick(dt) {
   if (CM.code !== room.code) { cmReset(); cmSend(); cmRender(); }
   var c = save.coins | 0; if (CM.coins == null) CM.coins = c; var dc = c - CM.coins; CM.coins = c;
   if (dc > 0 && dc <= 60) cmAdd('coins', dc);   // a big jump is a loaded save, not earnings
+  var akf = save.v44 && save.v44.akf, fr = akf ? akf.freed | 0 : 0; if (CM.freed == null) CM.freed = fr; var df = fr - CM.freed; CM.freed = fr;
+  if (df > 0 && df <= 40) cmAdd('capo', df);   // v5.8 everyone freed in Ras Randy's Capoeira (both players on one device count)
   CM.sendT += dt; if (CM.sendT > 10) cmSend();   // a heartbeat, so late joiners catch up
   CM.checkT += dt; if (CM.checkT > 1) { CM.checkT = 0; cmCheck(); cmRender(); }
   if (CM.next && performance.now() > CM.next) cmGo(CM.k + 1);
@@ -12021,7 +12025,7 @@ function cmRender() {
   $('rm-cm-n').textContent = p2.n + ' of ' + p2.goal; $('rm-cm-f').style.width = Math.round(Math.min(1, p2.n / p2.goal) * 100) + '%';
   var who = [], me = safeNick(save.crew.nick); if (M2.id !== 'meet') { if (CM.mine) who.push(me + ' ' + CM.mine); cmCrew().forEach(function (m) { var c = CM.peers[m.id]; if (c && c.k === CM.k && c.n) who.push(m.nick + ' ' + c.n); }); }
   $('rm-cm-who').textContent = M2.id === 'meet' ? (cmCrew().length ? 'Use “Over here” to show where you are.' : 'Waiting for your crew to join.') : who.length ? 'Helped: ' + who.join(' · ') : cmCrew().length ? 'Nobody has helped yet. Go!' : 'Waiting for your crew to join.';
-  $('rm-cm-skip').disabled = !!d2;
+  $('rm-cm-skip').disabled = !!d2; $('rm-cm-play').hidden = M2.id !== 'capo' || !!d2;
 }
 var _renderRoom56 = renderRoom; renderRoom = function () { _renderRoom56(); cmRender(); pwfRender(); };
 var _renderRoomBar56 = renderRoomBar; renderRoomBar = function () { _renderRoomBar56(); cmRender(); };
@@ -12030,8 +12034,9 @@ var _renderRoomBar56 = renderRoomBar; renderRoomBar = function () { _renderRoomB
     var card = document.createElement('div'); card.className = 'hq-step-card cm-card'; card.id = 'rm-cm';
     card.innerHTML = '<h3>Crew mission</h3><p class="cm-name" id="rm-cm-name"></p><p id="rm-cm-text"></p>' +
       '<div class="cm-bar" role="progressbar" aria-labelledby="rm-cm-n"><i id="rm-cm-f"></i></div><p class="cm-n" id="rm-cm-n"></p><p class="hint" id="rm-cm-who"></p>' +
-      '<div class="actions" style="justify-content:flex-start"><button id="rm-cm-skip" class="btn alt" type="button">Skip to the next mission</button></div>';
+      '<div class="actions" style="justify-content:flex-start"><button id="rm-cm-play" class="btn" type="button" hidden>Play Capoeira with Eugene</button><button id="rm-cm-skip" class="btn alt" type="button">Skip to the next mission</button></div>';
     var h = list.previousElementSibling; rmIn.insertBefore(card, h && h.tagName === 'H3' ? h : list);
+    $('rm-cm-play').addEventListener('click', function () { closeOverlay('crew'); setTimeout(function () { akfOpen(null, 2); }, 60); });   // v5.8 two players right away, as Eugene
     $('rm-cm-skip').addEventListener('click', function () { if (room.on && !CM.done[CM.k]) { toast('Skipped: ' + cmMission().name); cmGo(CM.k + 1); } });
   }
   var rb = $('room-bar'); if (rb) {

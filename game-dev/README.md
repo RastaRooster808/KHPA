@@ -409,6 +409,36 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.9: The Babylon bosses, and voices off by default
+- Solo: the bosses weren't changing; make them "more sinister, more devious, more BABYLON". `SCHEME` in `african-kung-fu.js` gives
+  each boss his own look (`bossSkin`: colours, glowing eyes, gear), taunts in a speech bubble, a signature trick from the start
+  and a phase two at half strength (`b.rage`: faster, shorter gaps, more tricks). Tricks: Chainmaster `hook` (yanks you in;
+  crouch) and `whirl` (high then low); Overseer `vent`/`vent2` (steam on the glowing spot); Twin Wardens `pincer` (both charge
+  from their sides; a twin rages when his brother is freed); Jailer `cage`/`cage2` (`h.lock`: shake free); Baron `bribe` (steals
+  up to 40 Axé) and `shield` (invulnerable until his two guards are freed); Fencer `wall`/`wall2` (blocks the way until kicked
+  down). Kid-safe: nobody is hurt, the taunts are mild. The narrator's boss lines are darker.
+- Second bosses (from Solo's references, drawn in our own style): Senator Goldsmile after the Jailer (a made-up politician, not
+  anyone real: `redtape` ties you up, `promise`/`promise2` speech balloons, the `flipflop` pops up behind you; Babylon's own
+  made-up flag), the Bronze Emperor after the Baron (`drawEmperor`, a colossal bronze head: `stare` high or low, `decree`
+  tablets, `slam`, then `bow`, the only time he can be kicked), the Marble General after the Fencer (`command` two marble
+  soldiers, laurels, `legion` shield). `PLANS`: every boss's plan is said in his entrance ("His plan: ..."), on the banner with
+  the tip under it, and as a shout ("Solo: make their ruthless intentions clear").
+- Voices: the device's text-to-speech sounded robotic, so `save.voices` now starts off, and old saves are switched off once
+  (`voicesV59`). Bag > Voices turns them back on; subtitles always show.
+- Tests: `t102.js` (39). Includes v5.8.
+
+### v5.8: Two players in Ras Randy's Capoeira (Eugene) and the Capoeira crew mission
+- `game/african-kung-fu.js`: `open({ players: 2 })` or the menu's Players choice. Eugene (`who: 'eugene'`, rig scale 1.08, walk 210,
+  aú vy 640 and vx 255) is player 2. `S.heroes` holds both; `S.hero` is the player being updated (foes, shots and bosses set it to
+  the nearer player while they act). Keys: P1 WASD, J kick, K spin, Space axé; P2 arrows, . or Numpad 1 kick, / or Numpad 2
+  spin, Enter or Numpad 0 axé. The second gamepad is P2. Touch: a stick and four buttons per side. Shared lives, score and Axé;
+  a downed player gets back up beside the other for a life; the stage restarts only when both are down; both kept on screen.
+- Unlock: two players show in the menu once the game is beaten on Normal or Hard (`progress.won`, a win from before v5.8
+  counts), and pick Hard. Crew missions open it with `players: 2` whatever the unlock.
+- `crew-missions.js`: a sixth mission, Capoeira crew (free 12 between you, counted from `save.v44.akf.freed`), with a Play
+  Capoeira with Eugene button on the mission card. `akfOpen(mode, players)`.
+- Tests: `t101.js` (two players), `t100.js` (the mission). Includes v5.7.1.
+
 ### v5.7.1: Crew missions share between devices
 - Fix: `crew-net.js` now listens for the `cm` event, so one player's crew mission progress reaches the others online (v5.6 sent it,
   but the Supabase adapter only passed on the events in its list). `t100.js` now checks that every event the game sends is in that list.

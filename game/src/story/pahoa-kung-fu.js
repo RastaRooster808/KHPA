@@ -64,10 +64,10 @@ FRAME_HOOKS.push(function (dt) {   // Ras Randy keeps the ginga going when you'r
   var f = AKF.randy; if (!f || !started || areaAt(px).id !== 'puna') return; var near = dist(px, pz, f.g.position.x, f.g.position.z) < 60; f.g.visible = dist(px, pz, f.g.position.x, f.g.position.z) < 400;
   if (!near) return; AKF.tt += dt; if (f.rig) f.rig.update(dt, { speed: 0, hula: true, clock: AKF.tt * 0.83 }); else f.pv.rotation.z = Math.sin(AKF.tt * 5.2) * 0.1;
 });
-function akfOpen(mode) {
+function akfOpen(mode, players) {   // v5.8 players: 2 for Ras Randy and Eugene (crew missions)
   if (!window.AfricanKungFu || blocked() || cs) { if (!window.AfricanKungFu) toast('Ras Randy\'s Capoeira did not load. Try reloading the page.'); return; }
   var v = save.v44; v.akfSeen = true; persist();
-  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined, voices: !!save.voices,
+  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined, voices: !!save.voices, players: players === 2 ? 2 : undefined,
     onChange: function () { persist(); },
     onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
     onClose: function () { persist(); refreshHUD(); } });
