@@ -158,7 +158,7 @@ const cv = $("cv"), ctx = cv.getContext("2d", {willReadFrequently: true});
 const W = cv.width, H = cv.height;
 const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
 const lctx = layer.getContext("2d", {willReadFrequently: true});
-let art = null, wall = null, page = 2, color = COLORS[0], undo = [];
+let art = null, wall = null, fence = null, page = 2, color = COLORS[0], undo = [];
 
 function render() {
   ctx.globalCompositeOperation = "source-over";
@@ -182,8 +182,17 @@ function open(p) {
     const t = document.createElement("canvas"); t.width = W; t.height = H;
     const tc = t.getContext("2d"); tc.fillStyle = "#fff"; tc.fillRect(0,0,W,H); tc.drawImage(img, 0, 0, W, H);
     const d = tc.getImageData(0, 0, W, H).data;
-    wall = new Uint8Array(W * H);
+    wall = new Uint8Array(W * H); fence = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++) wall[i] = d[i*4] < 170 ? 1 : 0;
+    /* invisible fences close small gaps in the drawing, so sky, sea and land fill on their own */
+    const f = new Image();
+    f.onload = () => {
+      if (page !== p) return;
+      tc.fillStyle = "#fff"; tc.fillRect(0, 0, W, H); tc.drawImage(f, 0, 0, W, H);
+      const fd = tc.getImageData(0, 0, W, H).data;
+      for (let i = 0; i < W * H; i++) if (fd[i*4] < 128 && !wall[i]) { fence[i] = 1; wall[i] = 1; }
+    };
+    f.src = "art/p" + pad(p) + ".fence.png";
     let saved = null; try { saved = localStorage.getItem(layerKey(p)); } catch (e) {}
     if (saved) { const s = new Image(); s.onload = () => { lctx.drawImage(s, 0, 0); render(); }; s.src = saved; }
     render(); progress();
@@ -221,9 +230,17 @@ function fill(x, y) {
       if (cy < H-1) { const v = k + W; if (!wall[v] && !seen[v]) { if (!dn) { stack.push(v); dn = true; } } else dn = false; }
     }
   }
-  /* grow one pixel under the lines so no white halo is left */
-  const grow = new Uint8Array(seen);
-  for (let i = W; i < W*H - W; i++) if (!seen[i] && wall[i] && (seen[i-1]||seen[i+1]||seen[i-W]||seen[i+W])) grow[i] = 1;
+  /* spread across the invisible fences, then one pixel under the drawn lines, so no white halo is left */
+  let grow = seen;
+  for (let pass = 0; pass < 4; pass++) {
+    const next = new Uint8Array(grow);
+    for (let i = W; i < W*H - W; i++) {
+      if (grow[i] || !wall[i]) continue;
+      if (pass < 3 && !fence[i]) continue;
+      if (grow[i-1]||grow[i+1]||grow[i-W]||grow[i+W]) next[i] = 1;
+    }
+    grow = next;
+  }
   for (let i = 0; i < W*H; i++) if (grow[i] && !seen[i]) { const o = i*4; d[o]=r; d[o+1]=g; d[o+2]=b; d[o+3]=255; }
   lctx.putImageData(img, 0, 0); render();
   st.fills[page] = (st.fills[page] || 0) + 1; save(); keep(); progress();
