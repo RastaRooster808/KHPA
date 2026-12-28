@@ -14,7 +14,7 @@
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJnbXduaXh2cGhibWZuZGJnZHFjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxNjE2OTQsImV4cCI6MjEwOTczNzY5NH0.K0cBCEP9J123RUvkPMNCZdzX15Zld29aKil4er6tPEk';
   var LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
   var TOPIC = 'khpa-crew-';
-  var EVENTS = ['pos', 'emote', 'kick', 'did', 'moa', 'mf', 'cm'];   // v2.5: moa = crew moa battles (asks, answers and moves only); v3.3: mf = real-time Moa Fight (asks and answers here, inputs on the fight's own channel); v5.6: cm = crew mission counts
+  var EVENTS = ['pos', 'emote', 'kick', 'did', 'moa', 'mf', 'cm', 'cap'];   // v2.5: moa = crew moa battles (asks, answers and moves only); v3.3: mf = real-time Moa Fight (asks and answers here, inputs on the fight's own channel); v5.6: cm = crew mission counts; v6.0: cap = Capoeira online (asks and answers here, presses on the match's own channel)
   var client = null, libPromise = null;
   function loadLib() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);

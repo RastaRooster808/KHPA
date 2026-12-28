@@ -601,6 +601,7 @@ function renderRoom() {
       if (room.host && m.id !== room.id) { var k = document.createElement('button'); k.type = 'button'; k.className = 'btn alt rm-kick'; k.textContent = 'Take out'; k.setAttribute('aria-label', 'Take ' + m.nick + ' out of the room'); k.addEventListener('click', function () { roomKick(m.id); }); li.appendChild(k); }
       if (m.id !== room.id && window.MoaBattle) li.appendChild(moaBtn(m));   // v2.5: ask for a moa battle
       if (m.id !== room.id && window.MoaFight) li.appendChild(mfBtn(m));   // v3.3: ask for a real-time Moa Fight
+      if (m.id !== room.id && window.AfricanKungFu && AfricanKungFu.NETV) li.appendChild(capBtn(m));   // v6.0: ask to play Capoeira together online
       ul.appendChild(li);
     });
     $('rm-count').textContent = room.list.length + ' of ' + ROOM_MAX;
