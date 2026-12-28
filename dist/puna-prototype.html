@@ -11234,7 +11234,7 @@ function tkMount(stageSel, pauseId) {   // v4.6: the TouchKit layer over the pic
 
   function open(o) {
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
-    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; fit(); menu.diff = P.diff in DIFF ? P.diff : 'normal'; /* v5.7.1: start on the last difficulty played; a tap on another one now sticks */ if (opts.players === 2) menu.players = 2; menu.lastP = menu.players; if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; fit(); menu.diff = P.diff in DIFF ? P.diff : 'normal'; /* v5.7.1: start on the last difficulty played; a tap on another one now sticks */ menu.players = opts.players === 2 ? 2 : 1; menu.lastP = menu.players; if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; tdown2 = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
