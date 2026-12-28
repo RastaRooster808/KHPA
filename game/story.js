@@ -1128,6 +1128,7 @@ window.KHPA_STORY = {
       { id: 'royal', name: 'Royal Look', how: 'Wear the Kanaka Royal Helmet', xp: 15, glyph: '\u265B\uFE0E', color: '#ff4d5e' },
       { id: 'shipped', name: 'Shipped!', how: 'Redeem a code for a crew idea that made it into the game', xp: 50, glyph: '\u2605', color: '#ffd23f' },
       { id: 'roomie', name: 'Crew Up', how: 'Join a crew room online (with a parent okay)', xp: 20, glyph: '\u25C9', color: '#a879ff' },
+      { id: 'crewteam', name: 'Crew Team', how: 'Finish a crew mission with your crew room (v5.6)', xp: 30, glyph: '\u2726', color: '#a879ff' },
       { id: 'tumbler', name: 'Stuck It!', how: 'Earn three stars in a Kins Lei gymnastics event', xp: 20, glyph: '\u2740', color: '#ff8fb1' },
       { id: 'kupuna', name: 'Kupuna Helper', how: 'Finish 5 jobs for the kupuna (v2.5)', xp: 25, glyph: '\u2618\uFE0E', color: '#5fd068' },
       { id: 'reef', name: 'Reef Friend', how: 'Earn three stars on a Ka Lae reef dive (v2.5)', xp: 25, glyph: '\u2248', color: '#1ec8e8' },

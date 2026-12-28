@@ -409,6 +409,18 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.6: Crew missions and Play with friends (Crew HQ)
+- Asked for because friends were not playing together. `game/src/story/crew-missions.js` (joined after the Rooster coach).
+- **Play with friends**: a button on the start screen (opens the Crew Room once the opening scene is over) and in the Bag, and a
+  3-step checklist at the top of the Crew Room (a parent's okay, a crew nickname, a room code) with a button for each missing
+  step. On a preview page (`roomFramed`) it says rooms only go online on KHPA.io.
+- **Crew missions**: in a crew room the room shares one goal: Crew meet-up (everyone in one town), Shaka circle (8 shakas),
+  Work together (60 KC earned), Albizia sweep (6), Coquí Patrol (6). The room code picks the order, so every game agrees.
+  Each game sends only its mission number and its own count (event `cm`, every change and every 10 s); counts are clamped and
+  only players in the room count. A finished mission pays 5 KC (the first 3 a day, `save.v55.cm`) and the `crewteam` badge,
+  then the room moves on in 4 s. Anyone can skip. A mission line in the room strip opens the Crew Room.
+- Tests: `t100.js` (two fake games joined by a fake room).
+
 ### v5.5: Ras Randy at the movies (the parafuso and 70s kung fu film scenes)
 
 Solo's ask: the Axé should be a tornado kick on his head, with cinematic 70s-style cut scenes and narration. Our own scenes and
