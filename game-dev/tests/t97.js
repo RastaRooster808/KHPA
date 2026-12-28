@@ -83,7 +83,7 @@ if (A) {
   run('poses', () => { ['ginga', 'negativa', 'resistencia', 'au', 'bananeira', 'rasteira', 'compasso', 'armada', 'bencao', 'queixada', 'martelo'].forEach(w => { [0.1, 0.5, 0.9].forEach(p => { const r = R(); r.you.act = { w, t0: r.now - p * 1, dur: 1 }; r.randy.act = { w, t0: r.now - p, dur: 1 }; frame(); }); }); check(true, 'every roda pose draws', null); });
   // the fighter teaches the words: first 3 times only
   run('fighter captions', () => {
-    delete progress.words; d.start({ diff: 'normal', stage: 1 }); d.beatOff(true); const s = S(), h = s.hero; s.phase = 'play'; s.spawnT = 99; s.hazT = 99;
+    delete progress.words; d.cine(false); d.start({ diff: 'normal', stage: 1 }); d.beatOff(true); const s = S(), h = s.hero; s.phase = 'play'; s.spawnT = 99; s.hazT = 99;
     const tap = (k) => { d.press(k, 1); d.step(1 / 60, 1); d.press(k, 0); };
     tap('u'); const c1 = s.cap && s.cap.w; for (let i = 0; i < 4; i++) { d.step(1 / 60, 90); tap('u'); } d.step(1 / 60, 200);
     check(c1 === 'au' && progress.words.au === 3, 'the fighter shows what Aú means the first 3 times', { c1, n: progress.words.au });
