@@ -22,7 +22,7 @@ h = re.sub(r'<a id="back" class="btn panel" href="\.\./explore\.html">[^<]*</a>\
 h = re.sub(r'<a id="fb" class="btn panel" href="\.\./survey\.html[^"]*">Feedback</a>\n', '\n', h)
 h = re.sub(r'    <p class="qfb-more"><a id="qfb-survey" href="\.\./survey\.html[^"]*">[^<]*</a></p>\n', '', h)   # v2.2: no survey page beside the single file
 h = h.replace('href="../government-documents.html" target="_blank"', 'href="https://khpa.io/government-documents.html" target="_blank"')
-done_old = re.search(r'    <div class="actions">\n      <a class="btn alt" href="\.\./survey\.html[^"]*">Take the Playtest Survey</a>\n      <button id="d-close" class="btn">Keep Exploring</button>\n      <a class="btn" href="\.\./explore\.html">Back to Explore the ʻĀina</a>\n      <a class="btn" href="\.\./government-documents\.html">Government Documents</a>\n    </div>', h)
+done_old = re.search(r'    <div class="actions">\n      <a class="btn alt" href="\.\./survey\.html[^"]*">Take the Playtest Survey</a>\n      <button id="d-close" class="btn">Keep Exploring</button>\n(?:      <a class="btn" href="zoom/">Color the Zoom Book</a>\n)?      <a class="btn" href="\.\./explore\.html">Back to Explore the ʻĀina</a>\n      <a class="btn" href="\.\./government-documents\.html">Government Documents</a>\n    </div>', h)
 assert done_old
 h = h.replace(done_old.group(0), '    <p>Playtester? Send your feedback to <b style="user-select:all">info@rastarooster.com</b>: your device, what worked, what broke, and what we should add next.</p>\n    <div class="actions">\n      <button id="d-close" class="btn alt">Keep Exploring</button>\n    </div>')
 assert '../' not in re.sub(r'<script[\s\S]*?</script>', '', h), 'relative link left in the single file'
