@@ -27,6 +27,11 @@
  * (subtitles; a voice too when the game's voices are on): each stage's title, each boss's entrance, each stage cleared, and Zion.
  * Full Axé is now the parafuso, capoeira's tornado kick: a slow-motion leap and turn that knocks a Babylon helmet off the boss
  * (or the nearest guard), then the roda frees everyone on screen as before. Any button skips a scene. opts.voices.
+ * v5.8 two players: Ras Randy and Eugene (taller and more athletic: a faster step and a higher aú) on one device. Lives, score
+ * and the Axé meter are shared; foes go for the nearer player; a player who goes down gets back up beside the other (a life),
+ * and the stage starts again only when both are down. Keys: player 1 WASD, J kick, K spin, Space axé; player 2 arrows, . (or
+ * Numpad 1) kick, / (or Numpad 2) spin, Enter (or Numpad 0) axé. A second gamepad is player 2. Touch: a stick and buttons each
+ * side of the screen. open({ players: 2 }) or the menu.
  * v5.4 the words: each capoeira word comes with what it means (a caption the first 3 times, and a list in the menu).
  * v5.4 the roda with Ras Randy (open({ mode: 'roda' }) or the menu): call and respond on the berimbau, like the hula. Aquecimento
  * (the warm-up: ginga, negativa, resistência, aú, bananeira, rasteira, following him), then the jogo: he calls a kick, you answer
@@ -37,7 +42,7 @@
 (function () {
   'use strict';
   var W = 960, H = 540, FLOOR = 456, GRAV = 1650, BPM = 100, BEAT = 60 / BPM;
-  var root = null, cv = null, g = null, ui = {}, opts = {}, P = null, S = null, raf = 0, last = 0, keys = {}, tdown = {}, padWas = {}, scale = 1, ann = null, panel = null;
+  var root = null, cv = null, g = null, ui = {}, opts = {}, P = null, S = null, raf = 0, last = 0, keys = {}, tdown = {}, tdown2 = {}, padWas = {}, scale = 1, ann = null, panel = null;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var DIFF = { easy: { hp: 150, foe: 0.75, cap: 3, time: 260, shake: 3, grab: 7, label: 'Easy' }, normal: { hp: 110, foe: 1, cap: 4, time: 210, shake: 5, grab: 10, label: 'Normal' }, hard: { hp: 95, foe: 1.3, cap: 5, time: 170, shake: 7, grab: 13, label: 'Hard' } };
   var STAGES = [
@@ -106,37 +111,45 @@
   function onBeat() { if (!S || !S.mus || beatOff) return false; var ph = ((clock() - S.mus.t0) % BEAT + BEAT) % BEAT; return ph < 0.11 || ph > BEAT - 0.11; }
 
   /* ---------- the run ---------- */
-  function newHero() { return { x: 0, y: 0, vy: 0, vx: 0, face: 1, air: false, crouch: false, act: null, hp: 100, max: 100, hurtT: 0, flash: 0, grabbed: [], shakes: 0, lastDir: 0, walkPh: 0, auT: 0, down: 0 }; }
+  function newHero(who) { return { who: who || 'randy', x: 0, y: 0, vy: 0, vx: 0, face: 1, air: false, crouch: false, act: null, hp: 100, max: 100, hurtT: 0, flash: 0, grabbed: [], shakes: 0, lastDir: 0, walkPh: 0, auT: 0, down: 0 }; }
   function startRun(cfg) {
     var d = DIFF[cfg.diff] || DIFF.normal; P.diff = cfg.diff in DIFF ? cfg.diff : 'normal';
-    S = { diff: d, round: cfg.round || 1, stage: cfg.stage || 1, score: cfg.score || 0, lives: 3, freed: 0, hero: newHero(), foes: [], shots: [], fx: [], people: [], phase: 'intro', t: 0, axe: 0, paused: false, shake: 0, audioClock: !!AC(), mus: null };
-    S.mus = { t0: clock(), next: clock(), step: 0 }; P.plays = (P.plays | 0) + 1; changed(); loadStage(S.stage);
+    S = { diff: d, round: cfg.round || 1, stage: cfg.stage || 1, score: cfg.score || 0, lives: 3, freed: 0, hero: null, heroes: [], two: cfg.players === 2, foes: [], shots: [], fx: [], people: [], phase: 'intro', t: 0, axe: 0, paused: false, shake: 0, audioClock: !!AC(), mus: null };
+    S.heroes = S.two ? [newHero('randy'), newHero('eugene')] : [newHero('randy')]; S.hero = S.heroes[0];   // v5.8 Eugene is player 2
+    S.mus = { t0: clock(), next: clock(), step: 0 }; P.plays = (P.plays | 0) + 1; if (S.two) P.duo = (P.duo | 0) + 1; changed(); loadStage(S.stage);
   }
   function stageDef(n) { return STAGES[(n - 1) % STAGES.length]; }
   function loadStage(n) {
-    var st = stageDef(n), h = S.hero, d = S.diff; S.stage = n; S.st = st; S.dir = n % 2 ? 1 : -1; S.len = st.len + (S.round - 1) * 200;
+    var st = stageDef(n), d = S.diff; S.hero = S.heroes[0]; S.stage = n; S.st = st; S.dir = n % 2 ? 1 : -1; S.len = st.len + (S.round - 1) * 200;
     S.foes = []; S.shots = []; S.fx = []; S.arena = false; S.boss = []; S.bossIn = 0; S.cleared = false; S.phase = 'intro'; S.t = 0; S.time = d.time; S.spawnT = 1.6; S.hazT = 4; S.uid = 1;
-    h.max = d.hp; h.hp = h.max; h.act = null; h.grabbed = []; h.air = false; h.y = 0; h.vy = 0; h.vx = 0; h.crouch = false; h.hurtT = 1; h.down = 0;
-    h.x = S.dir > 0 ? 80 : S.len - 80; h.face = S.dir; S.cam = camFor(h.x); S.cells = [];
+    S.heroes.forEach(function (h, i) { h.max = d.hp; h.hp = h.max; h.act = null; h.grabbed = []; h.air = false; h.y = 0; h.vy = 0; h.vx = 0; h.crouch = false; h.hurtT = 1; h.down = 0; h.paraf = 0;
+      h.x = (S.dir > 0 ? 80 : S.len - 80) + (i ? S.dir * 70 : 0); h.face = S.dir; });
+    S.cam = camFor(heroMid()); S.cells = [];
     for (var i = 0; i < 6; i++) S.cells.push({ x: S.dir > 0 ? S.len - 120 - i * 130 : 120 + i * 130, open: 0 });
     bgCache = null; say('Stage ' + n + ': ' + st.name + '. ' + (S.dir > 0 ? 'Head right.' : 'Head left.'));
     S.cine = null; S.seen = S.seen || {}; var sk = n + 'r' + S.round; if (!S.seen[sk]) { S.seen[sk] = 1; cine('title', { line: NARR.stage[(n - 1) % NARR.stage.length] }); }   // v5.5: the title scene, once per stage
   }
+  function heroMid() { var live = S.heroes.filter(function (h) { return !h.down; }); if (!live.length) live = S.heroes; return live.reduce(function (a, h) { return a + h.x; }, 0) / live.length; }   // v5.8 the camera follows the middle of the players
+  function nearHero(x) { var best = null, bd = 1e9; S.heroes.forEach(function (h) { if (h.down) return; var d = Math.abs(h.x - x); if (d < bd) { bd = d; best = h; } }); return best || S.heroes[0]; }
+  function heroName(h) { return h && h.who === 'eugene' ? 'Eugene' : 'Ras Randy'; }
   function camFor(x) { var c = x - W / 2; if (S.arena) c = S.dir > 0 ? S.len - W : 0; return Math.max(0, Math.min(S.len - W, c)); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   /* input: keys, touch buttons and gamepads, merged */
   var KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowDown: 'd', KeyS: 'd', ArrowUp: 'u', KeyW: 'u', KeyJ: 'k', KeyZ: 'k', KeyK: 's', KeyX: 's', Space: 'x' };
-  var held = {}, edge = {};
-  function readInput() {
+  var KEYS1 = { KeyA: 'l', KeyD: 'r', KeyS: 'd', KeyW: 'u', KeyJ: 'k', KeyZ: 'k', KeyK: 's', KeyX: 's', Space: 'x' };   // v5.8 two players: player 1
+  var KEYS2 = { ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', ArrowUp: 'u', Period: 'k', Numpad1: 'k', Slash: 's', Numpad2: 's', Enter: 'x', NumpadEnter: 'x', Numpad0: 'x' };   // and player 2 (Eugene)
+  var held = {}, edge = {}, helds = [{}, {}], edges = [{}, {}];
+  function readInput(n) {
+    n = n | 0; var two = !!(S && S.two), map = !two ? KEYS : n ? KEYS2 : KEYS1, td = n ? tdown2 : tdown;
     var st = { l: 0, r: 0, d: 0, u: 0, k: 0, s: 0, x: 0 };
-    Object.keys(KEYS).forEach(function (c) { if (keys[c]) st[KEYS[c]] = 1; });
-    Object.keys(st).forEach(function (a) { if (tdown[a]) st[a] = 1; });
-    var pads = navigator.getGamepads ? navigator.getGamepads() : [], pd = null; for (var i = 0; pads && i < pads.length; i++) if (pads[i]) { pd = pads[i]; break; }
+    Object.keys(map).forEach(function (c) { if (keys[c]) st[map[c]] = 1; });
+    Object.keys(st).forEach(function (a) { if (td[a]) st[a] = 1; });
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [], pd = null, seen = 0; for (var i = 0; pads && i < pads.length; i++) if (pads[i]) { if (seen === n) { pd = pads[i]; break; } seen++; }
     if (pd) { var b = function (n) { return pd.buttons[n] && pd.buttons[n].pressed; }, ax = pd.axes[0] || 0, ay = pd.axes[1] || 0;
       if (ax < -0.4 || b(14)) st.l = 1; if (ax > 0.4 || b(15)) st.r = 1; if (ay > 0.5 || b(13)) st.d = 1; if (ay < -0.6 || b(12) || b(2) || b(3)) st.u = 1; if (b(0)) st.k = 1; if (b(1)) st.s = 1; if (b(4) || b(5)) st.x = 1;
-      if (b(9) && !padWas.start) togglePause(); padWas.start = !!b(9); }
-    Object.keys(st).forEach(function (a) { edge[a] = st[a] && !held[a]; held[a] = st[a]; });
+      var sk = 'start' + n; if (b(9) && !padWas[sk]) togglePause(); padWas[sk] = !!b(9); }
+    var E = edges[n], Hd = helds[n]; Object.keys(st).forEach(function (a) { E[a] = st[a] && !Hd[a]; Hd[a] = st[a]; });
     return st;
   }
 
@@ -147,7 +160,7 @@
     S.foes.push(o); return o;
   }
   function spawnHazard(kind) {
-    var h = S.hero, ahead = S.dir;
+    var h = S.heroes[(Math.random() * S.heroes.length) | 0], ahead = S.dir;
     if (kind === 'wheel') { var sx = ahead > 0 ? S.cam + W + 30 : S.cam - 30; S.shots.push({ kind: 'wheel', x: sx, y: 16, vx: -ahead * (250 + 40 * S.diff.foe), vy: 0, h: 'low', r: 16, spin: 0 }); }
     else { var tx = h.x + ahead * rnd(30, 150); S.shots.push({ kind: 'shackle', x: tx, y: 560, vx: 0, vy: 0, h: 'high', r: 14, warn: 0.75 }); }
   }
@@ -166,7 +179,9 @@
     return true;
   }
   function heroDown() {
-    var h = S.hero; h.down = 2.2; S.lives--; h.grabbed = []; say(S.lives > 0 ? 'Ras Randy is down. ' + S.lives + (S.lives === 1 ? ' life' : ' lives') + ' left: the stage starts again.' : 'Game over.');
+    var h = S.hero; h.down = 2.2; S.lives--; h.grabbed = []; h.act = null;
+    if (S.two) { say(heroName(h) + ' is down. ' + (S.lives > 0 ? S.lives + (S.lives === 1 ? ' life' : ' lives') + ' left.' : 'No lives left.')); return; }
+    say(S.lives > 0 ? 'Ras Randy is down. ' + S.lives + (S.lives === 1 ? ' life' : ' lives') + ' left: the stage starts again.' : 'Game over.');
   }
   function freeFoe(o, why) {
     if (o.freed) return; o.freed = 1.6; o.state = 'freed'; o.t = 0; S.freed++; P.freed = (P.freed | 0) + 1;
@@ -201,16 +216,21 @@
   }
   function startMove(h, mv) { h.act = { mv: mv, t: 0, hits: {} }; pop(h.x, h.air ? h.y + 150 : 150, MOVES[mv].name, '#f2c14e'); teach(mv); }
   function roda() {   // full Axé: the roda frees every guard on screen and stuns the boss
-    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); pop(S.hero.x, 190, 'Iê!', '#ffd34d'); teach('ie'); say('Iê! Axé! The roda frees everyone around Ras Randy.');
+    sfx('axe'); S.fx.push({ k: 'ring', x: S.hero.x, t: 0.9 }); pop(S.hero.x, 190, 'Iê!', '#ffd34d'); teach('ie'); say('Iê! Axé! The roda frees everyone around ' + heroName(S.hero) + '.');
     S.foes.forEach(function (o) { if (!o.freed && Math.abs(o.x - S.hero.x) < W) freeFoe(o, ''); });
     S.shots.forEach(function (s) { s.dead = true; });
     S.boss.forEach(function (b) { if (!b.freed) { b.hp -= 3; b.stun = 1.6; b.state = 'walk'; b.flash = 0.3; if (b.hp <= 0) freeFoe(b, ''); } });
-    S.hero.grabbed = []; S.axe = 0;
+    S.heroes.forEach(function (q) { q.grabbed = []; }); S.axe = 0;
   }
 
   function updateHero(dt, inp) {
     var h = S.hero; h.hurtT = Math.max(0, h.hurtT - dt); h.flash = Math.max(0, h.flash - dt);
-    if (h.down) { h.down -= dt; if (h.down <= 0) { h.down = 0; if (S.lives > 0) loadStage(S.stage); else gameOver(); } return; }
+    if (h.down) { h.down -= dt; if (h.down <= 0) {
+        if (S.two) { var mate = S.heroes.filter(function (q) { return q !== h && !q.down; })[0];
+          if (mate && S.lives > 0) { h.down = 0; h.hp = Math.round(h.max * 0.6); h.hurtT = 1.2; h.x = mate.x - S.dir * 50; h.y = 0; h.air = false; h.face = S.dir; pop(h.x, 160, heroName(h) + ' is back!', '#9fe870'); say(heroName(h) + ' is back up.'); return; }   // back up beside the other player
+          if (mate) { h.down = 0.01; return; }   // no lives: stay down while the other plays on
+          h.down = 0; if (S.lives > 0) loadStage(S.stage); else gameOver(); return; }
+        h.down = 0; if (S.lives > 0) loadStage(S.stage); else gameOver(); } return; }
     if (h.grabbed.length) {   // shake free
       h.hp -= S.diff.grab * h.grabbed.length * dt; h.crouch = false; h.act = null;
       var pressed = (edge.l && h.lastDir !== -1) || (edge.r && h.lastDir !== 1) || edge.k || edge.s || edge.u || edge.d;
@@ -235,29 +255,33 @@
       h.crouch = !!inp.d;
       var mvDir = inp.l && !inp.r ? -1 : inp.r && !inp.l ? 1 : 0;
       if (edge.u && h.crouch) { h.air = true; h.maca = true; h.crouch = false; h.vy = -500; h.y = 0.1; h.auT = 0; h.vx = -h.face * 220; pop(h.x, 160, 'Macaquinho', '#f2c14e'); sfx('au'); teach('macaquinho'); }   // v5.3: the back flip away
-      else if (edge.u) { h.air = true; h.maca = false; h.crouch = false; h.vy = -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * 230; if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); teach('au'); }
+      else if (edge.u) { h.air = true; h.maca = false; h.crouch = false; h.vy = h.who === 'eugene' ? -640 : -590; h.y = 0.1; h.auT = 0; h.vx = (inp.l ? -1 : inp.r ? 1 : h.face) * (h.who === 'eugene' ? 255 : 230); if (inp.l || inp.r) h.face = inp.l ? -1 : 1; pop(h.x, 160, 'Aú', '#f2c14e'); sfx('au'); teach('au'); }
       else if (edge.k) { if (!h.crouch && mvDir) h.face = mvDir; startMove(h, h.crouch ? 'rasteira' : mvDir ? 'bencao' : 'martelo'); }   // v5.3: kick on the move is the bênção
       else if (edge.s) { if (!h.crouch && mvDir) h.face = mvDir; startMove(h, h.crouch ? 'compasso' : mvDir ? 'queixada' : 'armada'); }   // spin on the move is the queixada
-      else if (!h.crouch) { if (mvDir) { h.face = mvDir; h.x += mvDir * 185 * dt; h.walkPh += dt * 9; } }
+      else if (!h.crouch) { if (mvDir) { h.face = mvDir; h.x += mvDir * (h.who === 'eugene' ? 210 : 185) * dt; h.walkPh += dt * 9; } }
       else if (mvDir) { if (!h.rolled) { h.rolled = true; pop(h.x, 120, 'Rolê', '#f2c14e'); teach('role'); } h.face = mvDir; h.role = true; h.x += mvDir * 150 * dt; h.walkPh += dt * 7; }   // v5.3: the rolê, low under high throws
       if (!h.role) h.rolled = false;
       if (h.crouch && !h.role && !h.negSaid) { h.negSaid = true; pop(h.x, 110, 'Negativa', '#f2c14e'); teach('negativa'); }   // v5.4: the crouch is the negativa
       if (!h.crouch) h.negSaid = false;
     }
-    var lo = S.arena ? (S.dir > 0 ? S.len - W + 20 : 20) : 20, hi = S.arena ? (S.dir > 0 ? S.len - 20 : W - 20) : S.len - 20; h.x = Math.max(lo, Math.min(hi, h.x));
+    h.walkOn = !!(inp.l || inp.r);
+    var lo = S.arena ? (S.dir > 0 ? S.len - W + 20 : 20) : 20, hi = S.arena ? (S.dir > 0 ? S.len - 20 : W - 20) : S.len - 20;
+    if (S.two) { lo = Math.max(lo, S.cam + 20); hi = Math.min(hi, S.cam + W - 20); }   // v5.8 both players stay on screen
+    h.x = Math.max(lo, Math.min(hi, h.x));
   }
 
   function updateFoes(dt) {
-    var h = S.hero, d = S.diff;
+    var d = S.diff;
     S.foes.forEach(function (o) {
+      var h = o.grabH && o.state === 'grab' ? o.grabH : nearHero(o.x); S.hero = h;   // v5.8 each foe goes for the nearer player
       o.t += dt; o.flash = Math.max(0, o.flash - dt); o.ph += dt * 6;
-      if (o.freed) { o.freed -= dt; o.x += (o.x > h.x ? 1 : -1) * 150 * dt; o.face = o.x > h.x ? 1 : -1; return; }
+      if (o.freed) { o.state = 'freed'; o.freed -= dt; o.x += (o.x > h.x ? 1 : -1) * 150 * dt; o.face = o.x > h.x ? 1 : -1; return; }
       if (o.stun > 0) { o.stun -= dt; return; }
       var dx = h.x - o.x, ad = Math.abs(dx); o.face = dx >= 0 ? 1 : -1;
       if (o.kind === 'guard') {
         if (o.state === 'grab') { o.x = h.x - o.face * 26; return; }
         if (ad > 26) o.x += o.face * o.sp * dt;
-        else if (!h.down && !h.air && h.hurtT <= 0 && S.phase === 'play' && h.grabbed.length < 2) { o.state = 'grab'; h.grabbed.push(o); h.act = null; h.shakes = 0; sfx('grab'); say('Grabbed! Shake left and right to get free.'); }
+        else if (!h.down && !h.air && h.hurtT <= 0 && S.phase === 'play' && h.grabbed.length < 2) { o.state = 'grab'; o.grabH = h; h.grabbed.push(o); h.act = null; h.shakes = 0; sfx('grab'); say('Grabbed! Shake left and right to get free.'); }
       } else if (o.kind === 'thrower') {
         var want = 250 + (o.id % 3) * 30;
         if (o.state === 'tele') { if (o.t >= 0.5) { o.state = 'walk'; o.cd = rnd(1.5, 2.4) / d.foe; S.shots.push({ kind: 'bola', x: o.x + o.face * 24, y: o.hiT === 'high' ? 108 : 22, vx: o.face * (300 + 40 * d.foe), vy: 0, h: o.hiT, r: 13, spin: 0 }); } return; }
@@ -271,13 +295,19 @@
         if (ad < 22 && o.y === 0) hurtHero(5, o.x, 'A lookout bumped Ras Randy.');
       }
     });
+    S.hero = S.heroes[0];
     S.foes = S.foes.filter(function (o) { return !(o.freed && o.freed <= 0) && o.x > S.cam - 300 && o.x < S.cam + W + 300; });
-    h.grabbed = h.grabbed.filter(function (o) { return S.foes.indexOf(o) >= 0 && !o.freed; });
+    S.heroes.forEach(function (h) { h.grabbed = h.grabbed.filter(function (o) { return S.foes.indexOf(o) >= 0 && !o.freed && o.state === 'grab'; }); });
   }
 
   function updateShots(dt) {
-    var h = S.hero, band = heroBand(h);
-    S.shots.forEach(function (s) {
+    S.shots.forEach(function (s) { S.heroes.forEach(function (h) { S.hero = h; shotHero(s, h, heroBand(h), dt); }); s.moved = false; });   // v5.8 shots can hit either player
+    S.hero = S.heroes[0];
+    S.shots = S.shots.filter(function (s) { return !s.dead; });
+  }
+  function shotHero(s, h, band, dt) {
+    if (s.moved) dt = 0; s.moved = true;   // a shot moves once a frame, then checks each player
+    {
       if (s.dead) return;
       if (s.kind === 'shackle') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.7 * dt; s.y -= s.vy * dt; s.h = s.y > 88 ? 'high' : s.y > 42 ? 'mid' : 'low'; if (s.y <= 0) { s.dead = true; for (var i = 0; i < 3; i++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); sfx('brk'); return; }
         if (Math.abs(s.x - h.x) < 24 && s.y < band[1] && s.y > band[0] && hurtHero(8, s.x, 'A falling shackle hit Ras Randy.')) s.dead = true; return; }
@@ -286,9 +316,8 @@
       if (s.kind === 'wave') { s.t += dt; if (s.t > 1.6) s.dead = true; }
       s.x += s.vx * dt; s.spin = (s.spin || 0) + dt * 12;
       if (s.x < S.cam - 200 || s.x > S.cam + W + 200) { s.dead = true; return; }
-      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10, fence: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit Ras Randy.', wheel: 'An iron wheel hit Ras Randy.' }[s.kind])) s.dead = true; }
-    });
-    S.shots = S.shots.filter(function (s) { return !s.dead; });
+      if (Math.abs(s.x - h.x) < s.r + 12 && bandHit(band, s.h)) { var dmg = { bola: 8, wheel: 10, key: 9, coin: 9, wave: 10, fence: 10 }[s.kind] || 8; if (hurtHero(dmg, s.x - s.vx, { bola: 'A chain bola hit ' + heroName(h) + '.', wheel: 'An iron wheel hit ' + heroName(h) + '.' }[s.kind])) s.dead = true; }
+    }
   }
 
   /* bosses: walk in, telegraph, attack; every hit breaks a chain; at zero they're free too */
@@ -307,9 +336,9 @@
     b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false;
   }
   function updateBoss(dt) {
-    var h = S.hero;
     if (S.bossIn > 0) S.bossIn -= dt;
     S.boss.forEach(function (b) {
+      var h = b.state === 'walk' || !b.tgt ? (b.tgt = nearHero(b.x)) : b.tgt; S.hero = h;   // v5.8 a boss picks the nearer player for each attack
       b.t += dt; b.flash = Math.max(0, b.flash - dt); b.ph += dt * 5;
       if (b.freed) { b.freed = Math.max(0.01, b.freed - dt * 0.4); return; }
       if (b.stun > 0) { b.stun -= dt; return; }
@@ -318,7 +347,7 @@
         b.cd -= dt; if (b.cd <= 0 && S.bossIn <= 0) bossAttack(b); return; }
       if (b.state === 'tele') { if (b.t >= (b.atk === 'charge' ? 0.7 : 0.55)) { b.state = b.atk === 'charge' ? 'charge' : 'atk'; b.t = 0; fireBoss(b); } return; }
       if (b.state === 'charge') { b.x += b.face * 430 * dt; var lim = S.dir > 0 ? [S.len - W + 40, S.len - 40] : [40, W - 40];
-        if (!b.hitDone && ad < 40 && !(h.air && h.y > 45)) { b.hitDone = true; hurtHero(14, b.x, 'The Iron Overseer charged into Ras Randy.'); }
+        if (!b.hitDone && ad < 40 && !(h.air && h.y > 45)) { b.hitDone = true; hurtHero(14, b.x, 'The Iron Overseer charged into ' + heroName(h) + '.'); }
         if (b.t > 0.85 || b.x < lim[0] || b.x > lim[1]) { b.x = Math.max(lim[0], Math.min(lim[1], b.x)); b.state = 'walk'; b.cd = B.gap / S.diff.foe; b.stun = 0.5; } return; }
       if (b.state === 'atk') {
         if (!b.hitDone && b.t > 0.08) { b.hitDone = true; var band = heroBand(h), reach = b.atk === 'baton' ? 120 : 175;
@@ -326,11 +355,13 @@
           if (b.atk === 'sweepLow' && ad < 175 && dx * b.face > -20 && bandHit(band, 'low')) hurtHero(12, b.x, B.name + ' swept low. Cartwheel over it.'); }
         if (b.t > 0.45) { b.state = 'walk'; b.cd = (B.gap + Math.random() * 0.6) / S.diff.foe; } }
     });
+    S.hero = S.heroes[0];
     if (S.boss.length && S.boss.every(function (b) { return b.freed; }) && !S.cleared) { S.cleared = true; S.phase = 'clear'; S.t = 0; stageClear(); }
   }
   function fireBoss(b) {
     var h = S.hero, k = b.atk, sp = 330 * (S.diff.foe > 1 ? 1.12 : 1);
     if (k === 'stomp') { [-1, 1].forEach(function (s) { S.shots.push({ kind: 'wave', x: b.x + s * 30, y: 10, vx: s * 360, h: 'low', r: 18, t: 0 }); }); if (!reduce) S.shake = 0.3; sfx('hit'); }
+    if (b.tgt) h = b.tgt;
     if (k === 'weight' || k === 'posts') S.shots.push({ kind: k === 'posts' ? 'post' : 'weight', x0: b.x, x1: h.x, x: b.x, y: 80, t: 0, dur: 1.0, h: 'high', r: 18 });
     if (k === 'fence') { S.shots.push({ kind: 'fence', x: b.x + b.face * 34, y: 20, vx: b.face * sp * 0.95, h: 'low', r: 22 }); sfx('brk'); }
     if (k === 'keys') S.shots.push({ kind: 'key', x: b.x + b.face * 30, y: 108, vx: b.face * 380, h: 'high', r: 15, t: 0, back: 1.0 });
@@ -339,7 +370,7 @@
   }
 
   function stageClear() {
-    var h = S.hero, bonus = Math.round(S.time) * 10 + Math.round(h.hp) * 5; S.score += bonus; sfx('clear');
+    var bonus = Math.round(S.time) * 10 + Math.round(S.heroes.reduce(function (a, q) { return a + q.hp; }, 0) / S.heroes.length) * 5; S.score += bonus; sfx('clear');
     S.clearBonus = bonus; var key = 's' + S.stage + (S.round > 1 ? 'r' + S.round : '');
     var reached = (S.round - 1) * STAGES.length + S.stage; if (reached > (P.best | 0)) P.best = reached;
     if (S.stage < STAGES.length && S.stage + 1 > (P.stage | 0)) P.stage = Math.min(STAGES.length, S.stage + 1);
@@ -348,7 +379,7 @@
     say(S.st.name + ' cleared. Bonus ' + bonus + '.'); changed(); cine('clear', { line: NARR.clear[(S.stage - 1) % NARR.clear.length] });   // v5.5
   }
   function nextStage() {
-    if (S.stage >= STAGES.length) { S.phase = 'zion'; S.t = 0; P.wins = (P.wins | 0) + 1; if (S.score > (P.hi | 0)) P.hi = S.score;
+    if (S.stage >= STAGES.length) { S.phase = 'zion'; S.t = 0; P.wins = (P.wins | 0) + 1; P.won = P.won || {}; P.won[P.diff] = 1; if (S.two) P.won.duo = 1; if (S.score > (P.hi | 0)) P.hi = S.score;
       var key = 'win' + S.round; if (!P.paid[key]) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(S.round === 1 ? 40 : 20, 'Ras Randy\'s Capoeira: Babylon fall! Round ' + S.round + ' won'); } catch (e) { } }
       say('Babylon fall! Everyone is free. Zion: the roda plays.'); changed(); narrate(NARR.win); return; }
     loadStage(S.stage + 1);
@@ -358,17 +389,20 @@
   function update(dt) {
     if (!S || S.paused) return;
     if (S.mode === 'roda') { rodaUpdate(dt); return; }   // v5.4
-    var inp = readInput(); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt); if (S.cap) S.cap.t -= dt;
+    var inps = S.heroes.map(function (q, i) { return readInput(i); }); edge = {}; held = {};   // v5.8 one input per player; scenes skip on anyone's button
+    edges.slice(0, S.heroes.length).forEach(function (E) { Object.keys(E).forEach(function (a) { if (E[a]) edge[a] = true; }); }); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt); if (S.cap) S.cap.t -= dt;
     S.fx.forEach(function (f) { f.t -= dt; if (f.k === 'link') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } f.r += dt * 8; } if (f.k === 'txt') f.y += 40 * dt; if (f.k === 'helmet') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; f.r += dt * 10; } });
     S.fx = S.fx.filter(function (f) { return f.t > 0; });
-    if (cineUpdate(dt)) { if (S.cine && S.cine.k === 'axe') S.cam += (camFor(S.hero.x) - S.cam) * Math.min(1, dt * 5); return; }   // v5.5: a scene holds the game
-    if (S.phase === 'intro') { if (S.t > 1.8) { S.phase = 'play'; S.t = 0; } S.cam += (camFor(S.hero.x) - S.cam) * Math.min(1, dt * 6); return; }
+    if (cineUpdate(dt)) { if (S.cine && S.cine.k === 'axe') S.cam += (camFor((S.cine.h || S.hero).x) - S.cam) * Math.min(1, dt * 5); return; }   // v5.5: a scene holds the game
+    if (S.phase === 'intro') { if (S.t > 1.8) { S.phase = 'play'; S.t = 0; } S.cam += (camFor(heroMid()) - S.cam) * Math.min(1, dt * 6); return; }
     if (S.phase === 'clear') { S.boss.forEach(function (b) { b.ph += dt * 5; }); if (S.t > 3.2) nextStage(); return; }
     if (S.phase === 'zion') { S.people.forEach(function (q) { q.ph += dt; }); if (S.t > 2.5 && !panel) showPanel('win'); return; }
     if (S.phase !== 'play') return;
-    var h = S.hero; S.time -= dt; if (S.time <= 0 && !h.down) { S.time = 0; h.hp = 0; heroDown(); say('Time ran out.'); }
-    updateHero(dt, inp);
-    if (S.phase !== 'play') return;
+    S.time -= dt; if (S.time <= 0 && S.heroes.some(function (q) { return !q.down; })) { S.time = 0; S.heroes.forEach(function (q) { if (!q.down) { S.hero = q; q.hp = 0; heroDown(); q.down = Math.max(q.down, 2.2); } }); S.lives = Math.max(0, S.lives); say('Time ran out.'); }
+    for (var hi = 0; hi < S.heroes.length; hi++) { S.hero = S.heroes[hi]; edge = edges[hi]; held = helds[hi]; updateHero(dt, inps[hi]); if (S.phase !== 'play' || S.cine) break; }
+    S.hero = S.heroes[0]; edge = {}; held = helds[0];
+    if (S.phase !== 'play' || S.cine) return;
+    var h = S.heroes.reduce(function (a, q) { return q.down ? a : !a || (q.x - a.x) * S.dir > 0 ? q : a; }, null) || S.heroes[0];   // the leading player opens the arena
     // the arena: the last screen of the stage
     if (!S.arena && (S.dir > 0 ? h.x > S.len - W + 260 : h.x < W - 260)) { S.arena = true; S.foes.forEach(function (o) { if (!o.freed && Math.abs(o.x - h.x) > W * 0.7) o.gone = true; }); S.foes = S.foes.filter(function (o) { return !o.gone; }); setTimeout(function () { }, 0); S.bossWait = 0.9; }
     if (S.arena && !S.boss.length) { S.bossWait -= dt; if (S.bossWait <= 0) spawnBoss(); }
@@ -378,7 +412,7 @@
         S.spawnT = S.st.rate * rnd(0.7, 1.25) / S.diff.foe / (S.round > 1 ? 1.15 : 1); }
     }
     updateFoes(dt); updateShots(dt); updateBoss(dt);
-    var tc = camFor(h.x); S.cam += (tc - S.cam) * Math.min(1, dt * 7);
+    var tc = camFor(heroMid()); S.cam += (tc - S.cam) * Math.min(1, dt * 7);
     if (S.st.boss === 'jailer') S.cells.forEach(function (c, i) { if (S.boss.length) { var b = S.boss[0], gone = 1 - Math.max(0, b.hp) / b.max; if (gone * S.cells.length > i + 0.2) c.open = Math.min(1, c.open + dt * 1.5); } });
   }
 
@@ -490,6 +524,12 @@
     torso: function (hx, hy, tx, ty) { seg(hx, hy - 4, tx, ty + 6, '#2f8a4a', 6); seg(hx - 9, hy + 2, hx + 9, hy + 2, '#c8322a', 5); g.fillStyle = '#9fd04a'; g.beginPath(); g.arc(hx + 9, hy + 6, 3, 0, 7); g.fill(); },
     backHair: function (hx, hy, p) { for (var i = 0; i < 7; i++) { var sw = Math.sin(S ? S.t * 3 + i : i) * 3; seg(hx - 6 + i * 1.5, hy - 2, hx - 14 - i * 2.4 + sw - Math.sin(p.lean) * 8, hy + 30 + (i % 3) * 7, '#2b1d12', 5); if (i % 2) { g.fillStyle = '#d4af37'; g.beginPath(); g.arc(hx - 13 - i * 2.4 + sw, hy + 22 + (i % 3) * 7, 2.2, 0, 7); g.fill(); } } },
     head: function (hx, hy) { g.fillStyle = '#c8322a'; g.beginPath(); g.ellipse(hx - 3, hy - 9, 16, 9, -0.15, Math.PI, 0); g.fill(); g.fillStyle = '#d4af37'; g.fillRect(hx - 18, hy - 10, 30, 3); g.fillStyle = '#2f8a4a'; g.fillRect(hx - 18, hy - 7, 30, 3); g.fillStyle = '#1a0f08'; g.beginPath(); g.arc(hx + 6, hy - 1, 1.8, 0, 7); g.fill(); g.strokeStyle = '#2b1d12'; g.lineWidth = 2; g.beginPath(); g.arc(hx + 6, hy + 5, 4, 0.2, 1.4); g.stroke(); } };
+  // v5.8 Eugene, player 2: a little taller and more athletic; short twists under a gold headband, a green shirt, white capoeira trousers
+  var EUGENE = { sc: 1.08, skin: '#5a3a26', skinB: '#4a2e1c', shirt: '#2f8a4a', shirtB: '#256e3b', pants: '#f4f1e8', pantsB: '#d8d3c4', feet: '#3a2618',
+    torso: function (hx, hy, tx, ty) { seg(hx - 9, hy + 2, hx + 9, hy + 2, '#d4af37', 5); },
+    head: function (hx, hy) { g.fillStyle = '#1a0f08'; for (var i = 0; i < 6; i++) { g.beginPath(); g.arc(hx - 10 + i * 4, hy - 10 - (i % 2) * 2, 4, 0, 7); g.fill(); }
+      g.fillStyle = '#d4af37'; g.fillRect(hx - 13, hy - 8, 26, 3); g.fillStyle = '#1a0f08'; g.beginPath(); g.arc(hx + 6, hy - 1, 1.8, 0, 7); g.fill(); } };
+  function heroSkin(h) { return h && h.who === 'eugene' ? EUGENE : RANDY; }
   function foeSkin(o) {
     var free = o.freed || (o.boss && o.freed), sk = free ? o.skin : grey(o.skin), sh = free ? o.shirt : (o.boss ? grey(BOSS[o.type].coat) : '#56606e');
     var d = { skin: sk, skinB: free ? lerpC(o.skin, '#000000', 0.15) : grey('#504840'), shirt: sh, shirtB: free ? sh : '#4a5260', pants: free ? '#efe9d8' : '#454b58', pantsB: free ? '#d8d0bc' : '#3c414c', feet: '#2a2a2a', sleeve: true, sc: o.boss ? o.sc : o.kind === 'lookout' ? 0.66 : 1 };
@@ -534,7 +574,7 @@
     if (h.role) { var rs = Math.sin(h.walkPh); return pose(28, 1.05, 1.3 + 0.25 * rs, 2.2, -0.5 - 0.25 * rs, 0.9, 0.25 + 0.15 * rs, 0.05, 0.1 - 0.15 * rs, 0.05); }   // the rolê: low, hands on the floor
     if (h.air) return pose(50, 0, 0.9, 0.05, -0.9, 0.05, 3.0, 0.1, -3.0, -0.1, h.face * Math.min(1, h.auT / 0.62) * Math.PI * 2);
     if (h.crouch) return pose(22, -0.7, 1.2, 0.1, 0.8, 2.35, 2.7, 1.5, -0.1, 0.05);   // v5.4: the negativa, low over the bent leg, one leg out, a hand on the floor, the other guarding the head
-    var walk = (held.l || held.r) && !h.act ? Math.sin(h.walkPh) : 0;
+    var walk = h.walkOn && !h.act ? Math.sin(h.walkPh) : 0;
     return pose(52 + 2 * Math.abs(s), 0.14, 0.45 + 0.28 * s + walk * 0.3, 0.55, -0.45 + 0.28 * s - walk * 0.3, 0.6, 2.2 + 0.35 * s, 1.25, -0.6 - 0.3 * s, 0.4);   // the ginga
   }
   function foePose(o, t) {
@@ -574,10 +614,12 @@
     var cc = cineCam(); if (cc) { var ck = Math.min(1, Math.max(0, (cc.z - 1) / 0.5)), ccx = cc.x + (W / 2 - cc.x) * ck, ccy = cc.y + (H * 0.55 - cc.y) * ck; g.translate(ccx, ccy); g.scale(cc.z, cc.z); g.translate(-cc.x, -cc.y); }   // v5.5 the scene's camera
     drawBG();
     S.shots.forEach(drawShot);
-    var t = S.t, h = S.hero, figs = S.foes.concat(S.boss);
+    var t = S.t, h = S.heroes[0], figs = S.foes.concat(S.boss);
     figs.forEach(function (o) { var sk = foeSkin(o); if (o.flash > 0 && !o.freed) { sk.shirt = '#fff'; } drawRig(o.x - S.cam, FLOOR - (o.y || 0), o.face, foePose(o, t), sk); });
-    if (!(h.hurtT > 0 && Math.floor(t * 20) % 2 && !h.down && !S.cine)) drawRig(h.x - S.cam, FLOOR - h.y, h.face, heroPose(h, t), RANDY);
-    if (h.act && (h.act.mv === 'armada' || h.act.mv === 'compasso')) { var p = h.act.t / MOVES[h.act.mv].dur; g.strokeStyle = 'rgba(255,230,140,' + (0.6 * Math.sin(p * Math.PI)) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(h.x - S.cam, FLOOR - (h.act.mv === 'armada' ? 100 : 40), MOVES[h.act.mv].reach * 0.8, Math.PI + p * 3, Math.PI + p * 3 + 2.2); g.stroke(); }
+    S.heroes.slice().reverse().forEach(function (q) { if (!(q.hurtT > 0 && Math.floor(t * 20) % 2 && !q.down && !S.cine)) drawRig(q.x - S.cam, FLOOR - q.y, q.face, heroPose(q, t), heroSkin(q));
+      if (S.two && !S.cine && !q.down) { g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillStyle = q.who === 'eugene' ? '#9fe870' : '#f2c14e'; g.fillText(q.who === 'eugene' ? 'P2 Eugene' : 'P1 Ras Randy', q.x - S.cam, FLOOR - q.y - 150 * (q.who === 'eugene' ? 1.08 : 1)); } });
+    S.heroes.forEach(function (h) {
+    if (h.act && (h.act.mv === 'armada' || h.act.mv === 'compasso')) { var p = h.act.t / MOVES[h.act.mv].dur; g.strokeStyle = 'rgba(255,230,140,' + (0.6 * Math.sin(p * Math.PI)) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(h.x - S.cam, FLOOR - (h.act.mv === 'armada' ? 100 : 40), MOVES[h.act.mv].reach * 0.8, Math.PI + p * 3, Math.PI + p * 3 + 2.2); g.stroke(); } });
     S.fx.forEach(function (f) {
       if (f.k === 'link') { g.strokeStyle = '#b8bec8'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(f.x - S.cam, FLOOR - f.y, 3, 6, f.r, 0, 7); g.stroke(); }
       if (f.k === 'txt') { g.globalAlpha = Math.min(1, f.t * 2); g.fillStyle = f.col; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4; g.strokeText(f.txt, f.x - S.cam, FLOOR - f.y); g.fillText(f.txt, f.x - S.cam, FLOOR - f.y); g.globalAlpha = 1; }
@@ -587,16 +629,17 @@
     g.restore();
     if (S.cine) { cineOverlay(); return; }   // v5.5: no HUD in a scene
     // HUD
-    bar(16, 26, 240, 14, h.hp / h.max, h.hp / h.max > 0.3 ? '#4ac06a' : '#e04a3a', 'RAS RANDY');
-    bar(16, 62, 160, 10, S.axe / 100, S.axe >= 100 ? (Math.floor(S.t * 6) % 2 ? '#d4af37' : '#2f8a4a') : '#c8322a', S.axe >= 100 ? 'AXÉ! (Space / Axé)' : 'AXÉ');
+    bar(16, 26, 240, 14, h.hp / h.max, h.hp / h.max > 0.3 ? '#4ac06a' : '#e04a3a', S.two ? 'P1 RAS RANDY' : 'RAS RANDY');
+    if (S.two) { var e2 = S.heroes[1]; bar(16, 46, 240, 10, e2.hp / e2.max, e2.hp / e2.max > 0.3 ? '#4ac06a' : '#e04a3a', 'P2 EUGENE'); }
+    bar(16, 62, 160, 10, S.axe / 100, S.axe >= 100 ? (Math.floor(S.t * 6) % 2 ? '#d4af37' : '#2f8a4a') : '#c8322a', S.axe >= 100 ? (S.two ? 'AXÉ! (Space or Enter / Axé)' : 'AXÉ! (Space / Axé)') : 'AXÉ');
     g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.fillText('Stage ' + S.stage + (S.round > 1 ? ' · round ' + S.round : '') + ' · ' + S.st.name, W / 2, 24); g.fillText('Score ' + S.score + '   Time ' + Math.ceil(S.time) + '   Lives ' + S.lives + '   Freed ' + S.freed, W / 2, 46);
     var beatOn = onBeat(); g.fillStyle = beatOn ? '#ffd34d' : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(W - 160, 30, beatOn ? 11 : 8, 0, 7); g.fill(); g.font = '12px sans-serif'; g.fillStyle = '#ddd'; g.textAlign = 'right'; g.fillText('berimbau', W - 176, 34);
     if (S.boss.length) { var b = S.boss.reduce(function (a, q) { return a + Math.max(0, q.hp); }, 0), m = S.boss.reduce(function (a, q) { return a + q.max; }, 0); bar(W - 276, 80, 240, 12, b / m, '#9aa0a8', S.bossName); }
-    if (h.grabbed.length) banner('Grabbed! Shake ◀ ▶ to get free', 0.5, '#fff');
+    var gh = S.heroes.filter(function (q) { return q.grabbed.length; })[0]; if (gh) banner((S.two ? heroName(gh) + ' grabbed! ' : 'Grabbed! ') + 'Shake ◀ ▶ to get free', 0.5, '#fff');
     if (S.phase === 'intro' && !S.cine) banner('Stage ' + S.stage + ' · ' + S.st.name, 1, '#f2c14e', (S.dir > 0 ? 'Go right →' : '← Go left') + (S.st.boss === 'fencer' ? '   Home to the new land: keep Babylon from fencing in the gardens' : '   Free everyone Babylon has chained'));
     if (S.bossIn > 0 && S.boss.length) banner(S.bossName, 1, '#e8e8e8', BOSS[S.st.boss].tip || (BOSS[S.st.boss].atk.indexOf('sweepLow') >= 0 ? 'High swing: crouch.  Low sweep: aú over it.' : 'Charge: aú over him or spin.  Stomp: aú.'));
     if (S.phase === 'clear') banner(S.st.name + ' is free!', 1, '#9fe870', 'Bonus ' + S.clearBonus);
-    if (h.down) banner(S.lives > 0 ? 'Get up, Ras Randy!' : 'Game over', 1, '#fff');
+    var dh = S.heroes.filter(function (q) { return q.down; }); if (dh.length) banner(S.lives > 0 || dh.length < S.heroes.length ? 'Get up, ' + (dh.length > 1 ? 'crew' : heroName(dh[0])) + '!' : 'Game over', 1, '#fff');
     drawCaption(112);   // v5.4: what the word means
   }
   function banner(t, a, col, sub) { g.fillStyle = 'rgba(10,14,26,.72)'; g.fillRect(0, H * 0.3, W, sub ? 96 : 64); g.fillStyle = col; g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center'; g.fillText(t, W / 2, H * 0.3 + 44); if (sub) { g.font = '18px sans-serif'; g.fillStyle = '#e8e2d0'; g.fillText(sub, W / 2, H * 0.3 + 78); } }
@@ -607,7 +650,7 @@
     [[90, 372], [880, 368]].forEach(function (pp) { seg(pp[0], pp[1], pp[0] + 4, pp[1] - 70, '#6a4a2a', 6); for (var f = 0; f < 6; f++) { var a = f / 6 * Math.PI * 2; seg(pp[0] + 4, pp[1] - 70, pp[0] + 4 + Math.cos(a) * 30, pp[1] - 70 + Math.sin(a) * 12 + 8, '#2f7a3a', 5); } });   // young niu, planted on the new land
     if (!S.people.length) for (var k = 0; k < 12; k++) S.people.push({ a: k / 12 * Math.PI * 2, ph: Math.random() * 6, skin: SKIN_FREE[k % 6], shirt: SHIRT_FREE[(k + 2) % 6] });
     S.people.forEach(function (q) { var x = W / 2 + Math.cos(q.a) * 300, y = 440 + Math.sin(q.a) * 50, s2 = Math.sin(q.ph * 4); drawRig(x, y, Math.cos(q.a) > 0 ? -1 : 1, pose(54, 0.05, 0.3 * s2, 0.5, -0.3 * s2, 0.5, 2.6, 0.6, -2.6, -0.6), { skin: q.skin, skinB: q.skin, shirt: q.shirt, shirtB: q.shirt, pants: '#efe9d8', pantsB: '#d8d0bc', feet: '#2a2a2a', sc: 0.8 }); });
-    drawRig(W / 2, 450, 1, heroPose(S.hero, S.t), RANDY);
+    drawRig(W / 2, 450, 1, heroPose(S.hero, S.t), RANDY); if (S.two) drawRig(W / 2 - 90, 450, 1, heroPose(S.heroes[1], S.t + 0.3), EUGENE);
     seg(W / 2 + 40, 300, W / 2 + 46, 430, '#7a5a2a', 4); g.fillStyle = '#c89a4a'; g.beginPath(); g.arc(W / 2 + 44, 410, 12, 0, 7); g.fill();   // the berimbau
     g.fillStyle = '#fff6e0'; g.strokeStyle = 'rgba(20,20,40,.55)'; g.lineWidth = 5; g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.strokeText('Babylon fall! Everyone is free.', W / 2, 70); g.fillText('Babylon fall! Everyone is free.', W / 2, 70);
     g.save(); g.font = 'italic 19px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, H - 46, W, 46); g.fillStyle = '#f6efdc'; g.fillText(typed(NARR.win, S.t), W / 2, H - 17); g.restore();   // v5.5 the narrator
@@ -815,20 +858,20 @@
     S.axe = 0; h.act = null; h.crouch = false; h.air = false; h.y = 0;
     var face = tgt ? (tgt.x >= h.x ? 1 : -1) : h.face; h.face = face;
     var land = tgt ? tgt.x - face * (tgt.boss ? 70 : 50) : h.x + face * 120;
-    cine('axe', { line: NARR.axe[(Math.random() * NARR.axe.length) | 0], tgt: tgt, x0: h.x, x1: land, face: face });
+    cine('axe', { line: NARR.axe[(Math.random() * NARR.axe.length) | 0], tgt: tgt, x0: h.x, x1: land, face: face, h: h });
     teach('parafuso', true); sfx('axe');
   }
   function cineUpdate(dt) {   // returns true while a scene holds the game
     var c = S.cine; if (!c) return false; c.t += dt;
     var skip = c.t > 0.5 && (edge.k || edge.s || edge.u || edge.x || edge.d || edge.l || edge.r);
     if (c.k === 'axe') {
-      var h = S.hero, p = Math.min(1, c.t / c.dur), hitAt = 0.55;
+      var h = c.h || S.hero, p = Math.min(1, c.t / c.dur), hitAt = 0.55; S.hero = h;
       if (skip && !c.hit) p = hitAt;
       h.paraf = p; h.x = c.x0 + (c.x1 - c.x0) * Math.max(0, Math.min(1, (p - 0.2) / 0.45));
       h.y = p > 0.25 && p < 0.78 ? Math.sin(Math.PI * (p - 0.25) / 0.53) * 150 : 0;
       var spin = Math.max(0, (p - 0.25) / 0.4) * Math.PI * 3; h.face = Math.cos(spin) >= 0 ? c.face : -c.face; if (p >= hitAt) h.face = c.face;
       if (!c.hit && p >= hitAt) {
-        c.hit = true; roda(); if (!reduce) S.shake = 0.35; sfx('hit');
+        c.hit = true; S.hero = h; roda(); if (!reduce) S.shake = 0.35; sfx('hit');
         var t = c.tgt, hx = t ? t.x : h.x + c.face * 60, hy = t ? 120 * (t.boss ? (t.sc || 1.3) : 1) + 10 : 130;
         S.fx.push({ k: 'helmet', x: hx, y: hy, vx: c.face * 160, vy: 420, r: 0, t: 1.6 }); S.fx.push({ k: 'stamp', txt: 'PARAFUSO!', t: 1.1 });
         pop(hx, hy + 40, 'Clang!', '#ffd34d');
@@ -836,11 +879,12 @@
       if (skip) c.t = Math.max(c.t, c.dur);
     } else if (skip) c.t = c.dur;
     if (c.t >= c.dur) {
-      S.cine = null; hush(); var hh = S.hero; if (c.k === 'axe') { hh.paraf = 0; hh.y = 0; hh.air = false; hh.face = c.face; hh.hurtT = Math.max(hh.hurtT, 0.6); }
+      S.cine = null; hush(); var hh = c.h || S.hero; if (c.k === 'axe') { hh.paraf = 0; hh.y = 0; hh.air = false; hh.face = c.face; hh.hurtT = Math.max(hh.hurtT, 0.6); }
       if (c.k === 'title' && S.phase === 'intro') { S.phase = 'play'; S.t = 0; }
       if (c.k === 'boss') S.bossIn = 0;
       if (c.k === 'clear' && S.phase === 'clear') { S.t = 99; }
     }
+    if (S.heroes) S.hero = S.heroes[0];
     return true;
   }
   function paraPose(p) {
@@ -849,7 +893,7 @@
     var l = (p - 0.78) / 0.22; return pose(40 + 12 * l, 0.25 - 0.1 * l, 0.8 - 0.3 * l, 1.2 - 0.6 * l, -0.5, 1.0 - 0.4 * l, 2.3, 1.0, -0.6, 0.4);   // land in the ginga
   }
   function cineCam() {   // the camera: slow push-ins, crash zooms and the slow-motion leap
-    var c = S.cine; if (!c || reduce) return null; var p = Math.min(1, c.t / c.dur), h = S.hero;
+    var c = S.cine; if (!c || reduce) return null; var p = Math.min(1, c.t / c.dur), h = c.h || S.hero;
     if (c.k === 'title') return { z: 1.28 - 0.28 * Math.min(1, p * 1.2), x: W / 2, y: FLOOR - 120 };
     if (c.k === 'boss') { var b = S.boss[0]; if (!b) return null; var z = c.t < 0.25 ? 1 + 0.9 * (c.t / 0.25) : 1.9 - 0.15 * p; return { z: z, x: b.x - S.cam, y: FLOOR - 120 * (b.sc || 1.3) }; }
     if (c.k === 'clear') return { z: 1.35 - 0.35 * p, x: h.x - S.cam, y: FLOOR - 80 };
@@ -908,12 +952,20 @@
       bt('k', 'Kick', 'Kick (martelo, ponteira, bênção; on the move: bênção; crouching: rasteira; in the air: vôo do morcego)', 100, 18, 24); bt('s', 'Spin', 'Spin kick (armada, meia lua de frente, chapa giratória; on the move: queixada; crouching: meia lua de compasso)', 88, 132, 14);
       bt('u', 'Aú', 'Cartwheel (aú; crouching: macaquinho)', 78, 40, 136); ui.axe = bt('x', 'Axé', 'Axé: the parafuso, a tornado kick that opens the roda', 74, 150, 118).el; ui.axe.classList.add('hot');
     }
+    if (TK) {   // v5.8 two players on one iPad: a stick and buttons for each, Ras Randy on the left, Eugene on the right
+      ui.tk2 = []; var b2 = function (td, k, label, aria, size, side, x, bottom) { var o = { label: label, aria: aria, size: size, bottom: bottom, onDown: function () { td[k] = 1; }, onUp: function () { td[k] = 0; } }; o[side] = x; var b = TK.button(root, o); ui.tk2.push(b); return b; };
+      ui.stick1 = TK.stick(root, { area: { x0: 0, x1: 0.24, y0: 0.4, y1: 1 }, size: 120, label: 'Ras Randy moves', hint: 'P1 Ras Randy', onMove: function (x, y) { tdown.l = x < -0.35 ? 1 : 0; tdown.r = x > 0.35 ? 1 : 0; tdown.d = y < -0.5 ? 1 : 0; tdown.u = y > 0.62 ? 1 : 0; } });
+      ui.stick2 = TK.stick(root, { area: { x0: 0.76, x1: 1, y0: 0.4, y1: 1 }, size: 120, label: 'Eugene moves', hint: 'P2 Eugene', restX: 0.68, onMove: function (x, y) { tdown2.l = x < -0.35 ? 1 : 0; tdown2.r = x > 0.35 ? 1 : 0; tdown2.d = y < -0.5 ? 1 : 0; tdown2.u = y > 0.62 ? 1 : 0; } });
+      b2(tdown, 'k', 'Kick', 'Ras Randy: kick', 74, 'left', '25%', 20); b2(tdown, 's', 'Spin', 'Ras Randy: spin kick', 66, 'left', '33%', 30); b2(tdown, 'u', 'Aú', 'Ras Randy: cartwheel', 60, 'left', '27%', 108); b2(tdown, 'x', 'Axé', 'Ras Randy: Axé', 58, 'left', '35%', 106);
+      b2(tdown2, 'k', 'Kick', 'Eugene: kick', 74, 'right', '25%', 20); b2(tdown2, 's', 'Spin', 'Eugene: spin kick', 66, 'right', '33%', 30); b2(tdown2, 'u', 'Aú', 'Eugene: cartwheel', 60, 'right', '27%', 108); b2(tdown2, 'x', 'Axé', 'Eugene: Axé', 58, 'right', '35%', 106);
+    }
     rodaButtons();   // v5.4: the roda's word buttons
     ui.panel = el('div', { class: 'akf-panel' }); root.appendChild(ui.panel);
     window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', fit);
   }
   function fit() { if (!root) return; var vw = window.innerWidth, vh = window.innerHeight; scale = Math.min(vw / W, vh / H); cv.style.width = Math.floor(W * scale) + 'px'; cv.style.height = Math.floor(H * scale) + 'px'; var dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.floor(W * dpr)) { cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr); } g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); }
-  var menu = { diff: 'normal', stage: 1 };
+  var menu = { diff: 'normal', stage: 1, players: 1 };
+  function duoOpen() { return !!(opts.players === 2 || (P.won && (P.won.normal || P.won.hard)) || ((P.wins | 0) > 0 && !P.won)); }   // v5.8 two players unlock once the game is beaten on Normal (wins from before v5.8 count)
   function choice(legend, list, key) {
     var fs = el('fieldset'); fs.appendChild(el('legend', {}, legend)); var row = el('div', { class: 'akf-row' }); fs.appendChild(row);
     list.forEach(function (o) { var b = el('button', { type: 'button', 'aria-pressed': String(menu[key] === o[0]), 'data-akf': key + ':' + o[0] }, o[1]); b.addEventListener('click', function () { menu[key] = o[0]; showPanel('menu', '[data-akf="' + key + ':' + o[0] + '"]'); }); row.appendChild(b); });
@@ -926,7 +978,10 @@
     if (kind === 'menu') {
       menu.diff = P.diff in DIFF ? P.diff : menu.diff;
       p.appendChild(el('h2', {}, "Ras Randy's Capoeira")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Six stages, a boss at the end of each: through Babylon and home to the new land. Everyone Babylon has chained, Ras Randy sets free.'));
+      if (duoOpen()) { p.appendChild(choice('Players', [[1, '1 · Ras Randy'], [2, '2 · Ras Randy and Eugene (Hard)']], 'players')); if (menu.players === 2 && opts.players !== 2) menu.diff = 'hard'; }
+      else { menu.players = 1; p.appendChild(el('p', { class: 'akf-how' }, 'Beat the game on Normal to unlock two players: Ras Randy and Eugene, on Hard.')); }
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
+      if (menu.players === 2) p.appendChild(el('p', { class: 'akf-how' }, 'Two players on one device. Ras Randy: W A S D, J kick, K spin, Space axé. Eugene: the arrow keys, . kick, / spin, Enter axé. Two gamepads work too, and on an iPad each player gets a stick and buttons on their side. Lives, score and the Axé meter are shared.'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));
       p.appendChild(el('p', { class: 'akf-how' }, 'Kick: Martelo; again: Ponteira, then Bênção (the push kick). Kick on the move: Bênção. Spin: Armada (hits both sides); again: Meia lua de frente, then Chapa giratória. Spin on the move: Queixada. Crouch + Kick: Rasteira (low). Crouch + Spin: Meia lua de compasso (strongest). Crouch: Negativa, low under high throws. Crouch + move: Rolê. Up: Aú, a cartwheel over low attacks; Kick in the air: Vôo do morcego. Crouch + Up: Macaquinho, a back flip away. If a guard grabs you, shake ◀ ▶. Hit on the berimbau beat for double points; a full Axé (Space or the Axé button) is the Parafuso: a tornado kick that knocks a Babylon helmet off, then the roda frees everyone around you. Any button skips a story scene. Keys: arrows or WASD, J / K (or Z / X), Space. Gamepad: A kick, B spin.'));
@@ -938,7 +993,7 @@
       var wd = el('details'); wd.appendChild(el('summary', {}, 'Capoeira words and what they mean')); var dl = el('dl', { class: 'akf-words' });   // v5.4
       WORD_ORDER.forEach(function (w) { dl.appendChild(el('dt', {}, WORDS[w][0])); dl.appendChild(el('dd', {}, WORDS[w][1])); }); wd.appendChild(dl); p.appendChild(wd);
       if (P.roda && P.roda.done) p.appendChild(el('p', { class: 'akf-how' }, 'Roda with Ras Randy: best axé ' + (P.roda.best | 0) + '% ' + '★★★'.slice(0, P.roda.stars | 0)));
-      btn('Start', function () { startRun({ diff: menu.diff, stage: menu.stage }); showPanel(null); }, 'start', 'go'); btn('Play in the roda with Ras Randy', function () { P.diff = menu.diff; rodaStart(); showPanel(null); }, 'roda'); btn('Close', close, 'close'); p.appendChild(row);
+      btn(menu.players === 2 ? 'Start with Eugene' : 'Start', function () { startRun({ diff: menu.diff, stage: menu.stage, players: menu.players }); showPanel(null); }, 'start', 'go'); btn('Play in the roda with Ras Randy', function () { P.diff = menu.diff; rodaStart(); showPanel(null); }, 'roda'); btn('Close', close, 'close'); p.appendChild(row);
     } else if (kind === 'pause' && S.mode === 'roda') {   // v5.4
       p.appendChild(el('h2', {}, 'Paused')); p.appendChild(el('p', { class: 'akf-sub' }, 'The roda with Ras Randy · axé ' + S.R.pts + ' of ' + S.R.max));
       btn('Resume', togglePause, 'resume', 'go'); btn('Start the roda again', function () { rodaStart(); showPanel(null); }, 'restart'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
@@ -952,15 +1007,16 @@
       btn('Resume', togglePause, 'resume', 'go'); btn('Restart stage', function () { S.paused = false; loadStage(S.stage); showPanel(null); }, 'restart'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
     } else if (kind === 'over') {
       p.appendChild(el('h2', {}, 'Game over · stage ' + S.stage)); p.appendChild(el('p', { class: 'akf-sub' }, 'Score ' + S.score + ' · freed ' + S.freed + '. Continue from this stage: the score starts again.'));
-      btn('Continue from stage ' + S.stage, function () { var c = { diff: P.diff, stage: S.stage, round: S.round }; startRun(c); showPanel(null); }, 'again', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+      btn('Continue from stage ' + S.stage, function () { var c = { diff: P.diff, stage: S.stage, round: S.round, players: S.two ? 2 : 1 }; startRun(c); showPanel(null); }, 'again', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
     } else if (kind === 'win') {
       p.appendChild(el('h2', {}, 'Babylon fall!')); p.appendChild(el('p', { class: 'akf-sub' }, 'Round ' + S.round + ' won. Score ' + S.score + ' · freed ' + S.freed + '. Round ' + (S.round + 1) + ' is faster, with tougher bosses.'));
-      btn('Play round ' + (S.round + 1), function () { var c = { diff: P.diff, stage: 1, round: S.round + 1, score: S.score }; startRun(c); showPanel(null); }, 'round', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+      btn('Play round ' + (S.round + 1), function () { var c = { diff: P.diff, stage: 1, round: S.round + 1, score: S.score, players: S.two ? 2 : 1 }; startRun(c); showPanel(null); }, 'round', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
     }
     setTimeout(function () { var f = p.querySelector(focusSel || 'button.go') || p.querySelector('button'); if (f) f.focus(); }, 20);
   }
-  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), rd = !!(S && S.mode === 'roda'), v = !!(on && touch && S && !rd); if (ui.rb) ui.rb.style.display = on && rd ? 'flex' : 'none'; if (ui.stick) ui.stick.show(v); (ui.tk || []).forEach(function (b) { if (b.el !== ui.axe) b.show(v); }); if (!v && ui.axe) ui.axe.style.display = 'none'; }
-  function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion' || (S.mode === 'roda' && S.R.done)) return; S.paused = !S.paused; keys = {}; tdown = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
+  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), rd = !!(S && S.mode === 'roda'), two = !!(S && S.two), v2 = !!(on && touch && S && !rd && two), v = !!(on && touch && S && !rd) && !two; if (ui.rb) ui.rb.style.display = on && rd ? 'flex' : 'none'; if (ui.stick) ui.stick.show(v);
+    if (ui.stick1) { ui.stick1.show(v2); ui.stick2.show(v2); ui.tk2.forEach(function (b) { b.show(v2); }); } (ui.tk || []).forEach(function (b) { if (b.el !== ui.axe) b.show(v); }); if (!v && ui.axe) ui.axe.style.display = 'none'; }
+  function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion' || (S.mode === 'roda' && S.R.done)) return; S.paused = !S.paused; keys = {}; tdown = {}; tdown2 = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
   function say(t) { if (ann) ann.textContent = t; }
   function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) { } }
   function onKey(e) {
@@ -968,7 +1024,7 @@
     if (e.type === 'keydown') {
       if (e.code === 'Escape' || e.code === 'KeyP') { if (S && S.phase !== 'over' && S.phase !== 'zion' && panel !== 'menu') togglePause(); else if (panel === 'menu' && e.code === 'Escape') close(); e.preventDefault(); e.stopPropagation(); return; }
       if (S && S.mode === 'roda' && playing()) { if (RODA_KEY[e.code]) { if (!e.repeat) rodaInput(RODA_KEY[e.code]); e.preventDefault(); } e.stopPropagation(); return; }   // v5.4
-      if (KEYS[e.code] && playing()) { keys[e.code] = true; e.preventDefault(); }
+      if ((KEYS[e.code] || (S && S.two && KEYS2[e.code])) && playing()) { keys[e.code] = true; e.preventDefault(); }
     } else keys[e.code] = false;
     e.stopPropagation();
   }
@@ -988,12 +1044,12 @@
 
   function open(o) {
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
-    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; S = null; fit(); if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; fit(); if (opts.players === 2) menu.players = 2; if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
-  function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
+  function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; tdown2 = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
-    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on) { tdown[a] = on ? 1 : 0; }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
-      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.hero.x = S.dir > 0 ? S.len - W / 2 : W / 2; S.cam = camFor(S.hero.x); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
+    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
+      spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.heroes.forEach(function (q, i) { q.x = (S.dir > 0 ? S.len - W / 2 : W / 2) - i * S.dir * 60; }); S.cam = camFor(heroMid()); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();

@@ -10479,10 +10479,10 @@ FRAME_HOOKS.push(function (dt) {   // Ras Randy keeps the ginga going when you'r
   var f = AKF.randy; if (!f || !started || areaAt(px).id !== 'puna') return; var near = dist(px, pz, f.g.position.x, f.g.position.z) < 60; f.g.visible = dist(px, pz, f.g.position.x, f.g.position.z) < 400;
   if (!near) return; AKF.tt += dt; if (f.rig) f.rig.update(dt, { speed: 0, hula: true, clock: AKF.tt * 0.83 }); else f.pv.rotation.z = Math.sin(AKF.tt * 5.2) * 0.1;
 });
-function akfOpen(mode) {
+function akfOpen(mode, players) {   // v5.8 players: 2 for Ras Randy and Eugene (crew missions)
   if (!window.AfricanKungFu || blocked() || cs) { if (!window.AfricanKungFu) toast('Ras Randy\'s Capoeira did not load. Try reloading the page.'); return; }
   var v = save.v44; v.akfSeen = true; persist();
-  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined, voices: !!save.voices,
+  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined, voices: !!save.voices, players: players === 2 ? 2 : undefined,
     onChange: function () { persist(); },
     onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
     onClose: function () { persist(); refreshHUD(); } });
@@ -11960,12 +11960,13 @@ var CM_LIST = [
   { id: 'shaka', name: 'Shaka circle', text: 'Send 8 shakas between you.', goal: 8 },
   { id: 'coins', name: 'Work together', text: 'Earn 60 KC between you: jobs, games, anything.', goal: 60 },
   { id: 'albizia', name: 'Albizia sweep', text: 'Pull 6 albizia saplings between you.', goal: 6 },
-  { id: 'coqui', name: 'Coquí Patrol', text: 'Catch 6 coquí between you (they come out after dark).', goal: 6 }];
+  { id: 'coqui', name: 'Coquí Patrol', text: 'Catch 6 coquí between you (they come out after dark).', goal: 6 },
+  { id: 'capo', name: 'Capoeira crew', text: "Free 12 people in Ras Randy's Capoeira between you. Two can play on one device, one as Eugene.", goal: 12 }];   // v5.8
 var CM = { k: 0, mine: 0, peers: {}, done: {}, code: '', sendT: 0, checkT: 0, coins: null, next: 0, el: null };
 function cmSave() { save.v55 = save.v55 || {}; var v = save.v55; v.cm = v.cm || { day: '', paid: 0, done: 0 }; if (v.cm.day !== localDay()) { v.cm.day = localDay(); v.cm.paid = 0; } return v.cm; }
 function cmHash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
 function cmMission(k) { return CM_LIST[(cmHash(room.code || 'x') + (k == null ? CM.k : k)) % CM_LIST.length]; }
-function cmReset() { CM.k = 0; CM.mine = 0; CM.peers = {}; CM.done = {}; CM.code = room.code; CM.coins = save.coins | 0; CM.next = 0; }
+function cmReset() { CM.k = 0; CM.mine = 0; CM.peers = {}; CM.done = {}; CM.code = room.code; CM.coins = save.coins | 0; CM.freed = null; CM.next = 0; }
 function cmCrew() { return room.list.filter(function (m) { return m.id !== room.id; }); }
 function cmTotal() {
   var t = CM.mine; cmCrew().forEach(function (m) { var c = CM.peers[m.id]; if (c && c.k === CM.k) t += c.n; }); return t;
@@ -11996,6 +11997,8 @@ function cmTick(dt) {
   if (CM.code !== room.code) { cmReset(); cmSend(); cmRender(); }
   var c = save.coins | 0; if (CM.coins == null) CM.coins = c; var dc = c - CM.coins; CM.coins = c;
   if (dc > 0 && dc <= 60) cmAdd('coins', dc);   // a big jump is a loaded save, not earnings
+  var akf = save.v44 && save.v44.akf, fr = akf ? akf.freed | 0 : 0; if (CM.freed == null) CM.freed = fr; var df = fr - CM.freed; CM.freed = fr;
+  if (df > 0 && df <= 40) cmAdd('capo', df);   // v5.8 everyone freed in Ras Randy's Capoeira (both players on one device count)
   CM.sendT += dt; if (CM.sendT > 10) cmSend();   // a heartbeat, so late joiners catch up
   CM.checkT += dt; if (CM.checkT > 1) { CM.checkT = 0; cmCheck(); cmRender(); }
   if (CM.next && performance.now() > CM.next) cmGo(CM.k + 1);
@@ -12021,7 +12024,7 @@ function cmRender() {
   $('rm-cm-n').textContent = p2.n + ' of ' + p2.goal; $('rm-cm-f').style.width = Math.round(Math.min(1, p2.n / p2.goal) * 100) + '%';
   var who = [], me = safeNick(save.crew.nick); if (M2.id !== 'meet') { if (CM.mine) who.push(me + ' ' + CM.mine); cmCrew().forEach(function (m) { var c = CM.peers[m.id]; if (c && c.k === CM.k && c.n) who.push(m.nick + ' ' + c.n); }); }
   $('rm-cm-who').textContent = M2.id === 'meet' ? (cmCrew().length ? 'Use “Over here” to show where you are.' : 'Waiting for your crew to join.') : who.length ? 'Helped: ' + who.join(' · ') : cmCrew().length ? 'Nobody has helped yet. Go!' : 'Waiting for your crew to join.';
-  $('rm-cm-skip').disabled = !!d2;
+  $('rm-cm-skip').disabled = !!d2; $('rm-cm-play').hidden = M2.id !== 'capo' || !!d2;
 }
 var _renderRoom56 = renderRoom; renderRoom = function () { _renderRoom56(); cmRender(); pwfRender(); };
 var _renderRoomBar56 = renderRoomBar; renderRoomBar = function () { _renderRoomBar56(); cmRender(); };
@@ -12030,8 +12033,9 @@ var _renderRoomBar56 = renderRoomBar; renderRoomBar = function () { _renderRoomB
     var card = document.createElement('div'); card.className = 'hq-step-card cm-card'; card.id = 'rm-cm';
     card.innerHTML = '<h3>Crew mission</h3><p class="cm-name" id="rm-cm-name"></p><p id="rm-cm-text"></p>' +
       '<div class="cm-bar" role="progressbar" aria-labelledby="rm-cm-n"><i id="rm-cm-f"></i></div><p class="cm-n" id="rm-cm-n"></p><p class="hint" id="rm-cm-who"></p>' +
-      '<div class="actions" style="justify-content:flex-start"><button id="rm-cm-skip" class="btn alt" type="button">Skip to the next mission</button></div>';
+      '<div class="actions" style="justify-content:flex-start"><button id="rm-cm-play" class="btn" type="button" hidden>Play Capoeira with Eugene</button><button id="rm-cm-skip" class="btn alt" type="button">Skip to the next mission</button></div>';
     var h = list.previousElementSibling; rmIn.insertBefore(card, h && h.tagName === 'H3' ? h : list);
+    $('rm-cm-play').addEventListener('click', function () { closeOverlay('crew'); setTimeout(function () { akfOpen(null, 2); }, 60); });   // v5.8 two players right away, as Eugene
     $('rm-cm-skip').addEventListener('click', function () { if (room.on && !CM.done[CM.k]) { toast('Skipped: ' + cmMission().name); cmGo(CM.k + 1); } });
   }
   var rb = $('room-bar'); if (rb) {

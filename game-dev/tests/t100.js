@@ -40,7 +40,7 @@ function game(name, myId, area, search) {
     localDay: () => ctx.day || '2026-12-28', areaAt: (x) => ({ id: x < 2000 ? 'puna' : 'hilo' }), toast: (t) => toasts.push(t), buzz() {}, persist() {}, refreshHUD() {},
     crewBadge: (id) => { if (save.crew.badges[id]) return false; save.crew.badges[id] = 1; badges.push(id); return true; },
     safeNick: (n) => n || 'Crew mate', looksPersonal: (t) => /@/.test(t), blocked: () => false, opened: [],
-    openCrew: (t) => ctx.opened.push(t), setCrewTab: () => {}, renderRoom: () => {}, renderRoomBar: () => {}, roomFramed: false,
+    openCrew: (t) => ctx.opened.push(t), closeOverlay: () => {}, akfOpened: [], akfOpen: (m, n) => ctx.akfOpened.push(n), setCrewTab: () => {}, renderRoom: () => {}, renderRoomBar: () => {}, roomFramed: false,
     roomNet: () => ({ cleanCode: (c) => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0'); return /^[A-HJKMNP-Z2-9]{6}$/.test(c) ? c : null; }, show: (c) => c.slice(0, 3) + '-' + c.slice(3) }),
     location: { search: search || '' }, msgs: [], roomMsg: (t) => ctx.msgs.push(t), copied: [], copyText: (t) => ctx.copied.push(t),
     sent: [], roomSend: (ev, p) => { p.id = room.id; ctx.sent.push([ev, JSON.parse(JSON.stringify(p))]); },
@@ -159,6 +159,13 @@ run('invite link', () => {
   check(/parent or guardian/.test(E.msgs.pop() || ''), 'without a parent okay it says a grown-up has to say okay first', null);
   check(!E.room.on, 'the link never joins by itself', null);
   const F = game('F', 'pF', 500, '?room=<script>'); F.tick(0.1); check(F.opened.length === 0 && !F.$('rm-code').value, 'a link with a bad code is ignored', null);
+});
+run('capoeira crew', () => {   // v5.8: everyone freed in Ras Randy's Capoeira counts, and the card opens it for two players
+  let guard = 0; while (A.__d.cmMission().id !== 'capo' && guard++ < 12) { A.__d.cmGo(A.__d.CM.k + 1, true); pump(); }
+  check(A.__d.cmMission().id === 'capo', 'the room gets to the Capoeira crew mission', A.__d.cmMission().id);
+  A.room.peers.pB.a = 'puna'; A.save.v44 = { akf: { freed: 5 } }; A.tick(0.1); const m0 = A.__d.CM.mine;
+  A.save.v44.akf.freed += 4; A.tick(0.1); check(A.__d.CM.mine === m0 + 4, 'people freed in the capoeira game count for it', A.__d.CM.mine - m0);
+  A.tick(1.1); check(!A.$('rm-cm-play').hidden, 'the mission card shows Play Capoeira with Eugene', null);
 });
 run('crew-net events', () => {   // every event the game sends must be one crew-net.js listens for, or the other side never gets it
   const net = fs.readFileSync(path.join(__dirname, '..', '..', 'game', 'crew-net.js'), 'utf8');

@@ -409,6 +409,18 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v5.8: Two players in Ras Randy's Capoeira (Eugene) and the Capoeira crew mission
+- `game/african-kung-fu.js`: `open({ players: 2 })` or the menu's Players choice. Eugene (`who: 'eugene'`, rig scale 1.08, walk 210,
+  aú vy 640 and vx 255) is player 2. `S.heroes` holds both; `S.hero` is the player being updated (foes, shots and bosses set it to
+  the nearer player while they act). Keys: P1 WASD, J kick, K spin, Space axé; P2 arrows, . or Numpad 1 kick, / or Numpad 2
+  spin, Enter or Numpad 0 axé. The second gamepad is P2. Touch: a stick and four buttons per side. Shared lives, score and Axé;
+  a downed player gets back up beside the other for a life; the stage restarts only when both are down; both kept on screen.
+- Unlock: two players show in the menu once the game is beaten on Normal or Hard (`progress.won`, a win from before v5.8
+  counts), and pick Hard. Crew missions open it with `players: 2` whatever the unlock.
+- `crew-missions.js`: a sixth mission, Capoeira crew (free 12 between you, counted from `save.v44.akf.freed`), with a Play
+  Capoeira with Eugene button on the mission card. `akfOpen(mode, players)`.
+- Tests: `t101.js` (two players), `t100.js` (the mission). Includes v5.7.1.
+
 ### v5.7.1: Crew missions share between devices
 - Fix: `crew-net.js` now listens for the `cm` event, so one player's crew mission progress reaches the others online (v5.6 sent it,
   but the Supabase adapter only passed on the events in its list). `t100.js` now checks that every event the game sends is in that list.
