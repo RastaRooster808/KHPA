@@ -2,7 +2,8 @@
 // A roda hall on the west side of Puna St, the Pāhoa end of town: an open front onto the street, a roda ring on the floor, a
 // berimbau rack, a mural of chains breaking on the back wall, and an arcade cabinet. Ras Randy (who okayed his name and likeness)
 // stands at the door in a red, gold and green tam. Hold F at the cabinet to play Ras Randy's Capoeira (african-kung-fu.js);
-// talk to Ras Randy the first time for the field note on capoeira. Progress is saved in save.v44.akf: each stage's first clear
+// talk to Ras Randy the first time for the field note on capoeira; after that (v5.4) talking to him opens the roda with him: he calls
+// a kick, you answer, you counter, he answers back, on the berimbau (AfricanKungFu.open({ mode: 'roda' })). Progress is saved in save.v44.akf: each stage's first clear
 // pays 10 KC, and the first time Babylon falls pays 40 KC (20 for each later round).
 var AKF = { place: null, randy: null, tt: 0 };
 (function pahoaHall() {
@@ -63,22 +64,22 @@ FRAME_HOOKS.push(function (dt) {   // Ras Randy keeps the ginga going when you'r
   var f = AKF.randy; if (!f || !started || areaAt(px).id !== 'puna') return; var near = dist(px, pz, f.g.position.x, f.g.position.z) < 60; f.g.visible = dist(px, pz, f.g.position.x, f.g.position.z) < 400;
   if (!near) return; AKF.tt += dt; if (f.rig) f.rig.update(dt, { speed: 0, hula: true, clock: AKF.tt * 0.83 }); else f.pv.rotation.z = Math.sin(AKF.tt * 5.2) * 0.1;
 });
-function akfOpen() {
+function akfOpen(mode) {
   if (!window.AfricanKungFu || blocked() || cs) { if (!window.AfricanKungFu) toast('Ras Randy\'s Capoeira did not load. Try reloading the page.'); return; }
   var v = save.v44; v.akfSeen = true; persist();
-  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH,
+  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined,
     onChange: function () { persist(); },
     onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
     onClose: function () { persist(); refreshHUD(); } });
 }
 function akfTalk() {
   var v = save.v44; if (!v.met) { v.met = true; persist(); if (NOTES.capoeira) { openNote('capoeira'); return; } }
-  toast('Ras Randy waves you into the roda hall. The cabinet inside plays his capoeira game: through Babylon and home to the new land, and everyone you beat goes free.');
+  akfOpen('roda');   // v5.4: after the first meeting, Ras Randy plays with you in the roda: he calls, you answer
 }
 var _v30Consider44 = v30Consider; v30Consider = function (A, consider) {
   _v30Consider44(A, consider); if (A.id !== 'puna' || !PLACES.akfPlay) return; var q = PLACES.akfPlay, r = PLACES.akfRandy;
   consider('akfPlay', q, q.x, q.z, 2.8, 0.4, "Hold F to play Ras Randy's Capoeira");
-  if (AKF.randy) consider('akfRandy', r, r.x, r.z, 2.6, 0.3, save.v44.met ? 'Talk with Ras Randy' : 'Meet Ras Randy (and read about capoeira)');
+  if (AKF.randy) consider('akfRandy', r, r.x, r.z, 2.6, 0.3, save.v44.met ? 'Play in the roda with Ras Randy' : 'Meet Ras Randy (and read about capoeira)');
 };
 var _v30Act44 = v30Act; v30Act = function (t) { if (t.type === 'akfPlay') { akfOpen(); return true; } if (t.type === 'akfRandy') { akfTalk(); return true; } return _v30Act44(t); };
 ACT_VERB.akfPlay = 'Play'; ACT_VERB.akfRandy = 'Talk';

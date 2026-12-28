@@ -432,6 +432,33 @@ line in island style and plain English like his other lines; saved in `save.v54`
 - **Ras Randy's Capoeira: the crouch is the Negativa** (Solo's ask): the crouch pose is now the negativa (low over the bent back
   leg, the front leg out along the floor, the back hand on the floor, the front arm guarding the head), "Negativa" pops once per
   crouch, and the help text, stick hint and field note say so. It still ducks every high throw. `t95` checks it.
+- **The roda with Ras Randy** (Solo's ask: interact with Ras Randy the way you can with the hula, kick and respond): after the
+  first meeting, talking to Ras Randy at the hall door opens `AfricanKungFu.open({ mode: 'roda' })`, and the cabinet's menu has a
+  button for it too. A call-and-respond on the berimbau beat, like the hula lane: moves slide to a ring; play each as it lands.
+  *Aquecimento* (the warm-up): follow him through ginga ×4, negativa, resistência, aú, bananeira and rasteira. *Jogo*: he calls a
+  kick ("Armada!") a beat and a half ahead; answer as it lands (Armada, Meia lua de compasso, Martelo: negativa; Bênção,
+  Queixada: resistência; Rasteira: aú); then your counter (rasteira or meia lua de compasso) and he gets out of it (aú or
+  negativa). A bananeira together and "Iê!" close the roda. Perfect (±0.13 s) 3, good (±0.3 s) 2; the Axé meter is the share of
+  points; 85% is 3 stars. Nobody gets hurt: a missed answer is a tap and the right word with its key. Easy is slower (3 beats a
+  prompt, 6 exchanges), Hard has 10 and no hints (the next move's button glows on Easy and Normal). Pay: 10 KC the first roda,
+  10 KC the first 3 stars. Saved in `save.v44.akf.roda` (`plays`, `done`, `best`, `stars`). Keys: ◀ ▶ ginga, ▼ negativa,
+  Q resistência, ▲ aú, E bananeira, J/Z rasteira, K/X meia lua, or 1 to 7; gamepad d-pad, X, Y, A, B; touch and mouse: seven big
+  word buttons. The roda keeps its own clock (a pause stops it) and schedules the berimbau from it.
+- **The words** (Solo's ask: Aú, handstands, warm-ups, resistência and rasteira, so players understand the words): `WORDS` in
+  african-kung-fu.js gives each capoeira word its meaning ("Bananeira: 'banana tree': the handstand"). In the roda every word
+  shows as a caption when it's played; in the fighter each move's meaning shows the first 3 times (`save.v44.akf.words`); the menu
+  lists every word. New roda poses: resistência (sit back low, a hand down, the other guarding the face) and bananeira (the
+  handstand); the aú lifts off the floor in the roda. Test `t97.js`.
+- **The Golden Shot Bar register** (Solo's ask: a register fulfillment minigame at the Golden Shot Bar): `game/golden-register.js`
+  (`window.GoldenRegister`, DOM only, loaded after african-kung-fu.js) and `game/src/story/golden-register-stand.js` (after
+  pahoa-kung-fu.js): hold F at the register spot beside the bar's door. JAH Run asks you to cover the register. A shift is 8
+  customers (Aunty Healani, Uncle Keoni, Bruddah Kawika and others); each orders from the bar's own menu and prices
+  (`STORY.shops.golden`). 1 Make it: tap drinks onto the tray (too many is caught). 2 Ring it up: Easy totals it; Normal and Hard
+  type the total on the keypad (the line totals show on Normal, and after a wrong try on Hard). 3 Give change: they pay with
+  bills; tap 1, 5, 10, 20 coins (Easy shows the change due; the others after a wrong try); exact money skips it. A patience bar:
+  if it runs out they just leave ("no worries, I come back"). Pay at the end of the shift: 1 KC a customer, a 1 KC tip for quick
+  service and 1 for no mistakes, capped at 24, plus 5 KC the first shift. Saved in `save.v54.gsr`. Rooster points it out once;
+  the missions list shows shifts worked. Test `t98.js`.
 
 ### v5.3: Ras Randy's Capoeira (the moves from Solo's reference clip)
 

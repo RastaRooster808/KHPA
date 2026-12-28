@@ -10417,7 +10417,8 @@ DEBUG_EXTRA.push({ lmOpen: lmOpen, LMS: LMS });
 // A roda hall on the west side of Puna St, the Pāhoa end of town: an open front onto the street, a roda ring on the floor, a
 // berimbau rack, a mural of chains breaking on the back wall, and an arcade cabinet. Ras Randy (who okayed his name and likeness)
 // stands at the door in a red, gold and green tam. Hold F at the cabinet to play Ras Randy's Capoeira (african-kung-fu.js);
-// talk to Ras Randy the first time for the field note on capoeira. Progress is saved in save.v44.akf: each stage's first clear
+// talk to Ras Randy the first time for the field note on capoeira; after that (v5.4) talking to him opens the roda with him: he calls
+// a kick, you answer, you counter, he answers back, on the berimbau (AfricanKungFu.open({ mode: 'roda' })). Progress is saved in save.v44.akf: each stage's first clear
 // pays 10 KC, and the first time Babylon falls pays 40 KC (20 for each later round).
 var AKF = { place: null, randy: null, tt: 0 };
 (function pahoaHall() {
@@ -10478,22 +10479,22 @@ FRAME_HOOKS.push(function (dt) {   // Ras Randy keeps the ginga going when you'r
   var f = AKF.randy; if (!f || !started || areaAt(px).id !== 'puna') return; var near = dist(px, pz, f.g.position.x, f.g.position.z) < 60; f.g.visible = dist(px, pz, f.g.position.x, f.g.position.z) < 400;
   if (!near) return; AKF.tt += dt; if (f.rig) f.rig.update(dt, { speed: 0, hula: true, clock: AKF.tt * 0.83 }); else f.pv.rotation.z = Math.sin(AKF.tt * 5.2) * 0.1;
 });
-function akfOpen() {
+function akfOpen(mode) {
   if (!window.AfricanKungFu || blocked() || cs) { if (!window.AfricanKungFu) toast('Ras Randy\'s Capoeira did not load. Try reloading the page.'); return; }
   var v = save.v44; v.akfSeen = true; persist();
-  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH,
+  window.AfricanKungFu.open({ progress: v.akf, audio: gameAudio(), touch: !!IS_TOUCH, mode: mode === 'roda' ? 'roda' : undefined,
     onChange: function () { persist(); },
     onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
     onClose: function () { persist(); refreshHUD(); } });
 }
 function akfTalk() {
   var v = save.v44; if (!v.met) { v.met = true; persist(); if (NOTES.capoeira) { openNote('capoeira'); return; } }
-  toast('Ras Randy waves you into the roda hall. The cabinet inside plays his capoeira game: through Babylon and home to the new land, and everyone you beat goes free.');
+  akfOpen('roda');   // v5.4: after the first meeting, Ras Randy plays with you in the roda: he calls, you answer
 }
 var _v30Consider44 = v30Consider; v30Consider = function (A, consider) {
   _v30Consider44(A, consider); if (A.id !== 'puna' || !PLACES.akfPlay) return; var q = PLACES.akfPlay, r = PLACES.akfRandy;
   consider('akfPlay', q, q.x, q.z, 2.8, 0.4, "Hold F to play Ras Randy's Capoeira");
-  if (AKF.randy) consider('akfRandy', r, r.x, r.z, 2.6, 0.3, save.v44.met ? 'Talk with Ras Randy' : 'Meet Ras Randy (and read about capoeira)');
+  if (AKF.randy) consider('akfRandy', r, r.x, r.z, 2.6, 0.3, save.v44.met ? 'Play in the roda with Ras Randy' : 'Meet Ras Randy (and read about capoeira)');
 };
 var _v30Act44 = v30Act; v30Act = function (t) { if (t.type === 'akfPlay') { akfOpen(); return true; } if (t.type === 'akfRandy') { akfTalk(); return true; } return _v30Act44(t); };
 ACT_VERB.akfPlay = 'Play'; ACT_VERB.akfRandy = 'Talk';
@@ -10506,6 +10507,36 @@ FRAME_HOOKS.push(function () {   // once: the Rooster spots the hall
 });
 ZW.treesCleared += treesOutOfBuildings();
 DEBUG_EXTRA.push({ akfOpen: akfOpen, akfTalk: akfTalk, AKF: AKF });
+/* ============================== v5.4 THE GOLDEN SHOT REGISTER (Hilo bayfront) ============================== */
+// Beside the Golden Shot Bar's door, JAH Run's register: hold F there to work a shift (golden-register.js). Take each customer's
+// order, make it, ring it up and count the change. Pay and tips are Kanaka Coin; progress is saved in save.v54.gsr.
+var GSR = { place: null };
+(function goldenRegisterSpot() {
+  var p = PLACES.goldenBar; if (!p) return; var q = at(p, 4.5, 6.5);
+  GSR.place = addPlace('goldenRegister', 'hilo', q.x - AREAS.hilo.ox, q.z, p.face);
+})();
+function gsrSave() { save.v54 = save.v54 || {}; var v = save.v54; v.gsr = v.gsr || { shifts: 0, served: 0, best: 0, diff: 'normal', paid: {} }; return v.gsr; }
+function gsrOpen() {
+  if (!window.GoldenRegister || blocked() || cs) { if (!window.GoldenRegister) toast('The Golden Shot register did not load. Try reloading the page.'); return; }
+  var menu = (STORY.shops && STORY.shops.golden && STORY.shops.golden.items) || null;
+  window.GoldenRegister.open({ progress: gsrSave(), menu: menu, audio: gameAudio(),
+    onChange: function () { persist(); },
+    onReward: function (kc, why) { save.coins += kc; persist(); refreshHUD(); toast(why + ' · +' + kc + ' KC'); },
+    onClose: function () { persist(); refreshHUD(); } });
+}
+var _v30Consider54g = v30Consider; v30Consider = function (A, consider) {
+  _v30Consider54g(A, consider); if (A.id !== 'hilo' || !PLACES.goldenRegister) return; var q = PLACES.goldenRegister;
+  consider('goldenRegister', q, q.x, q.z, 2.6, 0.4, 'Hold F to work the register at the Golden Shot Bar');
+};
+var _v30Act54g = v30Act; v30Act = function (t) { if (t.type === 'goldenRegister') { gsrOpen(); return true; } return _v30Act54g(t); };
+ACT_VERB.goldenRegister = 'Work';
+var _missions54g = missions; missions = function () { var out = _missions54g(), G = gsrSave(); if (G.shifts) out.push({ text: 'Golden Shot Bar register (Hilo bayfront): ' + G.shifts + ' shift' + (G.shifts === 1 ? '' : 's') + ', ' + G.served + ' customers served', done: G.best >= 8 }); return out; };
+var _musicTick54g = musicTick; musicTick = function () { _musicTick54g(); if (window.GoldenRegister && window.GoldenRegister.isOpen() && window.AreaMusic && AreaMusic.ready && AreaMusic.ready()) AreaMusic.duck(0.4); };
+FRAME_HOOKS.push(function () {   // once: the Rooster spots the register
+  var G = gsrSave(); if (G.hint || !started || cs || blocked() || areaAt(px).id !== 'hilo' || !GSR.place || dist(px, pz, GSR.place.x, GSR.place.z) > 14) return;
+  G.hint = true; persist(); roosterSay({ i: 'Eh, JAH Run need one hand at da register! Make da order, ring \'em up, count da change. Easy money, braddah!', p: 'JAH Run needs a hand at the register! Make the order, ring it up, and count the change. You can earn some coin!' }, true, true);
+});
+DEBUG_EXTRA.push({ gsrOpen: gsrOpen, GSR: GSR });
 /* ============================== v4.5 THE NEW LAVA (Puna) AND THE CRACK GARDENS ============================== */
 // From Solo's videos of the Kalapana flow: pāhoehoe with a glassy blue-grey sheen, rounded lobes and toes, long cracks with young
 // ferns coming up in them (yellow-green, and the red young fronds of ʻamaʻu). The terrain colour does the sheen (core/engine.js);
