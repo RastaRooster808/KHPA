@@ -61,6 +61,9 @@ if (A) {
     const p2 = { wins: 1 }; A.close(); A.open({ progress: p2, audio: null }); check(d.duoOpen(), 'a win from before v5.8 counts', null);
     const p3 = {}; A.close(); A.open({ progress: p3, audio: null, players: 2 }); check(d.duoOpen() && d.menu.players === 2, 'open({ players: 2 }) always allows two players (crew missions)', null);
     A.close(); A.open({ progress, audio: null, touch: true });
+    d.menu.players = 2; d.showMenu(); check(d.menu.diff === 'hard', 'picking two players picks Hard', d.menu.diff);
+    d.menu.diff = 'normal'; d.showMenu(); check(d.menu.diff === 'normal', 'and another difficulty can still be tapped', d.menu.diff);
+    d.menu.players = 1; d.showMenu();
   });
   run('start', () => {
     d.start({ diff: 'hard', stage: 1, players: 2 }); play(); const s = S();

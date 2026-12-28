@@ -976,9 +976,8 @@
     if (!kind) return;
     var row = el('div', { class: 'akf-row' }), btn = function (t, fn, id, cls) { var b = el('button', { type: 'button', 'data-akf': id, class: cls || '' }, t); b.addEventListener('click', fn); row.appendChild(b); };
     if (kind === 'menu') {
-      menu.diff = P.diff in DIFF ? P.diff : menu.diff;
       p.appendChild(el('h2', {}, "Ras Randy's Capoeira")); p.appendChild(el('p', { class: 'akf-sub' }, 'Capoeira against Babylon. Six stages, a boss at the end of each: through Babylon and home to the new land. Everyone Babylon has chained, Ras Randy sets free.'));
-      if (duoOpen()) { p.appendChild(choice('Players', [[1, '1 · Ras Randy'], [2, '2 · Ras Randy and Eugene (Hard)']], 'players')); if (menu.players === 2 && opts.players !== 2) menu.diff = 'hard'; }
+      if (duoOpen()) { p.appendChild(choice('Players', [[1, '1 · Ras Randy'], [2, '2 · Ras Randy and Eugene (Hard)']], 'players')); if (menu.players !== menu.lastP) { if (menu.players === 2 && opts.players !== 2) menu.diff = 'hard'; menu.lastP = menu.players; } }   // picking two players picks Hard once; any difficulty can still be tapped
       else { menu.players = 1; p.appendChild(el('p', { class: 'akf-how' }, 'Beat the game on Normal to unlock two players: Ras Randy and Eugene, on Hard.')); }
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
       if (menu.players === 2) p.appendChild(el('p', { class: 'akf-how' }, 'Two players on one device. Ras Randy: W A S D, J kick, K spin, Space axé. Eugene: the arrow keys, . kick, / spin, Enter axé. Two gamepads work too, and on an iPad each player gets a stick and buttons on their side. Lives, score and the Axé meter are shared.'));
@@ -1044,12 +1043,12 @@
 
   function open(o) {
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
-    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; fit(); if (opts.players === 2) menu.players = 2; if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; fit(); menu.diff = P.diff in DIFF ? P.diff : 'normal'; /* v5.7.1: start on the last difficulty played; a tap on another one now sticks */ if (opts.players === 2) menu.players = 2; menu.lastP = menu.players; if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; tdown2 = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
-    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
+    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, showMenu: function () { showPanel('menu'); }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
       spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.heroes.forEach(function (q, i) { q.x = (S.dir > 0 ? S.len - W / 2 : W / 2) - i * S.dir * 60; }); S.cam = camFor(heroMid()); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();
