@@ -32,6 +32,8 @@
  * and the stage starts again only when both are down. Keys: player 1 WASD, J kick, K spin, Space axé; player 2 arrows, . (or
  * Numpad 1) kick, / (or Numpad 2) spin, Enter (or Numpad 0) axé. A second gamepad is player 2. Touch: a stick and buttons each
  * side of the screen. open({ players: 2 }) or the menu.
+ * v6.0 online: two devices through a crew room (the asker is Ras Randy, the crew mate Eugene). Lockstep: both games run the match and
+ * only presses travel (NETC, NetS, open({ net }), netMsg). One stage, Babylon Gate, for now.
  * v5.4 the words: each capoeira word comes with what it means (a caption the first 3 times, and a list in the menu).
  * v5.4 the roda with Ras Randy (open({ mode: 'roda' }) or the menu): call and respond on the berimbau, like the hula. Aquecimento
  * (the warm-up: ginga, negativa, resistência, aú, bananeira, rasteira, following him), then the jogo: he calls a kick, you answer
@@ -143,9 +145,10 @@
       if (kind === 'free' || kind === 'brk') berimbau(t + 0.01, 'tch');
     } catch (e) { }
   }
-  function clock() { var a = AC(); return S && S.audioClock && a ? a.currentTime : performance.now() / 1000; }
+  function clock() { if (S && S.net) return S.simT; var a = AC(); return S && S.audioClock && a ? a.currentTime : performance.now() / 1000; }   // v6.0 online: the beat runs on the match's own clock
   function musicTick() {
     if (!S || !S.mus) return; var a = AC(), m = S.mus;
+    if (S.net) { var nt = S.simT; if (m.next < nt - 0.5) m.next = nt; while (m.next < nt + 0.12) { if (a) { var at = a.currentTime + (m.next - nt), k0 = PATTERN[m.step % 8]; if (at >= a.currentTime) { if (k0) berimbau(at, k0); berimbau(at, 'cax'); } } m.step++; m.next += BEAT / 2; } return; }   // online: the music follows the match clock
     if (!!a !== S.audioClock) { S.audioClock = !!a; m.t0 = clock(); m.next = m.t0; m.step = 0; }   // the clock changed (audio started): start the bar again
     var now = clock(); if (m.next < now - 0.5) { m.next = now; }
     while (m.next < now + 0.12) { var k = PATTERN[m.step % 8]; if (a) { if (k) berimbau(m.next, k); berimbau(m.next, 'cax'); } m.step++; m.next += BEAT / 2; }
@@ -176,7 +179,13 @@
   function nearHero(x) { var best = null, bd = 1e9; S.heroes.forEach(function (h) { if (h.down) return; var d = Math.abs(h.x - x); if (d < bd) { bd = d; best = h; } }); return best || S.heroes[0]; }
   function heroName(h) { return h && h.who === 'eugene' ? 'Eugene' : 'Ras Randy'; }
   function camFor(x) { var c = x - W / 2; if (S.arena) c = S.dir > 0 ? S.len - W : 0; return Math.max(0, Math.min(S.len - W, c)); }
-  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function rnd(a, b) { return a + R() * (b - a); }
+  // v6.0 online: both games must play the very same match. The game's luck comes from one shared starting number (S.rs) instead of
+  // Math.random, and the few curves the game uses are worked out with plain arithmetic (dsin), which every browser does the same way.
+  function R() { if (!S || !S.net) return Math.random(); var a = S.rs = (S.rs + 0x6D2B79F5) | 0, t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  var TAU = 6.283185307179586;
+  function dsin(x) { var y = x - Math.floor(x / TAU + 0.5) * TAU; if (y > 1.5707963267948966) y = 3.141592653589793 - y; else if (y < -1.5707963267948966) y = -3.141592653589793 - y; var y2 = y * y; return y * (1 - y2 / 6 * (1 - y2 / 20 * (1 - y2 / 42 * (1 - y2 / 72 * (1 - y2 / 110 * (1 - y2 / 156)))))); }
+  function dcos(x) { return dsin(x + 1.5707963267948966); }
 
   /* input: keys, touch buttons and gamepads, merged */
   var KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowDown: 'd', KeyS: 'd', ArrowUp: 'u', KeyW: 'u', KeyJ: 'k', KeyZ: 'k', KeyK: 's', KeyX: 's', Space: 'x' };
@@ -184,7 +193,7 @@
   var KEYS2 = { ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', ArrowUp: 'u', Period: 'k', Numpad1: 'k', Slash: 's', Numpad2: 's', Enter: 'x', NumpadEnter: 'x', Numpad0: 'x' };   // and player 2 (Eugene)
   var held = {}, edge = {}, helds = [{}, {}], edges = [{}, {}];
   function readInput(n) {
-    n = n | 0; var two = !!(S && S.two), map = !two ? KEYS : n ? KEYS2 : KEYS1, td = n ? tdown2 : tdown;
+    n = n | 0; var two = !!(S && S.two && !S.net), map = !two ? KEYS : n ? KEYS2 : KEYS1, td = n ? tdown2 : tdown;   // online each device plays one hero with the full controls
     var st = { l: 0, r: 0, d: 0, u: 0, k: 0, s: 0, x: 0 };
     Object.keys(map).forEach(function (c) { if (keys[c]) st[map[c]] = 1; });
     Object.keys(st).forEach(function (a) { if (td[a]) st[a] = 1; });
@@ -192,22 +201,24 @@
     if (pd) { var b = function (n) { return pd.buttons[n] && pd.buttons[n].pressed; }, ax = pd.axes[0] || 0, ay = pd.axes[1] || 0;
       if (ax < -0.4 || b(14)) st.l = 1; if (ax > 0.4 || b(15)) st.r = 1; if (ay > 0.5 || b(13)) st.d = 1; if (ay < -0.6 || b(12) || b(2) || b(3)) st.u = 1; if (b(0)) st.k = 1; if (b(1)) st.s = 1; if (b(4) || b(5)) st.x = 1;
       var sk = 'start' + n; if (b(9) && !padWas[sk]) togglePause(); padWas[sk] = !!b(9); }
+    if (S && S.net) return st;   // online: the match works out presses from both players' inputs (applyEdges)
     var E = edges[n], Hd = helds[n]; Object.keys(st).forEach(function (a) { E[a] = st[a] && !Hd[a]; Hd[a] = st[a]; });
     return st;
   }
+  function applyEdges(st, n) { var E = edges[n], Hd = helds[n]; Object.keys(st).forEach(function (a) { E[a] = st[a] && !Hd[a]; Hd[a] = st[a]; }); return st; }
 
   function spawnFoe(kind, side) {
     var f = FOE[kind], d = S.diff, x = side > 0 ? S.cam + W + 40 : S.cam - 40;
-    var o = { id: S.uid++, kind: kind, x: x, y: 0, vy: 0, face: side > 0 ? -1 : 1, hp: f.hp + (S.round > 1 && kind !== 'lookout' ? 1 : 0), sp: f.sp * (0.9 + Math.random() * 0.25) * (d.foe > 1 ? 1.12 : d.foe < 1 ? 0.88 : 1), w: f.w, state: 'walk', t: 0, cd: rnd(0.8, 1.6), stun: 0, flash: 0,
-      skin: SKIN_FREE[(Math.random() * SKIN_FREE.length) | 0], shirt: SHIRT_FREE[(Math.random() * SHIRT_FREE.length) | 0], ph: Math.random() * 6 };
+    var o = { id: S.uid++, kind: kind, x: x, y: 0, vy: 0, face: side > 0 ? -1 : 1, hp: f.hp + (S.round > 1 && kind !== 'lookout' ? 1 : 0), sp: f.sp * (0.9 + R() * 0.25) * (d.foe > 1 ? 1.12 : d.foe < 1 ? 0.88 : 1), w: f.w, state: 'walk', t: 0, cd: rnd(0.8, 1.6), stun: 0, flash: 0,
+      skin: SKIN_FREE[(R() * SKIN_FREE.length) | 0], shirt: SHIRT_FREE[(R() * SHIRT_FREE.length) | 0], ph: R() * 6 };
     S.foes.push(o); return o;
   }
   function spawnHazard(kind) {
-    var h = S.heroes[(Math.random() * S.heroes.length) | 0], ahead = S.dir;
+    var h = S.heroes[(R() * S.heroes.length) | 0], ahead = S.dir;
     if (kind === 'wheel') { var sx = ahead > 0 ? S.cam + W + 30 : S.cam - 30; S.shots.push({ kind: 'wheel', x: sx, y: 16, vx: -ahead * (250 + 40 * S.diff.foe), vy: 0, h: 'low', r: 16, spin: 0 }); }
     else { var tx = h.x + ahead * rnd(30, 150); S.shots.push({ kind: 'shackle', x: tx, y: 560, vx: 0, vy: 0, h: 'high', r: 14, warn: 0.75 }); }
   }
-  function pickKind(mix) { var tot = 0, k; for (k in mix) tot += mix[k]; var r = Math.random() * tot; for (k in mix) { r -= mix[k]; if (r <= 0) return k; } return 'guard'; }
+  function pickKind(mix) { var tot = 0, k; for (k in mix) tot += mix[k]; var r = R() * tot; for (k in mix) { r -= mix[k]; if (r <= 0) return k; } return 'guard'; }
 
   function zonesOf(o) { if (o.boss) return ['high', 'mid', 'low']; if (o.kind === 'lookout') return o.y > 30 ? ['mid', 'high'] : ['low']; return ['high', 'mid', 'low']; }
   function heroBand(h) { if (h.air) return [h.y + 10, h.y + 80]; return h.crouch || (h.act && (h.act.mv === 'rasteira' || h.act.mv === 'compasso')) ? [0, 70] : [0, 120]; }
@@ -230,7 +241,7 @@
     if (o.freed) return; o.freed = 1.6; o.state = 'freed'; o.t = 0; S.freed++; P.freed = (P.freed | 0) + 1;
     var pts = (o.boss ? 2000 * S.stage : FOE[o.kind].pts) * (why === 'beat' ? 2 : 1) * S.round; S.score += pts; S.axe = Math.min(100, S.axe + (o.boss ? 30 : 9));
     pop(o.x, o.boss ? 170 : 130, o.boss ? 'Free! +' + pts : (why === 'beat' ? 'On the beat! ×2  ' : 'Free! ') + '+' + pts, why === 'beat' ? '#ffd34d' : '#9fe870');
-    for (var i = 0; i < (o.boss ? 16 : 7); i++) S.fx.push({ k: 'link', x: o.x, y: 70 + Math.random() * 40, vx: rnd(-220, 220), vy: rnd(200, 520), t: 1.2, r: Math.random() * 6 });
+    for (var i = 0; i < (o.boss ? 16 : 7); i++) S.fx.push({ k: 'link', x: o.x, y: 70 + R() * 40, vx: rnd(-220, 220), vy: rnd(200, 520), t: 1.2, r: R() * 6 });
     sfx('free'); changed();
   }
   function pop(x, y, txt, col) { S.fx.push({ k: 'txt', x: x, y: y, t: 1.2, txt: txt, col: col || '#fff' }); }
@@ -256,7 +267,7 @@
       if (s.dead || !s.breakable && s.kind !== 'wheel' && s.kind !== 'bola' && s.kind !== 'key' && s.kind !== 'coin' && s.kind !== 'laurel' && s.kind !== 'shackle' && s.kind !== 'fence') return;
       var dx = s.x - h.x; if (!m.both && dx * h.face < -10) return; if (Math.abs(dx) > m.reach + s.r) return;
       if (m.hi.indexOf(s.h) < 0) return; s.dead = true; S.score += 50 * S.round; S.axe = Math.min(100, S.axe + 4); pop(s.x, 110, '+50', '#cfe'); sfx('brk');
-      for (var i = 0; i < 4; i++) S.fx.push({ k: 'link', x: s.x, y: (s.y || 20), vx: rnd(-160, 160), vy: rnd(150, 400), t: 0.9, r: Math.random() * 6 });
+      for (var i = 0; i < 4; i++) S.fx.push({ k: 'link', x: s.x, y: (s.y || 20), vx: rnd(-160, 160), vy: rnd(150, 400), t: 0.9, r: R() * 6 });
     });
   }
   function startMove(h, mv) { h.act = { mv: mv, t: 0, hits: {} }; pop(h.x, h.air ? h.y + 150 : 150, MOVES[mv].name, '#f2c14e'); teach(mv); }
@@ -334,12 +345,12 @@
         var want = 250 + (o.id % 3) * 30;
         if (o.state === 'tele') { if (o.t >= 0.5) { o.state = 'walk'; o.cd = rnd(1.5, 2.4) / d.foe; S.shots.push({ kind: 'bola', x: o.x + o.face * 24, y: o.hiT === 'high' ? 108 : 22, vx: o.face * (300 + 40 * d.foe), vy: 0, h: o.hiT, r: 13, spin: 0 }); } return; }
         if (ad > want + 30) o.x += o.face * o.sp * dt; else if (ad < want - 60) o.x -= o.face * o.sp * 0.6 * dt;
-        o.cd -= dt; if (o.cd <= 0 && ad < 520) { o.state = 'tele'; o.t = 0; o.hiT = Math.random() < 0.5 ? 'high' : 'low'; }
+        o.cd -= dt; if (o.cd <= 0 && ad < 520) { o.state = 'tele'; o.t = 0; o.hiT = R() < 0.5 ? 'high' : 'low'; }
       } else if (o.kind === 'lookout') {
         if (o.y > 0 || o.vy) { o.x += o.vx * dt; o.y -= o.vy * dt; o.vy += GRAV * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.vx = 0; o.cd = rnd(0.5, 1.1); }
           if (Math.abs(o.x - h.x) < 24 && bandHit(heroBand(h), o.y > 60 ? 'high' : o.y > 25 ? 'mid' : 'low') && hurtHero(7, o.x, 'A lookout jumped on Ras Randy.')) { o.vx = -o.face * 160; o.vy = -300; o.y = Math.max(o.y, 1); }
           return; }
-        o.cd -= dt; if (ad > 120) o.x += o.face * o.sp * dt * (0.6 + 0.4 * Math.abs(Math.sin(o.ph))); else if (o.cd <= 0) { o.vy = -560; o.y = 0.5; o.vx = o.face * Math.min(260, ad * 2.4); }
+        o.cd -= dt; if (ad > 120) o.x += o.face * o.sp * dt * (0.6 + 0.4 * Math.abs(dsin(o.ph))); else if (o.cd <= 0) { o.vy = -560; o.y = 0.5; o.vx = o.face * Math.min(260, ad * 2.4); }
         if (ad < 22 && o.y === 0) hurtHero(5, o.x, 'A lookout bumped Ras Randy.');
       }
     });
@@ -360,8 +371,8 @@
       if (s.kind === 'vent') {   // v5.9 a glowing spot, then a column of steam
         if (s.warn > 0) { s.warn -= dt; return; } s.t += dt; if (s.t > 0.55) { s.dead = true; return; }
         if (Math.abs(s.x - h.x) < s.r && hurtHero(9, s.x, 'Steam from a vent hit ' + heroName(h) + '. Step off the glowing spot.')) s.hitOnce = true; return; }
-      if (s.kind === 'balloon') { s.bob = (s.bob || 0) + dt * 4; s.y += Math.sin(s.bob) * 12 * dt; }
-      if (s.kind === 'tablet') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.8 * dt; s.y -= s.vy * dt; if (s.y <= 0) { s.dead = true; sfx('brk'); for (var ti = 0; ti < 3; ti++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); return; }
+      if (s.kind === 'balloon') { s.bob = (s.bob || 0) + dt * 4; s.y += dsin(s.bob) * 12 * dt; }
+      if (s.kind === 'tablet') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.8 * dt; s.y -= s.vy * dt; if (s.y <= 0) { s.dead = true; sfx('brk'); for (var ti = 0; ti < 3; ti++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: R() * 6 }); return; }
         if (Math.abs(s.x - h.x) < s.r + 6 && s.y < heroBand(h)[1] && hurtHero(9, s.x, 'A bronze decree fell on ' + heroName(h) + '.')) s.dead = true; return; }
       if (s.kind === 'cage') {   // a cage drops on the shadow; caught, you shake free
         if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * dt; s.y -= s.vy * dt;
@@ -371,7 +382,7 @@
         if (s.vx && Math.abs(s.x - h.x) < s.r + 10 && !(h.air && h.y > 50)) { if (hurtHero(8, s.x, 'A chain-link wall slid into ' + heroName(h) + '.')) s.vx = 0; }
         if (!s.vx && !h.air && Math.abs(s.x - h.x) < s.r + 4) h.x = h.x < s.x ? s.x - s.r - 4 : s.x + s.r + 4;
         return; }
-      if (s.kind === 'shackle') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.7 * dt; s.y -= s.vy * dt; s.h = s.y > 88 ? 'high' : s.y > 42 ? 'mid' : 'low'; if (s.y <= 0) { s.dead = true; for (var i = 0; i < 3; i++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: Math.random() * 6 }); sfx('brk'); return; }
+      if (s.kind === 'shackle') { if (s.warn > 0) { s.warn -= dt; return; } s.vy += GRAV * 0.7 * dt; s.y -= s.vy * dt; s.h = s.y > 88 ? 'high' : s.y > 42 ? 'mid' : 'low'; if (s.y <= 0) { s.dead = true; for (var i = 0; i < 3; i++) S.fx.push({ k: 'link', x: s.x, y: 8, vx: rnd(-120, 120), vy: rnd(100, 260), t: 0.7, r: R() * 6 }); sfx('brk'); return; }
         if (Math.abs(s.x - h.x) < 24 && s.y < band[1] && s.y > band[0] && hurtHero(8, s.x, 'A falling shackle hit Ras Randy.')) s.dead = true; return; }
       if (s.kind === 'weight' || s.kind === 'post') { s.t += dt; var p = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.x1 - s.x0) * p; s.y = 4 * 190 * p * (1 - p) + 10; s.h = s.y > 88 ? 'high' : 'low'; if (p >= 1) { s.dead = true; if (!reduce) S.shake = 0.15; if (Math.abs(s.x - h.x) < 40 && !h.air) hurtHero(10, s.x, s.kind === 'post' ? 'A fence post landed on Ras Randy.' : 'The iron weight landed on Ras Randy.'); } return; }
       if (s.kind === 'key') { s.t += dt; if (s.t > s.back && !s.ret) { s.ret = true; s.vx = -s.vx; s.y = 22; s.h = 'low'; } }
@@ -390,7 +401,7 @@
   /* bosses: walk in, telegraph, attack; every hit breaks a chain; at zero they're free too */
   function spawnBoss() {
     var bt = S.st.boss, B = BOSS[bt], x = S.dir > 0 ? S.len - 120 : 120, n = B.name;
-    var mk = function (dx, sub) { var b = { id: S.uid++, boss: true, type: bt, sub: sub || 0, x: x + dx, y: 0, face: -S.dir, hp: B.hp + (S.round - 1) * 4, max: B.hp + (S.round - 1) * 4, sc: B.sc, w: 40, state: 'walk', t: 0, cd: 1.4, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : S.diff.foe < 1 ? 0.9 : 1), skin: SKIN_FREE[(Math.random() * 6) | 0], shirt: SHIRT_FREE[(Math.random() * 6) | 0], ph: 0, summoned: false }; S.boss.push(b); return b; };
+    var mk = function (dx, sub) { var b = { id: S.uid++, boss: true, type: bt, sub: sub || 0, x: x + dx, y: 0, face: -S.dir, hp: B.hp + (S.round - 1) * 4, max: B.hp + (S.round - 1) * 4, sc: B.sc, w: 40, state: 'walk', t: 0, cd: 1.4, stun: 0, flash: 0, sp: B.sp * (S.diff.foe > 1 ? 1.1 : S.diff.foe < 1 ? 0.9 : 1), skin: SKIN_FREE[(R() * 6) | 0], shirt: SHIRT_FREE[(R() * 6) | 0], ph: 0, summoned: false }; S.boss.push(b); return b; };
     if (B.atk && bt === 'twins') { mk(0, 0); mk(-S.dir * -0, 1).x = S.dir > 0 ? S.len - W + 60 : W - 60; } else mk(0);
     S.bossName = n; S.bossIn = 2.2; sfx('boss'); say(n + '!'); cine('boss', { line: (NARR.boss[bt] || n + '!') + (SCHEME[bt] ? ' His plan: ' + SCHEME[bt].plan : '') }); if (SCHEME[bt]) S.boss.forEach(function (q) { bossSay(q, SCHEME[bt].shout); });   // v5.5
   }
@@ -402,12 +413,12 @@
     if (b.type === 'baron' && (b.shield || !b.rage || b.shielded)) list = list.filter(function (k) { return k !== 'shield'; });
     if (b.type === 'general') { var live = S.foes.filter(function (o) { return !o.freed; }).length; if (live >= 3) list = list.filter(function (k) { return k !== 'command' && k !== 'legion'; }); if (b.shield) list = list.filter(function (k) { return k !== 'legion'; }); }
     if (b.type === 'twins' && S.boss.filter(function (q) { return !q.freed; }).length < 2) list = list.filter(function (k) { return k !== 'pincer'; });
-    var k = list[(Math.random() * list.length) | 0], ad = Math.abs(h.x - b.x);
-    if (SC && Math.random() < 0.3) bossSay(b, Math.random() < 0.3 && SC.shout ? SC.shout : SC.taunt[(Math.random() * SC.taunt.length) | 0]);
-    if ((k === 'swingHigh' || k === 'sweepLow' || k === 'baton' || k === 'keyring') && ad > 200) k = b.type === 'overseer' ? 'weight' : b.type === 'jailer' ? 'keys' : b.type === 'baron' ? (Math.random() < 0.5 ? 'coinsHigh' : 'coinsLow') : b.type === 'general' ? (Math.random() < 0.5 ? 'laurelHigh' : 'laurelLow') : k;
+    var k = list[(R() * list.length) | 0], ad = Math.abs(h.x - b.x);
+    if (SC && R() < 0.3) bossSay(b, R() < 0.3 && SC.shout ? SC.shout : SC.taunt[(R() * SC.taunt.length) | 0]);
+    if ((k === 'swingHigh' || k === 'sweepLow' || k === 'baton' || k === 'keyring') && ad > 200) k = b.type === 'overseer' ? 'weight' : b.type === 'jailer' ? 'keys' : b.type === 'baron' ? (R() < 0.5 ? 'coinsHigh' : 'coinsLow') : b.type === 'general' ? (R() < 0.5 ? 'laurelHigh' : 'laurelLow') : k;
     if (k === 'pincer') { bossAttackForce(b, 'pincer'); return; }   // both twins rush from their sides
     if (k === 'command' || k === 'legion' || k === 'promise2') { b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }
-    if (b.type === 'senator' && Math.random() < (b.rage ? 0.35 : 0.2)) { b.atk = 'flipflop'; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }   // the flip-flop
+    if (b.type === 'senator' && R() < (b.rage ? 0.35 : 0.2)) { b.atk = 'flipflop'; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }   // the flip-flop
     if (k === 'whirl' || k === 'vent2' || k === 'cage2' || k === 'wall2') { b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false; return; }
     b.atk = k; b.state = 'tele'; b.t = 0; b.hitDone = false;
   }
@@ -435,8 +446,8 @@
   }
   function updEmperor(b, dt, h) {   // floats high; stares, decrees and slams; bows low (and can be kicked) after a slam
     var SC = SCHEME.emperor, gap = (b.rage ? 0.65 : 1) / S.diff.foe, home = S.dir > 0 ? S.len - 220 : 220;
-    if (b.state === 'float') { b.y += (150 + Math.sin(b.ph) * 12 - b.y) * Math.min(1, dt * 3); b.x += (home + Math.sin(b.ph * 0.6) * 60 - b.x) * Math.min(1, dt * 1.5); b.face = h.x >= b.x ? 1 : -1;
-      b.cd -= dt; if (b.cd <= 0 && S.bossIn <= 0) { var list = ['stare', 'decree', 'slam', 'slam']; if (b.rage) list.push('stare2', 'decree2'); b.atk = list[(Math.random() * list.length) | 0]; b.state = 'tele'; b.t = 0; b.hiT = Math.random() < 0.5 ? 'high' : 'low'; b.tx = h.x; if (Math.random() < 0.35) bossSay(b, SC.taunt[(Math.random() * SC.taunt.length) | 0]); } return; }
+    if (b.state === 'float') { b.y += (150 + dsin(b.ph) * 12 - b.y) * Math.min(1, dt * 3); b.x += (home + dsin(b.ph * 0.6) * 60 - b.x) * Math.min(1, dt * 1.5); b.face = h.x >= b.x ? 1 : -1;
+      b.cd -= dt; if (b.cd <= 0 && S.bossIn <= 0) { var list = ['stare', 'decree', 'slam', 'slam']; if (b.rage) list.push('stare2', 'decree2'); b.atk = list[(R() * list.length) | 0]; b.state = 'tele'; b.t = 0; b.hiT = R() < 0.5 ? 'high' : 'low'; b.tx = h.x; if (R() < 0.35) bossSay(b, SC.taunt[(R() * SC.taunt.length) | 0]); } return; }
     if (b.state === 'tele') { if (b.atk === 'slam') b.x += (b.tx - b.x) * Math.min(1, dt * 2.5);
       if (b.t >= (b.atk === 'slam' ? 0.9 : 0.8)) { b.state = 'atk'; b.t = 0; b.hitDone = false;
         if (b.atk === 'decree' || b.atk === 'decree2') { var xs = b.atk === 'decree2' ? [h.x - 140, h.x, h.x + 140] : [h.x - 90, h.x + 90]; xs.forEach(function (x2) { S.shots.push({ kind: 'tablet', x: x2, y: 560, vx: 0, vy: 0, h: 'high', r: 22, warn: 0.7 }); }); bossSay(b, 'By my decree!'); } }
@@ -449,8 +460,8 @@
           S.heroes.forEach(function (q) { if (!q.down && Math.abs(q.x - b.x) < 75 && !(q.air && q.y > 90)) { S.hero = q; hurtHero(14, b.x, 'The Bronze Emperor slammed down on ' + heroName(q) + '.'); } }); S.hero = h;
           b.low = 1.8; pop(b.x, 200, 'He bows! Kick him!', '#9fe870'); } }
       var dur = b.atk === 'slam' ? 0.5 : b.atk === 'stare2' ? 0.9 : 0.55;
-      if (b.t > dur) { b.state = b.atk === 'slam' ? 'bow' : 'float'; b.hit2 = false; b.t = 0; b.cd = (1.3 + Math.random() * 0.6) * gap; } return; }
-    if (b.state === 'bow') { b.y = 0; b.low -= dt; if (b.low <= 0) { b.state = 'float'; b.cd = (1.0 + Math.random() * 0.5) * gap; } }
+      if (b.t > dur) { b.state = b.atk === 'slam' ? 'bow' : 'float'; b.hit2 = false; b.t = 0; b.cd = (1.3 + R() * 0.6) * gap; } return; }
+    if (b.state === 'bow') { b.y = 0; b.low -= dt; if (b.low <= 0) { b.state = 'float'; b.cd = (1.0 + R() * 0.5) * gap; } }
   }
   function drawEmperor(o) {   // a colossal bronze emperor's head, our own drawing: stiff curled fringe, heavy brow, staring eyes
     var free = o.freed, x = o.x - S.cam, base = FLOOR - (o.y || 0), sc = 1.15, t = S ? S.t : 0;
@@ -500,7 +511,7 @@
           if ((b.atk === 'swingHigh' || b.atk === 'keyring' || b.atk === 'baton' || b.atk === 'whirl') && ad < reach && dx * b.face > -20 && bandHit(band, 'high') && (b.atk !== 'baton' || bandHit(band, 'mid'))) hurtHero(b.atk === 'baton' ? 10 : 12, b.x, B.name + ' swung high. Crouch under it.');
           if (b.atk === 'sweepLow' && ad < 175 && dx * b.face > -20 && bandHit(band, 'low')) hurtHero(12, b.x, B.name + ' swept low. Cartwheel over it.'); }
         if (b.atk === 'whirl' && !b.hit2 && b.t > 0.3) { b.hit2 = true; var bd2 = heroBand(h); if (ad < 175 && bandHit(bd2, 'low')) hurtHero(10, b.x, B.name + ' whirled the chain low. Aú over it.'); }   // v5.9 the whirl: high, then low
-        if (b.t > (b.atk === 'whirl' ? 0.6 : 0.45)) { b.state = 'walk'; b.hit2 = false; b.cd = (B.gap + Math.random() * 0.6) * gapOf(b); } }
+        if (b.t > (b.atk === 'whirl' ? 0.6 : 0.45)) { b.state = 'walk'; b.hit2 = false; b.cd = (B.gap + R() * 0.6) * gapOf(b); } }
     });
     S.hero = S.heroes[0];
     if (S.st.boss === 'jailer' && !S.senator && S.boss.length && S.boss.every(function (b) { return b.freed; })) spawnSenator();   // v5.9 the man the Jailer works for
@@ -520,10 +531,10 @@
     // v5.9 the signature tricks
     if (k === 'hook') { S.shots.push({ kind: 'hook', x: b.x + b.face * 30, y: 104, vx: b.face * 430, h: 'high', r: 14, from: b.id, x0: b.x + b.face * 30 }); bossSay(b, 'Come here!'); }
     if (k === 'vent' || k === 'vent2') { var xs = k === 'vent2' ? [h.x, h.x - 130, h.x + 130] : [h.x]; xs.forEach(function (vx2) { S.shots.push({ kind: 'vent', x: vx2, y: 0, vx: 0, h: 'all', r: 30, warn: 0.85, t: 0 }); }); if (!reduce) S.shake = 0.15; }
-    if (k === 'cage' || k === 'cage2') { var cx = k === 'cage2' ? [h.x, h.x + (Math.random() < 0.5 ? -110 : 110)] : [h.x]; cx.forEach(function (x2) { S.shots.push({ kind: 'cage', x: x2, y: 300, vy: 0, vx: 0, h: 'high', r: 30, warn: 0.75 }); }); bossSay(b, 'Lock him up!'); }
+    if (k === 'cage' || k === 'cage2') { var cx = k === 'cage2' ? [h.x, h.x + (R() < 0.5 ? -110 : 110)] : [h.x]; cx.forEach(function (x2) { S.shots.push({ kind: 'cage', x: x2, y: 300, vy: 0, vx: 0, h: 'high', r: 30, warn: 0.75 }); }); bossSay(b, 'Lock him up!'); }
     if (k === 'redtape') { S.shots.push({ kind: 'tape', x: b.x + b.face * 30, y: 104, vx: b.face * 360, h: 'high', r: 16, x0: b.x }); bossSay(b, 'Paperwork!'); }
     if (k === 'promise' || k === 'promise2') { (k === 'promise2' ? [104, 60, 22] : [104, 22]).forEach(function (yy, i) { S.shots.push({ kind: 'balloon', x: b.x + b.face * 40, y: yy, vx: b.face * (150 + i * 30), h: yy > 88 ? 'high' : yy > 42 ? 'mid' : 'low', r: 18, breakable: true, word: ['Promise!', 'Trust me!', 'Free stuff!'][i % 3] }); }); bossSay(b, 'I promise!'); }
-    if (k === 'flipflop') { var tx2 = h.x - h.face * 90; for (var cf = 0; cf < 10; cf++) S.fx.push({ k: 'link', x: b.x, y: 60 + Math.random() * 80, vx: rnd(-200, 200), vy: rnd(200, 420), t: 0.8, r: Math.random() * 6 }); b.x = Math.max(40, Math.min(S.len - 40, tx2)); b.face = h.x >= b.x ? 1 : -1; b.atk = 'swingHigh'; b.state = 'tele'; b.t = 0.3; b.hitDone = false; bossSay(b, 'Flip-flop!'); pop(b.x, 200, 'Behind you!', '#ffd24a'); return; }
+    if (k === 'flipflop') { var tx2 = h.x - h.face * 90; for (var cf = 0; cf < 10; cf++) S.fx.push({ k: 'link', x: b.x, y: 60 + R() * 80, vx: rnd(-200, 200), vy: rnd(200, 420), t: 0.8, r: R() * 6 }); b.x = Math.max(40, Math.min(S.len - 40, tx2)); b.face = h.x >= b.x ? 1 : -1; b.atk = 'swingHigh'; b.state = 'tele'; b.t = 0.3; b.hitDone = false; bossSay(b, 'Flip-flop!'); pop(b.x, 200, 'Behind you!', '#ffd24a'); return; }
     if (k === 'command') { [0, 1].forEach(function (i) { var o = spawnFoe('guard', -b.face); o.x = b.x - b.face * (60 + i * 50); o.marble = true; }); bossSay(b, 'Soldiers, advance!'); say('The Marble General points: his soldiers march.'); }
     if (k === 'legion') { b.shield = true; [0, 1, 2].forEach(function (i) { var o = spawnFoe('guard', i % 2 ? 1 : -1); o.baronGuard = true; o.marble = true; }); say('The Marble General calls his legion. His cloak shields him until they are free.'); }
     if (k === 'laurelHigh' || k === 'laurelLow') S.shots.push({ kind: 'laurel', x: b.x + b.face * 30, y: k === 'laurelHigh' ? 108 : 22, vx: b.face * sp * 1.05, h: k === 'laurelHigh' ? 'high' : 'low', r: 15, spin: 0 });
@@ -542,17 +553,18 @@
     say(S.st.name + ' cleared. Bonus ' + bonus + '.'); changed(); cine('clear', { line: NARR.clear[(S.stage - 1) % NARR.clear.length] });   // v5.5
   }
   function nextStage() {
+    if (S.net) { netEnd('won'); return; }   // v6.0 online: one stage for now
     if (S.stage >= STAGES.length) { S.phase = 'zion'; S.t = 0; P.wins = (P.wins | 0) + 1; P.won = P.won || {}; P.won[P.diff] = 1; if (S.two) P.won.duo = 1; if (S.score > (P.hi | 0)) P.hi = S.score;
       var key = 'win' + S.round; if (!P.paid[key]) { P.paid[key] = 1; if (opts.onReward) try { opts.onReward(S.round === 1 ? 40 : 20, 'Ras Randy\'s Capoeira: Babylon fall! Round ' + S.round + ' won'); } catch (e) { } }
       say('Babylon fall! Everyone is free. Zion: the roda plays.'); changed(); narrate(NARR.win); return; }
     loadStage(S.stage + 1);
   }
-  function gameOver() { S.phase = 'over'; if (S.score > (P.hi | 0)) P.hi = S.score; changed(); showPanel('over'); }
+  function gameOver() { if (S.net) { S.phase = 'over'; if (S.score > (P.hi | 0)) P.hi = S.score; changed(); netEnd('over'); return; } S.phase = 'over'; if (S.score > (P.hi | 0)) P.hi = S.score; changed(); showPanel('over'); }
 
   function update(dt) {
     if (!S || S.paused) return;
     if (S.mode === 'roda') { rodaUpdate(dt); return; }   // v5.4
-    var inps = S.heroes.map(function (q, i) { return readInput(i); }); edge = {}; held = {};   // v5.8 one input per player; scenes skip on anyone's button
+    var inps = NETIN ? NETIN.map(applyEdges) : S.heroes.map(function (q, i) { return readInput(i); }); edge = {}; held = {}; if (S.net) S.simT += dt;   // v5.8 one input per player; scenes skip on anyone's button
     edges.slice(0, S.heroes.length).forEach(function (E) { Object.keys(E).forEach(function (a) { if (E[a]) edge[a] = true; }); }); musicTick(); S.t += dt; S.shake = Math.max(0, S.shake - dt); if (S.cap) S.cap.t -= dt;
     S.fx.forEach(function (f) { f.t -= dt; if (f.k === 'link') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } f.r += dt * 8; } if (f.k === 'txt') f.y += 40 * dt; if (f.k === 'helmet') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 900 * dt; f.r += dt * 10; } });
     S.fx = S.fx.filter(function (f) { return f.t > 0; });
@@ -571,12 +583,111 @@
     if (S.arena && !S.boss.length) { S.bossWait -= dt; if (S.bossWait <= 0) spawnBoss(); }
     if (!S.arena) {   // foes and hazards keep coming
       S.spawnT -= dt; var live = S.foes.filter(function (o) { return !o.freed; }).length;
-      if (S.spawnT <= 0 && live < S.diff.cap) { var k = pickKind(S.st.mix); if (k === 'wheel' || k === 'shackle') spawnHazard(k); else { var behind = Math.random() < 0.28 && (S.dir > 0 ? h.x > 500 : h.x < S.len - 500); spawnFoe(k, behind ? -S.dir : S.dir); }
+      if (S.spawnT <= 0 && live < S.diff.cap) { var k = pickKind(S.st.mix); if (k === 'wheel' || k === 'shackle') spawnHazard(k); else { var behind = R() < 0.28 && (S.dir > 0 ? h.x > 500 : h.x < S.len - 500); spawnFoe(k, behind ? -S.dir : S.dir); }
         S.spawnT = S.st.rate * rnd(0.7, 1.25) / S.diff.foe / (S.round > 1 ? 1.15 : 1); }
     }
     updateFoes(dt); updateShots(dt); updateBoss(dt);
     var tc = camFor(heroMid()); S.cam += (tc - S.cam) * Math.min(1, dt * 7);
     if (S.st.boss === 'jailer') S.cells.forEach(function (c, i) { if (S.boss.length) { var b = S.boss[0], gone = 1 - Math.max(0, b.hp) / b.max; if (gone * S.cells.length > i + 0.2) c.open = Math.min(1, c.open + dt * 1.5); } });
+  }
+
+  /* ---------- v6.0 online with a crew mate (lockstep over the crew room) ---------- */
+  // Both games run the whole match and only button presses travel: two letters a step, sent in small bundles (about 15 a second each,
+  // and right away when a button changes). Each game uses its own presses NETC.delay steps late (about 0.13 s), so the crew mate's
+  // presses for a step have usually arrived by the time it's played; when they haven't, the game waits ("Waiting for ..."). Every
+  // bundle repeats what the other game hasn't confirmed yet, so a lost message is simply covered by the next one. Every 2 seconds both
+  // games compare a checksum of the match; if they ever differ, Ras Randy's game (the host) sends the stage's start and both games play
+  // the stage again from there, together. Ras Randy is whoever asked, Eugene is whoever said yes. The first version plays one stage.
+  var NETC = { delay: 8, every: 4, gap: 2, hist: 120, sumEvery: 120, lost: 15000, step: 1 / 60, stage: 1 };
+  var NETIN = null, NS = null, NBITS = ['l', 'r', 'd', 'u', 'k', 's', 'x'], N0 = '00';
+  function encK(st) { var c = 0; NBITS.forEach(function (a, i) { if (st[a]) c |= 1 << i; }); return ('0' + c.toString(36)).slice(-2); }
+  function decK(code) { var c = parseInt(code, 36) || 0, st = {}; NBITS.forEach(function (a, i) { st[a] = c & (1 << i) ? 1 : 0; }); return st; }
+  function fnv(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function netSum() {   // what both games must agree on (the look of things, like the screen shake, is left out)
+    return fnv(JSON.stringify([S.rs, S.stage, S.round, S.phase, S.score, S.lives, S.axe, S.time, S.cam, S.cine ? S.cine.k + S.cine.t : 0,
+      S.heroes.map(function (h) { return [h.x, h.y, h.hp, h.down, h.act ? h.act.mv + h.act.t : 0]; }),
+      S.foes.map(function (o) { return [o.id, o.kind, o.x, o.y, o.hp, o.state]; }), S.boss.map(function (b) { return [b.id, b.x, b.y, b.hp, b.state]; }),
+      S.shots.map(function (q) { return [q.kind, q.x, q.y]; })]));
+  }
+  function NetS(cfg) {
+    this.side = cfg.side === 1 ? 1 : 0; this.send = typeof cfg.send === 'function' ? cfg.send : function () {}; this.nicks = (cfg.nicks || []).slice(0, 2);
+    this.f = 0; this.loc = {}; this.rem = {}; this.mine = {}; this.theirs = {};
+    for (var i = 0; i < NETC.delay; i++) { this.loc[i] = N0; this.rem[i] = N0; }
+    this.remLast = NETC.delay - 1; this.ack = NETC.delay - 1; this.acc = 0; this.waitT = 0; this.lastMsg = Date.now(); this.lastSent = -99; this.lastCode = N0;
+    this.stalls = 0; this.desyncs = 0; this.fixes = 0; this.sent = 0; this.fixAt = -1; this.fixHdr = null; this.over = ''; this.done = '';
+  }
+  NetS.prototype.mate = function () { return this.nicks[1 - this.side] || (this.side ? 'Ras Randy' : 'Eugene'); };
+  NetS.prototype.out = function (m) { this.sent++; try { this.send(m); } catch (e) { } };
+  NetS.prototype.flush = function () {
+    var top = this.f - 1 + NETC.delay, from = Math.max(this.ack + 1, top - NETC.hist), s = ''; for (var i = from; i <= top; i++) s += this.loc[i] || N0;
+    this.lastSent = this.f; this.out({ k: 'in', f: from, s: s, a: this.remLast });
+  };
+  NetS.prototype.onMsg = function (m) {
+    if (!m || typeof m !== 'object') return; this.lastMsg = Date.now();
+    if (m.k === 'in') {
+      if (typeof m.a === 'number' && m.a > this.ack) this.ack = m.a;
+      var str = String(m.s || ''), f0 = m.f | 0; if (str.length > 2 * (NETC.hist + 4) || f0 < 0) return;
+      for (var i = 0; i * 2 < str.length; i++) { var c = str.substr(i * 2, 2); if (!/^[0-9a-z]{2}$/.test(c)) break; if (this.rem[f0 + i] == null) this.rem[f0 + i] = c; }
+      while (this.rem[this.remLast + 1] != null) this.remLast++;
+    } else if (m.k === 'sum' && typeof m.f === 'number') this.theirs[m.f] = String(m.c || '');
+    else if (m.k === 'fix' && this.side === 1 && typeof m.at === 'number' && m.h && typeof m.h === 'object') { if (m.at > this.f) { this.fixAt = m.at; this.fixHdr = m.h; } }
+    else if (m.k === 'bye') this.over = 'left';
+  };
+  NetS.prototype.compare = function () {
+    for (var k in this.theirs) { var F = +k;
+      if (this.mine[F] == null) { if (F < this.f - 3 * NETC.sumEvery) delete this.theirs[k]; continue; }
+      if (this.mine[F] !== this.theirs[F]) { this.desyncs++; if (this.side === 0 && this.fixAt < this.f) this.startFix(); }
+      delete this.theirs[k]; }
+    for (var j in this.mine) if (+j < this.f - 4 * NETC.sumEvery) delete this.mine[j];
+  };
+  NetS.prototype.startFix = function () {   // the host: both games play this stage again from its start, 45 steps from now
+    var h = { stage: S.stage, round: S.round, score: S.score, lives: Math.max(1, S.lives), axe: S.axe, rs: S.rs }; this.fixAt = this.f + 45; this.fixHdr = h; this.out({ k: 'fix', at: this.fixAt, h: h });
+  };
+  NetS.prototype.trim = function () {
+    var old = Math.min(this.f, this.remLast) - 600; if (old <= 0 || old % 60) return;
+    [this.loc, this.rem].forEach(function (o) { for (var k in o) if (+k < old) delete o[k]; });
+  };
+  function netApplyFix(h) {
+    S.rs = h.rs | 0; S.round = Math.max(1, h.round | 0); S.score = h.score | 0; S.lives = Math.max(1, h.lives | 0); S.axe = Math.max(0, Math.min(100, +h.axe || 0));
+    var n = Math.max(1, Math.min(STAGES.length, h.stage | 0)); S.seen = S.seen || {}; S.seen[n + 'r' + S.round] = 1;
+    loadStage(n); [0, 1].forEach(function (i) { edges[i] = {}; helds[i] = {}; }); NS.fixes++; pop(heroMid(), 200, 'Back in step!', '#9fe870'); say('The two games got out of step, so the stage starts again for both of you.');
+  }
+  function netStart(cfg) {
+    NS = new NetS(cfg); [0, 1].forEach(function (i) { edges[i] = {}; helds[i] = {}; }); keys = {}; tdown = {}; tdown2 = {};
+    startRun({ diff: cfg.diff in DIFF ? cfg.diff : 'normal', stage: NETC.stage, players: 2 });
+    S.net = NS; S.rs = cfg.seed | 0; S.simT = 0; S.mus = { t0: 0, next: 0, step: 0 }; showPanel(null); NS.flush();
+  }
+  function netTick(dt) {
+    var n = NS; if (!n || !S || n.done) return;
+    if (n.over) { netEnd(n.over); return; }
+    if (Date.now() - n.lastMsg > NETC.lost) { netEnd('lost'); return; }
+    n.acc = Math.min(n.acc + dt, 0.25); if (n.remLast - n.f > NETC.delay + 3) n.acc += NETC.step * 0.2;   // a little behind the crew mate: catch up
+    var steps = 0, waited = false;
+    while (n.acc >= NETC.step && steps < 4 && !n.done) {
+      if (n.rem[n.f] == null) { waited = true; n.stalls++; break; }
+      if (n.f === n.fixAt && n.fixHdr) { netApplyFix(n.fixHdr); n.fixHdr = null; }
+      if (n.f % NETC.sumEvery === 0 && n.f > 0) { var c = netSum(); n.mine[n.f] = c; n.out({ k: 'sum', f: n.f, c: c }); }
+      var code = encK(readInput(0)); n.loc[n.f + NETC.delay] = code;
+      var a = decK(n.loc[n.f]), b = decK(n.rem[n.f]); NETIN = n.side === 0 ? [a, b] : [b, a];
+      try { update(NETC.step); } finally { NETIN = null; }
+      n.f++; n.acc -= NETC.step; steps++;
+      if (n.f - n.lastSent >= NETC.every || (code !== n.lastCode && n.f - n.lastSent >= NETC.gap)) n.flush(); n.lastCode = code;
+      n.compare(); n.trim(); if (!S) return;
+    }
+    n.idle = steps ? 0 : (n.idle || 0) + dt; if (n.idle > 0.12) { n.idle = 0; n.flush(); }   // while waiting, keep saying where we are (a lost message is sent again)
+    if (waited) { n.waitT += dt; n.acc = Math.min(n.acc, NETC.step * 4); } else n.waitT = 0;
+  }
+  function netEnd(why) {
+    var n = NS; if (!n || n.done) return; n.done = why; if (why === 'won' || why === 'over') n.flush();
+    if (opts.net && typeof opts.net.onEnd === 'function') try { opts.net.onEnd(why, S ? { score: S.score, freed: S.freed } : null); } catch (e) { }
+    showPanel('netend');
+  }
+  function netOverlay() {   // who you are, and the wait for the crew mate
+    if (!NS || !S) return; var me = NS.side ? 'Eugene' : 'Ras Randy';
+    g.font = 'bold 15px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(10,14,26,.6)'; g.fillRect(W / 2 - 170, H - 30, 340, 24);
+    g.fillStyle = '#fff'; g.fillText('Online with ' + NS.mate() + ' · you are ' + me, W / 2, H - 13);
+    if (NS.waitT > 0.4 && !NS.done) { g.fillStyle = 'rgba(10,14,26,.75)'; g.fillRect(W / 2 - 190, H / 2 - 34, 380, 60); g.fillStyle = '#ffd34d'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText('Waiting for ' + NS.mate() + '…', W / 2, H / 2 + 4); }
+    g.textAlign = 'left';
   }
 
   /* ---------- drawing ---------- */
@@ -1079,7 +1190,7 @@
     if (!cineOn || !S) { if (kind === 'axe') roda(); return; }
     var c = { k: kind, t: 0, dur: { title: 4.6, boss: 3.6, clear: 3.4, axe: 2.6 }[kind] || 3, line: '', hit: false };
     Object.keys(o || {}).forEach(function (k) { c[k] = o[k]; });
-    if (reduce) c.dur *= 0.85;
+    if (reduce && !S.net) c.dur *= 0.85;   // online both games keep the same scene length
     S.cine = c; narrate(c.line); say(c.line);
   }
   function cineAxe() {   // full Axé: Ras Randy leaps into the parafuso and lands it on a Babylon helmet
@@ -1088,7 +1199,7 @@
     S.axe = 0; h.act = null; h.crouch = false; h.air = false; h.y = 0;
     var face = tgt ? (tgt.x >= h.x ? 1 : -1) : h.face; h.face = face;
     var land = tgt ? tgt.x - face * (tgt.boss ? 70 : 50) : h.x + face * 120;
-    cine('axe', { line: NARR.axe[(Math.random() * NARR.axe.length) | 0], tgt: tgt, x0: h.x, x1: land, face: face, h: h });
+    cine('axe', { line: NARR.axe[(R() * NARR.axe.length) | 0], tgt: tgt, x0: h.x, x1: land, face: face, h: h });
     teach('parafuso', true); sfx('axe');
   }
   function cineUpdate(dt) {   // returns true while a scene holds the game
@@ -1098,8 +1209,8 @@
       var h = c.h || S.hero, p = Math.min(1, c.t / c.dur), hitAt = 0.55; S.hero = h;
       if (skip && !c.hit) p = hitAt;
       h.paraf = p; h.x = c.x0 + (c.x1 - c.x0) * Math.max(0, Math.min(1, (p - 0.2) / 0.45));
-      h.y = p > 0.25 && p < 0.78 ? Math.sin(Math.PI * (p - 0.25) / 0.53) * 150 : 0;
-      var spin = Math.max(0, (p - 0.25) / 0.4) * Math.PI * 3; h.face = Math.cos(spin) >= 0 ? c.face : -c.face; if (p >= hitAt) h.face = c.face;
+      h.y = p > 0.25 && p < 0.78 ? dsin(Math.PI * (p - 0.25) / 0.53) * 150 : 0;
+      var spin = Math.max(0, (p - 0.25) / 0.4) * Math.PI * 3; h.face = dcos(spin) >= 0 ? c.face : -c.face; if (p >= hitAt) h.face = c.face;
       if (!c.hit && p >= hitAt) {
         c.hit = true; S.hero = h; roda(); if (!reduce) S.shake = 0.35; sfx('hit');
         var t = c.tgt, hx = t ? t.x : h.x + c.face * 60, hy = t ? 120 * (t.boss ? (t.sc || 1.3) : 1) + 10 : 130;
@@ -1210,6 +1321,7 @@
       if (duoOpen()) { p.appendChild(choice('Players', [[1, '1 · Ras Randy'], [2, '2 · Ras Randy and Eugene (Hard)']], 'players')); if (menu.players !== menu.lastP) { if (menu.players === 2 && opts.players !== 2) menu.diff = 'hard'; menu.lastP = menu.players; } }   // picking two players picks Hard once; any difficulty can still be tapped
       else { menu.players = 1; p.appendChild(el('p', { class: 'akf-how' }, 'Beat the game on Normal to unlock two players: Ras Randy and Eugene, on Hard.')); }
       p.appendChild(choice('How hard', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], 'diff'));
+      p.appendChild(el('p', { class: 'akf-how' }, 'Play online with a crew mate, each on your own device: open Crew HQ, join a crew room and tap Capoeira beside their name. You play Ras Randy, they play Eugene.'));   // v6.0
       if (menu.players === 2) p.appendChild(el('p', { class: 'akf-how' }, 'Two players on one device. Ras Randy: W A S D, J kick, K spin, Space axé. Eugene: the arrow keys, . kick, / spin, Enter axé. Two gamepads work too, and on an iPad each player gets a stick and buttons on their side. Lives, score and the Axé meter are shared.'));
       var reach = Math.max(1, Math.min(STAGES.length, P.stage | 0)), list = []; for (var i = 1; i <= reach; i++) list.push([i, i + ' · ' + STAGES[i - 1].name]); if (menu.stage > reach) menu.stage = 1;
       p.appendChild(choice('Start at', list, 'stage'));
@@ -1237,15 +1349,23 @@
     } else if (kind === 'over') {
       p.appendChild(el('h2', {}, 'Game over · stage ' + S.stage)); p.appendChild(el('p', { class: 'akf-sub' }, 'Score ' + S.score + ' · freed ' + S.freed + '. Continue from this stage: the score starts again.'));
       btn('Continue from stage ' + S.stage, function () { var c = { diff: P.diff, stage: S.stage, round: S.round, players: S.two ? 2 : 1 }; startRun(c); showPanel(null); }, 'again', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
+    } else if (kind === 'netpause') {   // v6.0 online games don't stop
+      p.appendChild(el('h2', {}, 'Playing online')); p.appendChild(el('p', { class: 'akf-sub' }, 'The game keeps going for you and ' + NS.mate() + ' while this is open.'));
+      btn('Keep playing', function () { showPanel(null); }, 'resume', 'go'); btn('Leave the game', close, 'close'); p.appendChild(row);
+    } else if (kind === 'netend') {
+      var why = NS ? NS.done : 'lost', mate = NS ? NS.mate() : 'your crew mate';
+      p.appendChild(el('h2', {}, why === 'won' ? S.st.name + ' cleared together!' : why === 'over' ? 'Game over · ' + S.st.name : why === 'left' ? mate + ' left the game' : 'Lost the connection'));
+      p.appendChild(el('p', { class: 'akf-sub' }, (why === 'lost' ? 'Nothing came from ' + mate + '\'s game for a while. ' : '') + 'Score ' + S.score + ' · freed ' + S.freed + '.' + (why === 'won' ? ' More stages online are coming.' : '')));
+      btn('Back to the crew room', close, 'close', 'go'); p.appendChild(row);
     } else if (kind === 'win') {
       p.appendChild(el('h2', {}, 'Babylon fall!')); p.appendChild(el('p', { class: 'akf-sub' }, 'Round ' + S.round + ' won. Score ' + S.score + ' · freed ' + S.freed + '. Round ' + (S.round + 1) + ' is faster, with tougher bosses.'));
       btn('Play round ' + (S.round + 1), function () { var c = { diff: P.diff, stage: 1, round: S.round + 1, score: S.score, players: S.two ? 2 : 1 }; startRun(c); showPanel(null); }, 'round', 'go'); btn('Menu', function () { S = null; showPanel('menu'); }, 'menu'); btn('Close', close, 'close'); p.appendChild(row);
     }
     setTimeout(function () { var f = p.querySelector(focusSel || 'button.go') || p.querySelector('button'); if (f) f.focus(); }, 20);
   }
-  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), rd = !!(S && S.mode === 'roda'), two = !!(S && S.two), v2 = !!(on && touch && S && !rd && two), v = !!(on && touch && S && !rd) && !two; if (ui.rb) ui.rb.style.display = on && rd ? 'flex' : 'none'; if (ui.stick) ui.stick.show(v);
+  function showPads(on) { var touch = opts.touch || (window.TouchKit ? window.TouchKit.isTouch() : false), rd = !!(S && S.mode === 'roda'), two = !!(S && S.two && !S.net), v2 = !!(on && touch && S && !rd && two), v = !!(on && touch && S && !rd) && !two; if (ui.rb) ui.rb.style.display = on && rd ? 'flex' : 'none'; if (ui.stick) ui.stick.show(v);
     if (ui.stick1) { ui.stick1.show(v2); ui.stick2.show(v2); ui.tk2.forEach(function (b) { b.show(v2); }); } (ui.tk || []).forEach(function (b) { if (b.el !== ui.axe) b.show(v); }); if (!v && ui.axe) ui.axe.style.display = 'none'; }
-  function togglePause() { if (!S || S.phase === 'over' || S.phase === 'zion' || (S.mode === 'roda' && S.R.done)) return; S.paused = !S.paused; keys = {}; tdown = {}; tdown2 = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
+  function togglePause() { if (S && S.net) { if (panel === 'netpause') showPanel(null); else if (!panel) showPanel('netpause'); return; } if (!S || S.phase === 'over' || S.phase === 'zion' || (S.mode === 'roda' && S.R.done)) return; S.paused = !S.paused; keys = {}; tdown = {}; tdown2 = {}; showPanel(S.paused ? 'pause' : null); last = performance.now(); }
   function say(t) { if (ann) ann.textContent = t; }
   function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) { } }
   function onKey(e) {
@@ -1260,9 +1380,10 @@
 
   function loop(now) {
     raf = requestAnimationFrame(loop); var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
-    if (S && !panel) { var n = dt > 0.034 ? 2 : 1; for (var i = 0; i < n; i++) update(dt / n); } else if (S && S.phase === 'zion') update(dt);
+    if (S && S.net) { if (!panel || panel === 'netpause') netTick(dt); }   // v6.0 online: steps of the shared match
+    else if (S && !panel) { var n = dt > 0.034 ? 2 : 1; for (var i = 0; i < n; i++) update(dt / n); } else if (S && S.phase === 'zion') update(dt);
     if (ui.axe) { var tch = opts.touch || (window.TouchKit && window.TouchKit.isTouch()); ui.axe.style.display = tch && S && S.axe >= 100 && !panel ? '' : 'none'; }
-    if (S) draw(); else drawIdle(now / 1000);
+    if (S) { draw(); if (S.net) netOverlay(); } else drawIdle(now / 1000);
   }
   function drawIdle(t) {   // behind the menu: the Gate at dusk, Ras Randy in the ginga
     var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a1d3a'); gr.addColorStop(1, '#c8643a'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#5d5a63'; g.fillRect(0, FLOOR, W, H - FLOOR);
@@ -1273,12 +1394,13 @@
 
   function open(o) {
     opts = o || {}; P = opts.progress || {}; P.paid = P.paid || {}; P.stage = Math.max(1, P.stage | 0); P.best = P.best | 0; P.hi = P.hi | 0; P.freed = P.freed | 0; P.wins = P.wins | 0; P.plays = P.plays | 0; if (!(P.diff in DIFF)) P.diff = 'normal';
-    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; fit(); menu.diff = P.diff in DIFF ? P.diff : 'normal'; /* v5.7.1: start on the last difficulty played; a tap on another one now sticks */ menu.players = opts.players === 2 ? 2 : 1; menu.lastP = menu.players; if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    if (!root) build(); root.style.display = 'flex'; keys = {}; tdown = {}; tdown2 = {}; S = null; NS = null; fit(); menu.diff = P.diff in DIFF ? P.diff : 'normal'; /* v5.7.1: start on the last difficulty played; a tap on another one now sticks */ menu.players = opts.players === 2 ? 2 : 1; menu.lastP = menu.players; if (opts.net) netStart(opts.net); else if (opts.mode === 'roda') { rodaStart(); showPanel(null); } else showPanel('menu'); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
-  function close() { if (!root) return; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; tdown2 = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
+  function close() { if (!root) return; if (NS && !NS.done) NS.out({ k: 'bye' }); NS = null; hush(); cancelAnimationFrame(raf); raf = 0; root.style.display = 'none'; S = null; panel = null; keys = {}; tdown = {}; tdown2 = {}; if (opts.onClose) try { opts.onClose(); } catch (e) { } }
   function isOpen() { return !!root && root.style.display === 'flex'; }
   function playing() { return isOpen() && !!S && !panel; }
   window.AfricanKungFu = { open: open, close: close, isOpen: isOpen, isPlaying: playing, STAGES: STAGES, BOSS: BOSS, MOVES: MOVES,
-    _debug: { state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, SCHEME: SCHEME, pincer: function (b) { S.hero = S.heroes[0]; bossAttackForce(b, 'pincer'); }, showMenu: function () { showPanel('menu'); }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
+    netMsg: function (m) { if (NS) NS.onMsg(m); }, NETV: 'cap1.' + fnv(JSON.stringify([STAGES, BOSS, DIFF, NETC, MOVES, PLANS])),
+    _debug: { net: function () { return NS; }, netSum: function () { return S ? netSum() : ''; }, netTick: function (dt) { netTick(dt); }, NETC: NETC, dsin: dsin, state: function () { return S; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, press: function (a, on, n) { (n ? tdown2 : tdown)[a] = on ? 1 : 0; }, duoOpen: function () { return duoOpen(); }, menu: menu, SCHEME: SCHEME, pincer: function (b) { S.hero = S.heroes[0]; bossAttackForce(b, 'pincer'); }, showMenu: function () { showPanel('menu'); }, start: function (c) { startRun(c || {}); showPanel(null); }, panel: function () { return panel; },
       spawn: function (k, side) { return S && spawnFoe(k, side || S.dir); }, boss: function () { if (!S) return; S.arena = true; S.heroes.forEach(function (q, i) { q.x = (S.dir > 0 ? S.len - W / 2 : W / 2) - i * S.dir * 60; }); S.cam = camFor(heroMid()); S.foes = []; spawnBoss(); S.bossIn = 0; }, onBeat: onBeat, beatOff: function (v) { beatOff = !!v; }, rodaStart: function () { rodaStart(); showPanel(null); }, rodaIn: function (w) { rodaInput(w); }, WORDS: WORDS, cine: function (v) { cineOn = !!v; if (S && !v) S.cine = null; }, NARR: NARR, roda: function () { if (S) roda(); }, stage: function (n) { if (S) loadStage(n); } } };
 })();

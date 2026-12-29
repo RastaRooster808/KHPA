@@ -409,6 +409,28 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v6.0: Capoeira online (Ras Randy and Eugene on two devices)
+
+- Solo: "Build online Capoeira". In a crew room each crew mate's line has a Capoeira button (`game/src/story/capoeira-online.js`):
+  the asker plays Ras Randy (side 0, the host), the one who says Play! plays Eugene (side 1). The ask and answer use CrewNet
+  event `cap` (added to `crew-net.js`); the match gets its own channel `K` + match id, like Moa Fight's `F` channel. The shared
+  question box (`moa-invite`) is reused with `invKind = 'cap'`. The crew mission card gets "Play Capoeira with your crew".
+- `african-kung-fu.js` lockstep (`NETC`, `NetS`): both games run the whole match at a fixed 60 steps a second and only button
+  presses travel (7 buttons in 2 base-36 letters a step). Each game plays its own presses 8 steps late (about 0.13 s); a bundle
+  goes every 4 steps and right away when a button changes (about 15 to 18 messages a second each), and repeats everything the
+  other game hasn't confirmed, so lost messages are covered; while waiting it keeps sending every 0.12 s. No rollback: if the
+  crew mate's presses haven't arrived, the game waits ("Waiting for ...").
+- Same match on both: the game's luck comes from `R()` (a seeded generator whose state is `S.rs`) instead of `Math.random`, the
+  curves in the simulation use `dsin`/`dcos` (plain arithmetic, the same in every browser), the beat runs on the match clock
+  (`S.simT`), scene lengths ignore reduced motion. Drawing still uses `Math.random` and `Math.sin` (looks only).
+- Every 120 steps both games send a checksum (`netSum`); if they differ, the host sends the stage's start (`fix`) and both
+  play the stage again from step +45 ("Back in step!").
+- One stage for now (Babylon Gate); the end panel ("cleared together", game over, left, lost) goes back to the crew room.
+  Online doesn't pause (the pause button asks whether to leave). Online play needs no unlock.
+- `open({ net: { side, seed, diff, nicks, send, onEnd } })`, `AfricanKungFu.netMsg(m)`, `AfricanKungFu.NETV` (games must match).
+- Tests: `t103.js` (two copies of the game over a fake network: clean, rough with lost and late messages and a 2% fast clock,
+  out of step on purpose, leaving), `t104.js` (the crew room side). Not covered: two real devices and browsers.
+
 ### v5.9: The Babylon bosses, and voices off by default
 - Solo: the bosses weren't changing; make them "more sinister, more devious, more BABYLON". `SCHEME` in `african-kung-fu.js` gives
   each boss his own look (`bossSkin`: colours, glowing eyes, gear), taunts in a speech bubble, a signature trick from the start
