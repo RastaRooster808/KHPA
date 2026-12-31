@@ -1,4 +1,4 @@
-/* Hale Paʻakai · Sea Salt (v6.1): make a small batch of sea salt at Ka Lae with Tūtū Kehau, from clean seawater to a jar on the
+/* Hale Paʻakai · Sea Salt (v6.1): make a small batch of sea salt at Kalapana with Tūtū Kehau, from clean seawater to a jar on the
  * market table. Self-contained module (DOM only, no libraries), built for an iPad first: big buttons, nothing to drag.
  *
  *   SeaSalt.open({ progress, onChange, onReward: function (kc, why) {}, onClose, audio: AudioContext|null })
@@ -288,7 +288,7 @@
     document.head.appendChild(st);
   }
   function build() {
-    css(); root = el('div', { id: 'salt', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Hale Paʻakai, sea salt at Ka Lae' }); document.body.appendChild(root);
+    css(); root = el('div', { id: 'salt', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Hale Paʻakai, sea salt at Kalapana' }); document.body.appendChild(root);
     ui.box = el('div', { class: 's-box' }); root.appendChild(ui.box); ui.live = el('p', { class: 's-sr', 'aria-live': 'polite' }); root.appendChild(ui.live);
     window.addEventListener('keydown', onKey, true);
   }
@@ -324,7 +324,7 @@
   function render() {
     if (!root) return; var b = ui.box; b.innerHTML = '';
     if (!B) {
-      header('Hale Paʻakai · sea salt at Ka Lae', KEEPER + ': "Come, make salt with me. Small and careful: a few gallons of clean seawater, a covered tunnel, weeks of sun, and a little jar at the end."');
+      header('Hale Paʻakai · sea salt at Kalapana', KEEPER + ': "Come, make salt with me. Small and careful: a few gallons of clean seawater, a covered tunnel, weeks of sun, and a little jar at the end."');
       var fs = el('div', { class: 's-row', role: 'group', 'aria-label': 'How hard' }); fs.appendChild(el('b', {}, 'How hard: '));
       Object.keys(DIFF).forEach(function (k) { var x = btn(fs, DIFF[k].label, function () { P.diff = k; render(); }, '', 'diff:' + k); x.setAttribute('aria-pressed', String((P.diff || 'normal') === k)); }); b.appendChild(fs);
       b.appendChild(el('p', { class: 's-sub' }, 'Easy: hints along the way. Normal: you work out the gallons. Hard: type the numbers, more water spots to judge, no marks on the meters.'));
@@ -391,10 +391,10 @@
       b.appendChild(row);
     } else if (s === 'label') {
       tutu('No iodide is added to our salt, so the label has to say so. Where does that line go?');
-      var lab = el('div', { class: 's-label' }); lab.appendChild(el('b', {}, 'KA LAE SEA SALT · ' + GRADES.flake.toUpperCase())); lab.appendChild(el('div', {}, '[ the iodide line ? ]')); lab.appendChild(el('div', {}, 'Net wt 3.5 oz (99 g) · Made at Ka Lae, Hawaiʻi')); b.appendChild(lab);
+      var lab = el('div', { class: 's-label' }); lab.appendChild(el('b', {}, 'KALAPANA SEA SALT · ' + GRADES.flake.toUpperCase())); lab.appendChild(el('div', {}, '[ the iodide line ? ]')); lab.appendChild(el('div', {}, 'Net wt 3.5 oz (99 g) · Made at Kalapana, Hawaiʻi')); b.appendChild(lab);
       row = el('div', { class: 's-row' }); row.style.marginTop = '8px'; ['Right after the product name', 'Tiny print on the bottom', 'Leave it off: sea salt is natural'].forEach(function (t2, k) { var x = btn(row, t2, function () { labelPick(k); }, 's-card', 'label:' + k); x.setAttribute('data-k', String(k + 1)); }); b.appendChild(row);
     } else if (s === 'price') {
-      var lab2 = el('div', { class: 's-label' }); lab2.appendChild(el('b', {}, 'KA LAE SEA SALT · ' + GRADES.flake.toUpperCase())); lab2.appendChild(el('div', {}, IODIDE)); lab2.appendChild(el('div', {}, 'Net wt 3.5 oz (99 g) · Made at Ka Lae, Hawaiʻi')); b.appendChild(lab2);
+      var lab2 = el('div', { class: 's-label' }); lab2.appendChild(el('b', {}, 'KALAPANA SEA SALT · ' + GRADES.flake.toUpperCase())); lab2.appendChild(el('div', {}, IODIDE)); lab2.appendChild(el('div', {}, 'Net wt 3.5 oz (99 g) · Made at Kalapana, Hawaiʻi')); b.appendChild(lab2);
       tutu('A real-world question: in a store, what is a fair price for one 3.5 oz jar like this?');
       row = el('div', { class: 's-row' }); row.style.marginTop = '8px'; priceOpts().forEach(function (v, k) { var x = btn(row, '$' + v, function () { pickPrice(v); }, '', 'price:' + v); x.setAttribute('data-k', String(k + 1)); }); b.appendChild(row);
     } else if (s === 'sell') {

@@ -1,4 +1,4 @@
-// v6.1 Hale Paʻakai, sea salt at Ka Lae. Runs with plain Node (no browser): a fake page stands in for the DOM, the module is loaded
+// v6.1 Hale Paʻakai, sea salt at Kalapana. Runs with plain Node (no browser): a fake page stands in for the DOM, the module is loaded
 // as is, and batches are played through SeaSalt._debug.
 //   node game-dev/tests/t105.js [path/to/sea-salt.js]
 // Checks: the numbers match Solo's plan (35 g a litre, 0.29 lb a gallon, 75% harvest, 4.6 gallons a lb, one gallon about one

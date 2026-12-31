@@ -409,16 +409,19 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
-### v6.1: Hale Paʻakai, sea salt at Ka Lae
+### v6.1: Hale Paʻakai, sea salt at Kalapana (opens after Ka Lae)
 
 - Solo (Dec 30 2026): add sea salt to the game, built to his small-scale sea salt plan. Every number and step in the game comes
   from that plan; `SeaSalt.FACTS` in `game/sea-salt.js` holds the numbers (35 g a litre, 0.29 lb a gallon, 75% harvest, 4.6
   gallons a lb, one gallon about one 3.5 oz jar, 50 to 100 lb a month = 230 to 460 gallons, decant at 80 to 90% gone, dry at
   150 to 200°F, $8 to $20 a jar, GET license $20).
 - World (`game/src/story/sea-salt-stand.js`): a small high tunnel (clear cover on hoops, a closed sea end, two tables of black
-  trays, seawater jugs and a filter stand by the door) at Ka Lae, `PLACES.kalSalt` local (46, -116), open end facing inland;
-  the door spot `kalSaltDoor` (Hold F, "Make salt"); zone "Ka Lae · Hale Paʻakai (sea salt)"; a sign east of the point; the
-  Rooster's one-time line; a missions line once a batch is made or drying. Tūtū Kehau is made up for the game (not a real person).
+  trays, seawater jugs and a filter stand by the door) on the lava coast by Kaimū, `PLACES.kalapanaSalt`, found with
+  `findGround` from Kaimū + (-12, +34) by `saltSpotOk` (near the shore, level, clear of roads, places, colliders, clearings,
+  NPCs, albizia, plots and markers; lands at about (194, 146) today), open end facing inland (west); the door spot
+  `kalapanaSaltDoor` (Hold F, "Make salt"); zone "Kalapana · Hale Paʻakai (sea salt)"; a sign beside it. Solo (Dec 30): "Sea salt
+  by kalapana after unlocked in Ka Lae", so it opens once `save.ch4.arrived` (you have reached Ka Lae); before that the door
+  shows a locked prompt ("opens after you reach Ka Lae"). The Rooster's one-time line comes after Ka Lae; a missions line once a batch is made or drying. Tūtū Kehau is made up for the game (not a real person).
 - The game (`game/sea-salt.js`, DOM only, iPad first): eight steps. Water (pick the spot: only the rocky point at high tide
   after a dry week; harbor, stream mouth, storm drain, cesspool cove, after heavy rain and low tide each say why not; then the
   gallons for the order: jars = gallons, lb x 4.6 rounded up), Filter (coarse, 50 micron, 5 micron in order), Trays (covered
@@ -433,7 +436,7 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   +10 the first batch. Dollar prices appear only as a real-world lesson. `save.v61.salt` keeps a batch in progress (`cur`), so
   closing mid-batch loses nothing.
 - Tests: `t105.js` (the numbers, a careful Easy batch, a Normal and a Hard batch with every mistake, later batches, a late
-  harvest, closing mid-batch, the spot reasons, the gallon math), `t106.js` (the world side). Not covered: how it looks in a
+  harvest, closing mid-batch, the spot reasons, the gallon math), `t106.js` (the world side, the Ka Lae unlock). Not covered: how it looks in a
   real browser and on an iPad.
 
 ### v6.0: Capoeira online (Ras Randy and Eugene on two devices)
