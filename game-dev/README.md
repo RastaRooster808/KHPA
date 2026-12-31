@@ -409,6 +409,33 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v6.1: Hale Paʻakai, sea salt at Ka Lae
+
+- Solo (Dec 30 2026): add sea salt to the game, built to his small-scale sea salt plan. Every number and step in the game comes
+  from that plan; `SeaSalt.FACTS` in `game/sea-salt.js` holds the numbers (35 g a litre, 0.29 lb a gallon, 75% harvest, 4.6
+  gallons a lb, one gallon about one 3.5 oz jar, 50 to 100 lb a month = 230 to 460 gallons, decant at 80 to 90% gone, dry at
+  150 to 200°F, $8 to $20 a jar, GET license $20).
+- World (`game/src/story/sea-salt-stand.js`): a small high tunnel (clear cover on hoops, a closed sea end, two tables of black
+  trays, seawater jugs and a filter stand by the door) at Ka Lae, `PLACES.kalSalt` local (46, -116), open end facing inland;
+  the door spot `kalSaltDoor` (Hold F, "Make salt"); zone "Ka Lae · Hale Paʻakai (sea salt)"; a sign east of the point; the
+  Rooster's one-time line; a missions line once a batch is made or drying. Tūtū Kehau is made up for the game (not a real person).
+- The game (`game/sea-salt.js`, DOM only, iPad first): eight steps. Water (pick the spot: only the rocky point at high tide
+  after a dry week; harbor, stream mouth, storm drain, cesspool cove, after heavy rain and low tide each say why not; then the
+  gallons for the order: jars = gallons, lb x 4.6 rounded up), Filter (coarse, 50 micron, 5 micron in order), Trays (covered
+  high tunnel, 2 to 4 inches, black HDPE or white fiberglass, not metal), Dry down (days of sun, cloud or rain on the cover;
+  calcium carbonate then gypsum; drying slows past 70%; decant at 80 to 90%, too soon is caught, late costs salt; filter the
+  brine again), Crystals (harvest when only the bittern is left, 10 to 25% liquid; too soon is caught; late costs salt and
+  makes it bitter; drain), Dry & sieve (150 to 200°F; flake, fine, coarse), Before selling (lab test each batch; DOH call and
+  GET license once; the two shortcuts are turned down; the iodide line right after the product name), Sell ($8 to $20 a jar;
+  three buyers who each want a grade; the rest sells at the market table).
+- Easy shows hints and marks the windows on the meters; Normal picks the gallons from three; Hard types them, judges all seven
+  water spots and has no marks. Mistakes explain and let you try again. Pay (KC): 1 a jar sold up to 20, +3 for no mistakes,
+  +10 the first batch. Dollar prices appear only as a real-world lesson. `save.v61.salt` keeps a batch in progress (`cur`), so
+  closing mid-batch loses nothing.
+- Tests: `t105.js` (the numbers, a careful Easy batch, a Normal and a Hard batch with every mistake, later batches, a late
+  harvest, closing mid-batch, the spot reasons, the gallon math), `t106.js` (the world side). Not covered: how it looks in a
+  real browser and on an iPad.
+
 ### v6.0: Capoeira online (Ras Randy and Eugene on two devices)
 
 - Solo: "Build online Capoeira". In a crew room each crew mate's line has a Capoeira button (`game/src/story/capoeira-online.js`):
