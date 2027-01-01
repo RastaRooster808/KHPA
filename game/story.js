@@ -1580,6 +1580,20 @@ window.KHPA_STORY = {
     { id: 'buggy', title: 'A horse-drawn buggy', where: ['reading'], kc: 2,
       meta: 'An old engraving · KHPA archive',
       text: 'Before motor cars, people got around town in buggies and carriages like this one, pulled by a horse. Look for the folding top, the spoked wheels and the seat up front.',
+      sources: [] },
+    /* v6.2 Kingdom photos. Only the Kaimiloa inspection is confirmed from a source; the other two say plainly what is not yet known. */
+    { id: 'kaimiloaDeck', title: 'Royal inspection of the Kaimiloa, 1887', where: ['reading'], kc: 2,
+      meta: 'Photograph · courtesy of the Hawaiʻi State Archives (PP 102-4) · cleaned copy',
+      text: "King Kalākaua and the ship's officers stand on the upper deck. On the main deck below are the crew: seamen, Hawaiian Marines and juvenile inmates. The Kaimiloa was the Hawaiian Kingdom's naval ship. It was commissioned on March 28, 1887, and sailed for Samoa on May 18, 1887.",
+      sources: [{ label: 'Kaiwakīloumoku, Kamehameha Schools: the Kaimiloa and the crewmen of the Hawaiian Navy', url: 'https://kaiwakiloumoku.ksbe.edu/article/historical-snapshots-kaimiloa-and-the-crewmen-of-the-hawaiian-navy' },
+                { label: 'Wikipedia: Kaimiloa', url: 'https://en.wikipedia.org/wiki/Kaimiloa' }] },
+    { id: 'kingdomOfficers', title: "Officers in uniform on a ship's deck", where: ['reading'], kc: 2,
+      meta: 'Photograph · source not yet confirmed · cleaned copy',
+      text: "Officers in dress uniform, with swords, sashes and medals, stand together on a ship's deck. The copy this picture was made from carries King Kalākaua's name. The ship, the date and the people shown are not yet confirmed.",
+      sources: [] },
+    { id: 'kingdomSalute', title: 'A ship dressed in flags fires a salute', where: ['reading'], kc: 2,
+      meta: 'Photograph · source not yet confirmed · cleaned copy',
+      text: 'A three-masted ship, dressed in flags, fires a salute while two steamers lie at anchor behind it. The ship, the place and the date are not yet confirmed.',
       sources: [] }
   ],
 
