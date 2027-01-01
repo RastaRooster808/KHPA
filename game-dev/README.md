@@ -409,6 +409,16 @@ are `STORY.v51` in `story.js`; saved in `save.v51`. All game fiction; the real r
   retakes, paying later, the counter row, the lift seats and keiki rule, drops and rewards, the clock, the automatic brake,
   keyboard, touch, pause and accessibility).
 
+### v6.2: Kingdom photos in the Reading Room
+
+- Solo (Jan 1 2027): add his Kingdom-era photos to the game as history pictures. Three photos, cleaned up from photos of a
+  screen (perspective fixed, screen lines and glare taken out, no colour added, faces untouched), are in `game/art.js`
+  (`kaimiloaDeck`, `kingdomOfficers`, `kingdomSalute`, WebP, 880 px) with captions in `story.js` → `archiveArt`. They show in
+  the Reading Room under *Art and maps* and pay 2 KC on the first look, like the other archive pictures.
+- Only the Kaimiloa inspection (1887) is confirmed from a source (Hawaiʻi State Archives PP 102-4, via Kamehameha Schools'
+  Kaiwakīloumoku). The other two captions say the ship, date and people are not yet confirmed; update them when a source is found.
+- Web copies for the sites: `img/history/*.jpg` (1200 px).
+
 ### v6.1: Hale Paʻakai, sea salt at Kalapana (opens after Ka Lae)
 
 - Solo (Dec 30 2026): add sea salt to the game, built to his small-scale sea salt plan. Every number and step in the game comes
